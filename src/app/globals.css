@@ -1,0 +1,204 @@
+@import "tailwindcss";
+
+/* Tema claro explícito; el default es oscuro ("noche de cancha"). */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+/* ============================================================
+   DESIGN TOKENS · único archivo a tocar para re-tematizar
+   ============================================================ */
+:root {
+  color-scheme: dark;
+
+  /* Superficies */
+  --bg-primary: #070807;
+  --bg-surface: #0f110f;
+  --bg-elevated: #171a17;
+  --bg-inset: #0b0d0b;
+
+  /* Texto */
+  --text-primary: #f4f6f3;
+  --text-secondary: #c4cac2;
+  --text-muted: #8c948b;
+  --text-inverse: #04130a;
+
+  /* Bordes */
+  --border-subtle: #22271f;
+  --border-strong: #3a4237;
+
+  /* Acento: verde pasto */
+  --accent-primary: #22c55e;
+  --accent-hover: #34d970;
+  --accent-active: #16a34a;
+  --accent-soft: #0e2a19;
+  --accent-contrast: #04130a; /* texto sobre acento (≈8:1) */
+
+  /* Estados */
+  --status-success: #4ade80;
+  --status-success-soft: #0e2a19;
+  --status-warning: #fbbf24;
+  --status-warning-soft: #2a2007;
+  --status-danger: #f87171;
+  --status-danger-soft: #2b0f13;
+  --status-info: #60a5fa;
+  --status-info-soft: #0d1b2e;
+
+  --focus-ring: #86efac;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-primary: #f7f8f5;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-inset: #edefe8;
+
+  --text-primary: #0a0c09;
+  --text-secondary: #3c4339;
+  --text-muted: #626b5f;
+  --text-inverse: #ffffff;
+
+  --border-subtle: #e1e5dc;
+  --border-strong: #c7cec2;
+
+  --accent-primary: #15803d;
+  --accent-hover: #166534;
+  --accent-active: #14532d;
+  --accent-soft: #e9f7ee;
+  --accent-contrast: #ffffff;
+
+  --status-success: #15803d;
+  --status-success-soft: #e9f7ee;
+  --status-warning: #b45309;
+  --status-warning-soft: #fdf3e3;
+  --status-danger: #dc2626;
+  --status-danger-soft: #fdecec;
+  --status-info: #1d4ed8;
+  --status-info-soft: #e8eefc;
+
+  --focus-ring: #15803d;
+}
+
+/* ============================================================
+   Mapeo a utilidades de Tailwind (bg-surface, text-muted, ...)
+   `inline` mantiene la referencia viva para cambiar de tema.
+   ============================================================ */
+@theme inline {
+  --color-background: var(--bg-primary);
+  --color-surface: var(--bg-surface);
+  --color-surface-raised: var(--bg-elevated);
+  --color-surface-sunken: var(--bg-inset);
+
+  --color-foreground: var(--text-primary);
+  --color-foreground-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-inverse: var(--text-inverse);
+
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-active: var(--accent-active);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
+
+  --color-success: var(--status-success);
+  --color-success-soft: var(--status-success-soft);
+  --color-warning: var(--status-warning);
+  --color-warning-soft: var(--status-warning-soft);
+  --color-danger: var(--status-danger);
+  --color-danger-soft: var(--status-danger-soft);
+  --color-info: var(--status-info);
+  --color-info-soft: var(--status-info-soft);
+  --color-ring: var(--focus-ring);
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-2xl: 36px;
+
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.03) inset,
+                 0 10px 30px -18px rgb(0 0 0 / 0.7);
+  --shadow-float: 0 18px 50px -24px rgb(0 0 0 / 0.8);
+
+  --font-sans: var(--font-geist-sans, ui-sans-serif), ui-sans-serif, system-ui,
+               -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-geist-sans, ui-sans-serif), ui-sans-serif, system-ui,
+                  -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono, ui-monospace), ui-monospace, monospace;
+
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border-subtle);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--accent-primary);
+    color: var(--accent-contrast);
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ============================================================
+   Utilidades propias
+   ============================================================ */
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+
+@utility pt-safe {
+  padding-top: max(env(safe-area-inset-top), 0.5rem);
+}
+
+@utility min-touch {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+}

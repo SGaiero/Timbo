@@ -1,0 +1,168 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { businessMessage } from "@/core/errors/business-errors";
+import type { FormState } from "@/core/forms/form-state";
+import { err, ok, type Result } from "@/core/result/result";
+import { argentinaLocalToIso } from "@/core/utils/datetime";
+import { createClient } from "@/lib/supabase/server";
+
+function fail(error: unknown): FormState {
+  return { status: "error", message: businessMessage(error as never) };
+}
+
+function revalidateChallenges(challengeId?: string) {
+  revalidatePath("/buscar-partido");
+  revalidatePath("/inicio");
+  if (challengeId) revalidatePath(`/buscar-partido/${challengeId}`);
+}
+
+const createChallengeSchema = z.object({
+  teamId: z.string().uuid(),
+  cityId: z.coerce.number().int().positive("Elegí una ciudad"),
+  windowStart: z.string().min(10),
+  windowEnd: z.string().min(10),
+  splitCost: z.coerce.boolean(),
+  notes: z.string().trim().max(400).optional(),
+});
+
+export async function createChallenge(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parsed = createChallengeSchema.safeParse({
+    teamId: formData.get("teamId"),
+    cityId: formData.get("cityId"),
+    windowStart: formData.get("windowStart"),
+    windowEnd: formData.get("windowEnd"),
+    splitCost: formData.get("splitCost") === "on",
+    notes: formData.get("notes") ?? undefined,
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Datos inválidos",
+    };
+  }
+
+  const windowStart = argentinaLocalToIso(parsed.data.windowStart);
+  const windowEnd = argentinaLocalToIso(parsed.data.windowEnd);
+  if (!windowStart || !windowEnd) {
+    return { status: "error", message: "Fecha u hora inválida." };
+  }
+  if (new Date(windowEnd) <= new Date(windowStart)) {
+    return { status: "error", message: "La franja debe terminar después de empezar." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { status: "error", message: "Iniciá sesión para continuar." };
+
+  const { data, error } = await supabase
+    .from("challenges")
+    .insert({
+      team_id: parsed.data.teamId,
+      created_by: user.id,
+      city_id: parsed.data.cityId,
+      window_start: windowStart,
+      window_end: windowEnd,
+      split_cost: parsed.data.splitCost,
+      ...(parsed.data.notes ? { notes: parsed.data.notes } : {}),
+    })
+    .select("id")
+    .single();
+
+  if (error) return fail(error);
+
+  revalidateChallenges();
+  if (data) redirect(`/buscar-partido/${data.id}`);
+  return { status: "success", message: "Desafío publicado." };
+}
+
+export async function attachBooking(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const challengeId = String(formData.get("challengeId") ?? "");
+  const bookingId = String(formData.get("bookingId") ?? "");
+  if (!challengeId || !bookingId) {
+    return { status: "error", message: "Elegí una reserva." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("attach_booking_to_challenge", {
+    p_challenge_id: challengeId,
+    p_booking_id: bookingId,
+  });
+
+  if (error) return fail(error);
+
+  revalidateChallenges(challengeId);
+  return { status: "success", message: "Reserva vinculada al desafío." };
+}
+
+export async function applyToChallenge(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const challengeId = String(formData.get("challengeId") ?? "");
+  const teamId = String(formData.get("teamId") ?? "");
+  const message = String(formData.get("message") ?? "").trim();
+  if (!challengeId || !teamId) {
+    return { status: "error", message: "Elegí con qué equipo postularte." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("apply_to_challenge", {
+    p_challenge_id: challengeId,
+    p_team_id: teamId,
+    ...(message ? { p_message: message } : {}),
+  });
+
+  if (error) return fail(error);
+
+  revalidateChallenges(challengeId);
+  return { status: "success", message: "Postulación enviada. Ahora esperá respuesta." };
+}
+
+export async function respondApplication(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const applicationId = String(formData.get("applicationId") ?? "");
+  const challengeId = String(formData.get("challengeId") ?? "");
+  const accept = formData.get("accept") === "true";
+  if (!applicationId) return { status: "error", message: "Postulación inválida." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("respond_application", {
+    p_application_id: applicationId,
+    p_accept: accept,
+  });
+
+  if (error) return fail(error);
+
+  revalidateChallenges(challengeId || undefined);
+  return {
+    status: "success",
+    message: accept ? "Postulación aceptada. ¡Partido cerrado!" : "Postulación rechazada.",
+  };
+}
+
+export async function cancelChallenge(challengeId: string): Promise<Result<null>> {
+  if (!challengeId) return err("Desafío inválido.");
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cancel_challenge", {
+    p_challenge_id: challengeId,
+  });
+  if (error) return err(businessMessage(error));
+
+  revalidateChallenges(challengeId);
+  return ok(null);
+}

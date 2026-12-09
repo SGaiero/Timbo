@@ -1,0 +1,203 @@
+import { isSupabaseConfigured } from "@/core/config/env";
+import type { Database } from "@/types/database.types";
+import { createClient } from "@/lib/supabase/server";
+
+type BookingStatus = Database["public"]["Enums"]["booking_status"];
+
+export type BookingListItem = {
+  id: string;
+  courtId: string;
+  courtName: string;
+  venueName: string;
+  venueSlug: string;
+  teamId: string | null;
+  teamName: string | null;
+  startsAt: string;
+  endsAt: string;
+  status: BookingStatus;
+  priceTotal: number;
+  notes: string | null;
+};
+
+export type BookingDetail = BookingListItem & {
+  venueAddress: string;
+  venueCity: string;
+  venuePhone: string | null;
+  venueCancellationHours: number;
+  createdAt: string;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
+  holdExpiresAt: string | null;
+};
+
+const BOOKING_SELECT =
+  "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts(name,venue_id,venues(name,slug))";
+
+const BOOKING_DETAIL_SELECT =
+  "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,hold_expires_at,created_at,cancelled_at,cancellation_reason,teams(name),courts(name,venue_id,venues(name,slug,address,phone,cancellation_hours,cities(name)))";
+
+type BookingRow = {
+  id: string;
+  court_id: string;
+  team_id: string | null;
+  starts_at: string;
+  ends_at: string;
+  status: BookingStatus;
+  price_total: number;
+  notes: string | null;
+  teams: { name: string } | null;
+  courts: {
+    name: string;
+    venue_id: string;
+    venues: { name: string; slug: string } | null;
+  } | null;
+};
+
+function mapBooking(row: BookingRow): BookingListItem {
+  return {
+    id: row.id,
+    courtId: row.court_id,
+    courtName: row.courts?.name ?? "Cancha",
+    venueName: row.courts?.venues?.name ?? "Complejo",
+    venueSlug: row.courts?.venues?.slug ?? "",
+    teamId: row.team_id,
+    teamName: row.teams?.name ?? null,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    status: row.status,
+    priceTotal: row.price_total,
+    notes: row.notes,
+  };
+}
+
+export async function listMyBookings(): Promise<BookingListItem[]> {
+  if (!isSupabaseConfigured) return [];
+
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return [];
+
+    const { data, error } = await supabase
+      .from("bookings")
+      .select(BOOKING_SELECT)
+      .eq("profile_id", user.id)
+      .order("starts_at", { ascending: false })
+      .limit(60);
+
+    if (error || !data) return [];
+
+    return (data as BookingRow[]).map(mapBooking);
+  } catch {
+    return [];
+  }
+}
+
+type BookingDetailRow = {
+  id: string;
+  court_id: string;
+  team_id: string | null;
+  starts_at: string;
+  ends_at: string;
+  status: BookingStatus;
+  price_total: number;
+  notes: string | null;
+  hold_expires_at: string | null;
+  created_at: string;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
+  teams: { name: string } | null;
+  courts: {
+    name: string;
+    venue_id: string;
+    venues: {
+      name: string;
+      slug: string;
+      address: string;
+      phone: string | null;
+      cancellation_hours: number;
+      cities: { name: string } | null;
+    } | null;
+  } | null;
+};
+
+export async function getBookingById(id: string): Promise<BookingDetail | null> {
+  if (!isSupabaseConfigured) return null;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return null;
+  }
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("bookings")
+      .select(BOOKING_DETAIL_SELECT)
+      .eq("id", id)
+      .maybeSingle();
+
+    if (error || !data) return null;
+
+    const row = data as BookingDetailRow;
+
+    return {
+      ...mapBooking(row),
+      venueAddress: row.courts?.venues?.address ?? "",
+      venueCity: row.courts?.venues?.cities?.name ?? "",
+      venuePhone: row.courts?.venues?.phone ?? null,
+      venueCancellationHours: row.courts?.venues?.cancellation_hours ?? 0,
+      createdAt: row.created_at,
+      cancelledAt: row.cancelled_at,
+      cancellationReason: row.cancellation_reason,
+      holdExpiresAt: row.hold_expires_at,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Reservas vigentes de un equipo (para vincular a un desafío). */
+export async function listTeamBookings(teamId: string): Promise<BookingListItem[]> {
+  if (!isSupabaseConfigured) return [];
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("bookings")
+      .select(BOOKING_SELECT)
+      .eq("team_id", teamId)
+      .in("status", ["pending", "confirmed"])
+      .order("starts_at", { ascending: true })
+      .limit(30);
+
+    if (error || !data) return [];
+
+    return (data as BookingRow[]).map(mapBooking);
+  } catch {
+    return [];
+  }
+}
+
+/** Reservas de todas las canchas de un complejo (panel del complejo). */
+export async function listVenueBookings(venueId: string): Promise<BookingListItem[]> {
+  if (!isSupabaseConfigured) return [];
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("bookings")
+      .select(
+        "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts!inner(name,venue_id,venues(name,slug))",
+      )
+      .eq("courts.venue_id", venueId)
+      .order("starts_at", { ascending: false })
+      .limit(120);
+
+    if (error || !data) return [];
+
+    return (data as BookingRow[]).map(mapBooking);
+  } catch {
+    return [];
+  }
+}

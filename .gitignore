@@ -1,0 +1,20 @@
+# Dependencias y builds
+node_modules/
+.next/
+out/
+dist/
+coverage/
+
+# Secretos: nunca commitear
+.env
+.env.*
+!.env.example
+
+# Supabase local
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+
+# Sistema / logs
+.DS_Store
+*.log

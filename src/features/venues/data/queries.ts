@@ -1,0 +1,313 @@
+import { isSupabaseConfigured } from "@/core/config/env";
+import type { Database } from "@/types/database.types";
+import { createClient } from "@/lib/supabase/server";
+
+type VenueStatus = Database["public"]["Enums"]["venue_status"];
+type FootballFormat = Database["public"]["Enums"]["football_format"];
+type CourtSurface = Database["public"]["Enums"]["court_surface"];
+
+export type VenueListItem = {
+  id: string;
+  name: string;
+  slug: string;
+  address: string;
+  cityName: string;
+  status: VenueStatus;
+};
+
+export type CourtRate = {
+  id: string;
+  weekday: number | null;
+  startsAt: string;
+  endsAt: string;
+  pricePerHour: number;
+};
+
+export type CourtAvailability = {
+  id: string;
+  weekday: number;
+  opensAt: string;
+  closesAt: string;
+  slotMinutes: number;
+};
+
+export type VenueCourt = {
+  id: string;
+  name: string;
+  format: FootballFormat;
+  surface: CourtSurface;
+  isCovered: boolean;
+  isActive: boolean;
+  rates: CourtRate[];
+  availability: CourtAvailability[];
+};
+
+export type VenueDetail = {
+  id: string;
+  name: string;
+  slug: string;
+  address: string;
+  description: string | null;
+  phone: string | null;
+  cityId: number;
+  cityName: string;
+  status: VenueStatus;
+  autoConfirm: boolean;
+  cancellationHours: number;
+  courts: VenueCourt[];
+};
+
+export type MyVenue = {
+  id: string;
+  name: string;
+  slug: string;
+  status: VenueStatus;
+  address: string;
+  cityId: number;
+  autoConfirm: boolean;
+  role: "owner" | "manager";
+};
+
+export async function listActiveVenues(
+  query?: string,
+  cityId?: number,
+): Promise<VenueListItem[]> {
+  if (!isSupabaseConfigured) return [];
+  try {
+    const supabase = await createClient();
+    let request = supabase
+      .from("venues")
+      .select("id,name,slug,address,status,city_id,cities(name)")
+      .eq("status", "active")
+      .order("name", { ascending: true })
+      .limit(60);
+
+    const term = query?.trim();
+    if (term) request = request.ilike("name", `%${term}%`);
+    if (cityId && Number.isFinite(cityId)) request = request.eq("city_id", cityId);
+
+    const { data, error } = await request;
+    if (error || !data) return [];
+
+    return data.map((venue) => ({
+      id: venue.id,
+      name: venue.name,
+      slug: venue.slug,
+      address: venue.address,
+      cityName: venue.cities?.name ?? "",
+      status: venue.status,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getVenueBySlug(slug: string): Promise<VenueDetail | null> {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const supabase = await createClient();
+    const { data: venue, error } = await supabase
+      .from("venues")
+      .select(
+        "id,name,slug,address,description,phone,city_id,status,auto_confirm,cancellation_hours,cities(name)",
+      )
+      .eq("slug", slug)
+      .maybeSingle();
+
+    if (error || !venue) return null;
+    return withCourts(supabase, venue);
+  } catch {
+    return null;
+  }
+}
+
+export async function getVenueById(id: string): Promise<VenueDetail | null> {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const supabase = await createClient();
+    const { data: venue, error } = await supabase
+      .from("venues")
+      .select(
+        "id,name,slug,address,description,phone,city_id,status,auto_confirm,cancellation_hours,cities(name)",
+      )
+      .eq("id", id)
+      .maybeSingle();
+
+    if (error || !venue) return null;
+    return withCourts(supabase, venue);
+  } catch {
+    return null;
+  }
+}
+
+type VenueRow = {
+  id: string;
+  name: string;
+  slug: string;
+  address: string;
+  description: string | null;
+  phone: string | null;
+  city_id: number;
+  status: VenueStatus;
+  auto_confirm: boolean;
+  cancellation_hours: number;
+  cities: { name: string } | null;
+};
+
+async function withCourts(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  venue: VenueRow,
+): Promise<VenueDetail> {
+  const { data: courts } = await supabase
+    .from("courts")
+    .select("id,name,format,surface,is_covered,is_active,sort_order")
+    .eq("venue_id", venue.id)
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true });
+
+  const courtIds = (courts ?? []).map((court) => court.id);
+
+  if (courtIds.length === 0) {
+    return {
+      id: venue.id,
+      name: venue.name,
+      slug: venue.slug,
+      address: venue.address,
+      description: venue.description,
+      phone: venue.phone,
+      cityId: venue.city_id,
+      cityName: venue.cities?.name ?? "",
+      status: venue.status,
+      autoConfirm: venue.auto_confirm,
+      cancellationHours: venue.cancellation_hours,
+      courts: [],
+    };
+  }
+
+  const [ratesResult, availabilityResult] = await Promise.all([
+    supabase
+      .from("court_rates")
+      .select("id,court_id,weekday,starts_at,ends_at,price_per_hour")
+      .in("court_id", courtIds)
+      .order("weekday", { ascending: true, nullsFirst: true }),
+    supabase
+      .from("court_availability")
+      .select("id,court_id,weekday,opens_at,closes_at,slot_minutes")
+      .in("court_id", courtIds)
+      .order("weekday", { ascending: true })
+      .order("opens_at", { ascending: true }),
+  ]);
+
+  return {
+    id: venue.id,
+    name: venue.name,
+    slug: venue.slug,
+    address: venue.address,
+    description: venue.description,
+    phone: venue.phone,
+    cityId: venue.city_id,
+    cityName: venue.cities?.name ?? "",
+    status: venue.status,
+    autoConfirm: venue.auto_confirm,
+    cancellationHours: venue.cancellation_hours,
+    courts: (courts ?? []).map((court) => ({
+      id: court.id,
+      name: court.name,
+      format: court.format,
+      surface: court.surface,
+      isCovered: court.is_covered,
+      isActive: court.is_active,
+      rates: (ratesResult.data ?? [])
+        .filter((rate) => rate.court_id === court.id)
+        .map((rate) => ({
+          id: rate.id,
+          weekday: rate.weekday,
+          startsAt: rate.starts_at,
+          endsAt: rate.ends_at,
+          pricePerHour: rate.price_per_hour,
+        })),
+      availability: (availabilityResult.data ?? [])
+        .filter((slot) => slot.court_id === court.id)
+        .map((slot) => ({
+          id: slot.id,
+          weekday: slot.weekday,
+          opensAt: slot.opens_at,
+          closesAt: slot.closes_at,
+          slotMinutes: slot.slot_minutes,
+        })),
+    })),
+  };
+}
+
+export type VenueStaffMember = {
+  profileId: string;
+  fullName: string;
+  role: "owner" | "manager";
+  since: string;
+};
+
+export async function listVenueStaff(venueId: string): Promise<VenueStaffMember[]> {
+  if (!isSupabaseConfigured) return [];
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("venue_staff")
+      .select("profile_id,staff_role,created_at")
+      .eq("venue_id", venueId)
+      .order("created_at", { ascending: true });
+
+    if (error || !data || data.length === 0) return [];
+
+    const { data: profiles } = await supabase
+      .from("public_profiles")
+      .select("id,full_name")
+      .in(
+        "id",
+        data.map((row) => row.profile_id),
+      );
+
+    const names = new Map((profiles ?? []).map((profile) => [profile.id, profile.full_name]));
+
+    return data.map((row) => ({
+      profileId: row.profile_id,
+      fullName: names.get(row.profile_id) ?? "Sin nombre",
+      role: row.staff_role,
+      since: row.created_at,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function listMyVenues(): Promise<MyVenue[]> {
+  if (!isSupabaseConfigured) return [];
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return [];
+
+    const { data, error } = await supabase
+      .from("venue_staff")
+      .select("staff_role,venues(id,name,slug,status,address,city_id,auto_confirm)")
+      .eq("profile_id", user.id);
+
+    if (error || !data) return [];
+
+    return data
+      .filter((row) => row.venues !== null)
+      .map((row) => ({
+        id: row.venues!.id,
+        name: row.venues!.name,
+        slug: row.venues!.slug,
+        status: row.venues!.status,
+        address: row.venues!.address,
+        cityId: row.venues!.city_id,
+        autoConfirm: row.venues!.auto_confirm,
+        role: row.staff_role,
+      }));
+  } catch {
+    return [];
+  }
+}

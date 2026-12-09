@@ -1,0 +1,911 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "bookings": {
+                  Row: {
+                    "cancellation_reason": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"confirmed_at": string | null,"court_id": string,"created_at": string,"currency": string,"ends_at": string,"hold_expires_at": string | null,"id": string,"notes": string | null,"price_total": number,"profile_id": string,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"team_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancellation_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"confirmed_at"?: string | null,"court_id": string,"created_at"?: string,"currency"?: string,"ends_at": string,"hold_expires_at"?: string | null,"id"?: string,"notes"?: string | null,"price_total"?: number,"profile_id": string,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"team_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "cancellation_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"confirmed_at"?: string | null,"court_id"?: string,"created_at"?: string,"currency"?: string,"ends_at"?: string,"hold_expires_at"?: string | null,"id"?: string,"notes"?: string | null,"price_total"?: number,"profile_id"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"team_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bookings_cancelled_by_fkey"
+      columns: ["cancelled_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_cancelled_by_fkey"
+      columns: ["cancelled_by"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_court_id_fkey"
+      columns: ["court_id"]
+isOneToOne: false
+      referencedRelation: "courts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"challenge_applications": {
+                  Row: {
+                    "applied_by": string,"challenge_id": string,"created_at": string,"id": string,"message": string | null,"status": Database["public"]['Enums']["application_status"],"team_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "applied_by": string,"challenge_id": string,"created_at"?: string,"id"?: string,"message"?: string | null,"status"?: Database["public"]['Enums']["application_status"],"team_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "applied_by"?: string,"challenge_id"?: string,"created_at"?: string,"id"?: string,"message"?: string | null,"status"?: Database["public"]['Enums']["application_status"],"team_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "challenge_applications_applied_by_fkey"
+      columns: ["applied_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "challenge_applications_applied_by_fkey"
+      columns: ["applied_by"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "challenge_applications_challenge_id_fkey"
+      columns: ["challenge_id"]
+isOneToOne: false
+      referencedRelation: "challenges"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "challenge_applications_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"challenges": {
+                  Row: {
+                    "booking_id": string | null,"city_id": number,"created_at": string,"created_by": string,"expires_at": string | null,"id": string,"notes": string | null,"split_cost": boolean,"status": Database["public"]['Enums']["challenge_status"],"team_id": string,"updated_at": string,"window_end": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booking_id"?: string | null,"city_id": number,"created_at"?: string,"created_by": string,"expires_at"?: string | null,"id"?: string,"notes"?: string | null,"split_cost"?: boolean,"status"?: Database["public"]['Enums']["challenge_status"],"team_id": string,"updated_at"?: string,"window_end": string,"window_start": string
+                  }
+                  Update: {
+                    "booking_id"?: string | null,"city_id"?: number,"created_at"?: string,"created_by"?: string,"expires_at"?: string | null,"id"?: string,"notes"?: string | null,"split_cost"?: boolean,"status"?: Database["public"]['Enums']["challenge_status"],"team_id"?: string,"updated_at"?: string,"window_end"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "challenges_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: true
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "challenges_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "challenges_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "challenges_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "challenges_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cities": {
+                  Row: {
+                    "id": number,"name": string,"province_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: never,"name": string,"province_id": number
+                  }
+                  Update: {
+                    "id"?: never,"name"?: string,"province_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cities_province_id_fkey"
+      columns: ["province_id"]
+isOneToOne: false
+      referencedRelation: "provinces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"court_availability": {
+                  Row: {
+                    "closes_at": string,"court_id": string,"id": string,"opens_at": string,"slot_minutes": number,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closes_at": string,"court_id": string,"id"?: string,"opens_at": string,"slot_minutes"?: number,"weekday": number
+                  }
+                  Update: {
+                    "closes_at"?: string,"court_id"?: string,"id"?: string,"opens_at"?: string,"slot_minutes"?: number,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "court_availability_court_id_fkey"
+      columns: ["court_id"]
+isOneToOne: false
+      referencedRelation: "courts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"court_blackouts": {
+                  Row: {
+                    "court_id": string,"created_at": string,"created_by": string | null,"ends_at": string,"id": string,"reason": string | null,"starts_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "court_id": string,"created_at"?: string,"created_by"?: string | null,"ends_at": string,"id"?: string,"reason"?: string | null,"starts_at": string
+                  }
+                  Update: {
+                    "court_id"?: string,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string,"id"?: string,"reason"?: string | null,"starts_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "court_blackouts_court_id_fkey"
+      columns: ["court_id"]
+isOneToOne: false
+      referencedRelation: "courts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "court_blackouts_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "court_blackouts_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"court_rates": {
+                  Row: {
+                    "court_id": string,"created_at": string,"ends_at": string,"id": string,"price_per_hour": number,"starts_at": string,"weekday": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "court_id": string,"created_at"?: string,"ends_at"?: string,"id"?: string,"price_per_hour": number,"starts_at"?: string,"weekday"?: number | null
+                  }
+                  Update: {
+                    "court_id"?: string,"created_at"?: string,"ends_at"?: string,"id"?: string,"price_per_hour"?: number,"starts_at"?: string,"weekday"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "court_rates_court_id_fkey"
+      columns: ["court_id"]
+isOneToOne: false
+      referencedRelation: "courts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"courts": {
+                  Row: {
+                    "created_at": string,"format": Database["public"]['Enums']["football_format"],"id": string,"is_active": boolean,"is_covered": boolean,"name": string,"sort_order": number,"surface": Database["public"]['Enums']["court_surface"],"updated_at": string,"venue_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"format": Database["public"]['Enums']["football_format"],"id"?: string,"is_active"?: boolean,"is_covered"?: boolean,"name": string,"sort_order"?: number,"surface": Database["public"]['Enums']["court_surface"],"updated_at"?: string,"venue_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"format"?: Database["public"]['Enums']["football_format"],"id"?: string,"is_active"?: boolean,"is_covered"?: boolean,"name"?: string,"sort_order"?: number,"surface"?: Database["public"]['Enums']["court_surface"],"updated_at"?: string,"venue_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "courts_venue_id_fkey"
+      columns: ["venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"matches": {
+                  Row: {
+                    "away_score": number | null,"away_team_id": string,"booking_id": string,"challenge_id": string | null,"created_at": string,"home_score": number | null,"home_team_id": string,"id": string,"status": Database["public"]['Enums']["match_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "away_score"?: number | null,"away_team_id": string,"booking_id": string,"challenge_id"?: string | null,"created_at"?: string,"home_score"?: number | null,"home_team_id": string,"id"?: string,"status"?: Database["public"]['Enums']["match_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "away_score"?: number | null,"away_team_id"?: string,"booking_id"?: string,"challenge_id"?: string | null,"created_at"?: string,"home_score"?: number | null,"home_team_id"?: string,"id"?: string,"status"?: Database["public"]['Enums']["match_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "matches_away_team_id_fkey"
+      columns: ["away_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: true
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_challenge_id_fkey"
+      columns: ["challenge_id"]
+isOneToOne: true
+      referencedRelation: "challenges"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_home_team_id_fkey"
+      columns: ["home_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "avatar_url": string | null,"city_id": number | null,"created_at": string,"full_name": string,"id": string,"phone": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "avatar_url"?: string | null,"city_id"?: number | null,"created_at"?: string,"full_name": string,"id": string,"phone"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "avatar_url"?: string | null,"city_id"?: number | null,"created_at"?: string,"full_name"?: string,"id"?: string,"phone"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profiles_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"provinces": {
+                  Row: {
+                    "id": number,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: never,"name": string
+                  }
+                  Update: {
+                    "id"?: never,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"team_invite_uses": {
+                  Row: {
+                    "invite_id": string,"profile_id": string,"used_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "invite_id": string,"profile_id": string,"used_at"?: string
+                  }
+                  Update: {
+                    "invite_id"?: string,"profile_id"?: string,"used_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "team_invite_uses_invite_id_fkey"
+      columns: ["invite_id"]
+isOneToOne: false
+      referencedRelation: "team_invites"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_invite_uses_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_invite_uses_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"team_invites": {
+                  Row: {
+                    "created_at": string,"created_by": string,"expires_at": string | null,"id": string,"max_uses": number | null,"revoked_at": string | null,"team_id": string,"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"expires_at"?: string | null,"id"?: string,"max_uses"?: number | null,"revoked_at"?: string | null,"team_id": string,"token"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"expires_at"?: string | null,"id"?: string,"max_uses"?: number | null,"revoked_at"?: string | null,"team_id"?: string,"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "team_invites_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_invites_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_invites_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"team_members": {
+                  Row: {
+                    "formation_slot": number | null,"jersey_number": number | null,"joined_at": string,"member_role": Database["public"]['Enums']["team_member_role"],"profile_id": string,"status": Database["public"]['Enums']["team_member_status"],"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "formation_slot"?: number | null,"jersey_number"?: number | null,"joined_at"?: string,"member_role"?: Database["public"]['Enums']["team_member_role"],"profile_id": string,"status"?: Database["public"]['Enums']["team_member_status"],"team_id": string
+                  }
+                  Update: {
+                    "formation_slot"?: number | null,"jersey_number"?: number | null,"joined_at"?: string,"member_role"?: Database["public"]['Enums']["team_member_role"],"profile_id"?: string,"status"?: Database["public"]['Enums']["team_member_status"],"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "team_members_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_members_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_members_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"teams": {
+                  Row: {
+                    "city_id": number,"created_at": string,"created_by": string,"description": string | null,"format": Database["public"]['Enums']["football_format"],"formation_preset": string | null,"id": string,"logo_url": string | null,"name": string,"slug": string,"status": Database["public"]['Enums']["team_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": number,"created_at"?: string,"created_by": string,"description"?: string | null,"format": Database["public"]['Enums']["football_format"],"formation_preset"?: string | null,"id"?: string,"logo_url"?: string | null,"name": string,"slug": string,"status"?: Database["public"]['Enums']["team_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "city_id"?: number,"created_at"?: string,"created_by"?: string,"description"?: string | null,"format"?: Database["public"]['Enums']["football_format"],"formation_preset"?: string | null,"id"?: string,"logo_url"?: string | null,"name"?: string,"slug"?: string,"status"?: Database["public"]['Enums']["team_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "teams_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teams_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teams_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"venue_staff": {
+                  Row: {
+                    "created_at": string,"profile_id": string,"staff_role": Database["public"]['Enums']["staff_role"],"venue_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"profile_id": string,"staff_role"?: Database["public"]['Enums']["staff_role"],"venue_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"profile_id"?: string,"staff_role"?: Database["public"]['Enums']["staff_role"],"venue_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "venue_staff_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "venue_staff_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "venue_staff_venue_id_fkey"
+      columns: ["venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"venues": {
+                  Row: {
+                    "address": string,"auto_confirm": boolean,"cancellation_hours": number,"city_id": number,"cover_url": string | null,"created_at": string,"description": string | null,"id": string,"lat": number | null,"lng": number | null,"name": string,"phone": string | null,"slug": string,"status": Database["public"]['Enums']["venue_status"],"timezone": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"auto_confirm"?: boolean,"cancellation_hours"?: number,"city_id": number,"cover_url"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name": string,"phone"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["venue_status"],"timezone"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string,"auto_confirm"?: boolean,"cancellation_hours"?: number,"city_id"?: number,"cover_url"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name"?: string,"phone"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["venue_status"],"timezone"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "venues_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            "public_profiles": {
+                  Row: {
+                    "avatar_url": string | null,"city_id": number | null,"full_name": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "avatar_url"?: string | null,"city_id"?: number | null,"full_name"?: string | null,"id"?: string | null
+                         }
+                        Update: {
+                           "avatar_url"?: string | null,"city_id"?: number | null,"full_name"?: string | null,"id"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "profiles_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Functions: {
+            "apply_to_challenge":
+{ Args: { "p_challenge_id": string,"p_message"?: string,"p_team_id": string }; Returns: {
+              "applied_by": string,
+"challenge_id": string,
+"created_at": string,
+"id": string,
+"message": string | null,
+"status": Database["public"]['Enums']["application_status"],
+"team_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "challenge_applications"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"attach_booking_to_challenge":
+{ Args: { "p_booking_id": string,"p_challenge_id": string }; Returns: {
+              "booking_id": string | null,
+"city_id": number,
+"created_at": string,
+"created_by": string,
+"expires_at": string | null,
+"id": string,
+"notes": string | null,
+"split_cost": boolean,
+"status": Database["public"]['Enums']["challenge_status"],
+"team_id": string,
+"updated_at": string,
+"window_end": string,
+"window_start": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "challenges"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"available_slots":
+{ Args: { "p_court_id": string,"p_date": string }; Returns: {
+              "price": number,"slot_end": string,"slot_start": string
+            }[]
+                           },
+"cancel_booking":
+{ Args: { "p_booking_id": string,"p_reason"?: string }; Returns: {
+              "cancellation_reason": string | null,
+"cancelled_at": string | null,
+"cancelled_by": string | null,
+"confirmed_at": string | null,
+"court_id": string,
+"created_at": string,
+"currency": string,
+"ends_at": string,
+"hold_expires_at": string | null,
+"id": string,
+"notes": string | null,
+"price_total": number,
+"profile_id": string,
+"starts_at": string,
+"status": Database["public"]['Enums']["booking_status"],
+"team_id": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "bookings"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"cancel_challenge":
+{ Args: { "p_challenge_id": string }; Returns: {
+              "booking_id": string | null,
+"city_id": number,
+"created_at": string,
+"created_by": string,
+"expires_at": string | null,
+"id": string,
+"notes": string | null,
+"split_cost": boolean,
+"status": Database["public"]['Enums']["challenge_status"],
+"team_id": string,
+"updated_at": string,
+"window_end": string,
+"window_start": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "challenges"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"confirm_booking":
+{ Args: { "p_booking_id": string }; Returns: {
+              "cancellation_reason": string | null,
+"cancelled_at": string | null,
+"cancelled_by": string | null,
+"confirmed_at": string | null,
+"court_id": string,
+"created_at": string,
+"currency": string,
+"ends_at": string,
+"hold_expires_at": string | null,
+"id": string,
+"notes": string | null,
+"price_total": number,
+"profile_id": string,
+"starts_at": string,
+"status": Database["public"]['Enums']["booking_status"],
+"team_id": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "bookings"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"court_price_for":
+{ Args: { "p_court_id": string,"p_start": string }; Returns: number
+                           },
+"create_booking":
+{ Args: { "p_court_id": string,"p_ends_at": string,"p_notes"?: string,"p_starts_at": string,"p_team_id"?: string }; Returns: {
+              "cancellation_reason": string | null,
+"cancelled_at": string | null,
+"cancelled_by": string | null,
+"confirmed_at": string | null,
+"court_id": string,
+"created_at": string,
+"currency": string,
+"ends_at": string,
+"hold_expires_at": string | null,
+"id": string,
+"notes": string | null,
+"price_total": number,
+"profile_id": string,
+"starts_at": string,
+"status": Database["public"]['Enums']["booking_status"],
+"team_id": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "bookings"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"create_team":
+{ Args: { "p_city_id": number,"p_description"?: string,"p_format": Database["public"]['Enums']["football_format"],"p_name": string }; Returns: {
+              "city_id": number,
+"created_at": string,
+"created_by": string,
+"description": string | null,
+"format": Database["public"]['Enums']["football_format"],
+"formation_preset": string | null,
+"id": string,
+"logo_url": string | null,
+"name": string,
+"slug": string,
+"status": Database["public"]['Enums']["team_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "teams"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"create_venue":
+{ Args: { "p_address": string,"p_city_id": number,"p_description"?: string,"p_lat"?: number,"p_lng"?: number,"p_name": string,"p_phone"?: string }; Returns: {
+              "address": string,
+"auto_confirm": boolean,
+"cancellation_hours": number,
+"city_id": number,
+"cover_url": string | null,
+"created_at": string,
+"description": string | null,
+"id": string,
+"lat": number | null,
+"lng": number | null,
+"name": string,
+"phone": string | null,
+"slug": string,
+"status": Database["public"]['Enums']["venue_status"],
+"timezone": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "venues"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"expire_pending_bookings":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"is_court_public":
+{ Args: { "p_court_id": string }; Returns: boolean
+                           },
+"is_court_staff":
+{ Args: { "p_court_id": string }; Returns: boolean
+                           },
+"is_team_captain":
+{ Args: { "p_team_id": string }; Returns: boolean
+                           },
+"is_team_member":
+{ Args: { "p_team_id": string }; Returns: boolean
+                           },
+"is_venue_owner":
+{ Args: { "p_venue_id": string }; Returns: boolean
+                           },
+"is_venue_staff":
+{ Args: { "p_venue_id": string }; Returns: boolean
+                           },
+"join_team":
+{ Args: { "p_token": string }; Returns: {
+              "city_id": number,
+"created_at": string,
+"created_by": string,
+"description": string | null,
+"format": Database["public"]['Enums']["football_format"],
+"formation_preset": string | null,
+"id": string,
+"logo_url": string | null,
+"name": string,
+"slug": string,
+"status": Database["public"]['Enums']["team_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "teams"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"leave_team":
+{ Args: { "p_team_id": string }; Returns: undefined
+                           },
+"respond_application":
+{ Args: { "p_accept": boolean,"p_application_id": string }; Returns: {
+              "away_score": number | null,
+"away_team_id": string,
+"booking_id": string,
+"challenge_id": string | null,
+"created_at": string,
+"home_score": number | null,
+"home_team_id": string,
+"id": string,
+"status": Database["public"]['Enums']["match_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "matches"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"shares_team_with":
+{ Args: { "p_profile_id": string }; Returns: boolean
+                           }
+          }
+          Enums: {
+            "application_status": "pending"|"accepted"|"rejected"|"withdrawn","booking_status": "pending"|"confirmed"|"cancelled"|"completed"|"no_show"|"expired","challenge_status": "open"|"negotiating"|"matched"|"cancelled"|"expired","court_surface": "synthetic"|"natural"|"hybrid"|"hard","football_format": "f5"|"f7"|"f8"|"f11","match_status": "scheduled"|"confirmed"|"played"|"cancelled","staff_role": "owner"|"manager","team_member_role": "captain"|"player","team_member_status": "active"|"left","team_status": "active"|"archived","venue_status": "draft"|"active"|"suspended"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            "application_status": ["pending", "accepted", "rejected", "withdrawn"],"booking_status": ["pending", "confirmed", "cancelled", "completed", "no_show", "expired"],"challenge_status": ["open", "negotiating", "matched", "cancelled", "expired"],"court_surface": ["synthetic", "natural", "hybrid", "hard"],"football_format": ["f5", "f7", "f8", "f11"],"match_status": ["scheduled", "confirmed", "played", "cancelled"],"staff_role": ["owner", "manager"],"team_member_role": ["captain", "player"],"team_member_status": ["active", "left"],"team_status": ["active", "archived"],"venue_status": ["draft", "active", "suspended"]
+          }
+        }
+} as const

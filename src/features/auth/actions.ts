@@ -1,0 +1,159 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { isSupabaseConfigured } from "@/core/config/env";
+import { businessMessage } from "@/core/errors/business-errors";
+import { createClient } from "@/lib/supabase/server";
+import type { AuthState } from "@/features/auth/types";
+
+const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, "Ingresá un email válido");
+
+const passwordSchema = z
+  .string()
+  .min(8, "La contraseña debe tener al menos 8 caracteres")
+  .max(72, "La contraseña no puede superar los 72 caracteres");
+
+const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, "Ingresá tu contraseña"),
+  next: z.string().nullish(),
+});
+
+const registerSchema = z
+  .object({
+    email: emailSchema,
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Ingresá tu nombre")
+      .max(80, "Máximo 80 caracteres"),
+    password: passwordSchema,
+    confirmPassword: z.string(),
+    next: z.string().nullish(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Las contraseñas no coinciden",
+    path: ["confirmPassword"],
+  });
+
+function safeNext(value: unknown, fallback: string) {
+  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
+    ? value
+    : fallback;
+}
+
+const notConfigured: AuthState = {
+  status: "error",
+  message:
+    "Falta configurar Supabase. Agregá NEXT_PUBLIC_SUPABASE_ANON_KEY en .env.local y reiniciá el server.",
+};
+
+async function getOrigin() {
+  const headerList = await headers();
+  const origin = headerList.get("origin");
+  if (origin) return origin;
+  const host = headerList.get("host");
+  if (host) {
+    const proto = headerList.get("x-forwarded-proto") ?? "http";
+    return `${proto}://${host}`;
+  }
+  return process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+}
+
+export async function signIn(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  if (!isSupabaseConfigured) return notConfigured;
+
+  const parsed = loginSchema.safeParse({
+    email: formData.get("email") ?? "",
+    password: formData.get("password") ?? "",
+    next: formData.get("next") ?? undefined,
+  });
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Datos inválidos",
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: parsed.data.email,
+    password: parsed.data.password,
+  });
+
+  if (error) return { status: "error", message: businessMessage(error) };
+
+  redirect(safeNext(parsed.data.next, "/inicio"));
+}
+
+export async function signUp(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  if (!isSupabaseConfigured) return notConfigured;
+
+  const parsed = registerSchema.safeParse({
+    email: formData.get("email") ?? "",
+    fullName: formData.get("fullName") ?? "",
+    password: formData.get("password") ?? "",
+    confirmPassword: formData.get("confirmPassword") ?? "",
+    next: formData.get("next") ?? undefined,
+  });
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Datos inválidos",
+    };
+  }
+
+  const supabase = await createClient();
+  const origin = await getOrigin();
+  const next = safeNext(parsed.data.next, "/onboarding");
+  const { data, error } = await supabase.auth.signUp({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    options: {
+      data: { full_name: parsed.data.fullName },
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
+    },
+  });
+
+  if (error) return { status: "error", message: businessMessage(error) };
+
+  // Con el email existente Supabase responde 200 con un usuario "ofuscado" (sin
+  // identities) para no filtrar qué cuentas existen. Lo traducimos a un aviso
+  // útil en vez de decir que la cuenta se creó.
+  if (data.user && (data.user.identities?.length ?? 0) === 0) {
+    return {
+      status: "error",
+      message: "Ese email ya tiene una cuenta. Probá iniciar sesión.",
+    };
+  }
+
+  // El trigger auto_confirm_email_signup confirma el email al instante, así que
+  // el alta devuelve sesión y no depende del SMTP.
+  if (data.session) redirect(next);
+
+  return {
+    status: "ok",
+    message:
+      "Cuenta creada. Ya podés iniciar sesión con tu email y contraseña.",
+  };
+}
+
+export async function signOut() {
+  if (isSupabaseConfigured) {
+    const supabase = await createClient();
+    await supabase.auth.signOut();
+  }
+  redirect("/inicio");
+}
