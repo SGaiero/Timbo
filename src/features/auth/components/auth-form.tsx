@@ -108,6 +108,17 @@ export function AuthForm({ mode, next }: AuthFormProps) {
         </div>
       </div>
 
+      {!isRegister ? (
+        <p className="-mt-1 text-right text-xs">
+          <Link
+            href="/recuperar"
+            className="font-medium text-accent hover:underline"
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </p>
+      ) : null}
+
       {isRegister ? (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="confirmPassword">Repetí la contraseña</Label>

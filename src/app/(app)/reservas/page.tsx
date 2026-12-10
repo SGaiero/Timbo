@@ -87,6 +87,15 @@ export default async function BookingsPage() {
 
 type Booking = Awaited<ReturnType<typeof listMyBookings>>[number];
 
+function canCancel(booking: Booking): boolean {
+  if (booking.status !== "pending" && booking.status !== "confirmed") return false;
+  const startsAt = new Date(booking.startsAt).getTime();
+  if (startsAt <= Date.now()) return false;
+  if (booking.status === "pending") return true;
+  if (booking.venueCancellationHours <= 0) return true;
+  return startsAt - Date.now() >= booking.venueCancellationHours * 60 * 60 * 1000;
+}
+
 function BookingSection({
   title,
   bookings,
@@ -112,10 +121,7 @@ function BookingSection({
       <h2 className="text-base font-semibold tracking-tight">{title}</h2>
       <ul className="space-y-2">
         {bookings.map((booking) => {
-          const cancellable =
-            showActions &&
-            (booking.status === "pending" || booking.status === "confirmed") &&
-            new Date(booking.startsAt).getTime() > Date.now();
+          const cancellable = showActions && canCancel(booking);
 
           return (
             <li key={booking.id}>

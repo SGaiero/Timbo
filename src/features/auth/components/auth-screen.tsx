@@ -26,7 +26,9 @@ export function AuthScreen({
 
       {children}
 
-      {process.env.NODE_ENV !== "production" ? (
+      {process.env.NODE_ENV !== "production" &&
+      process.env.DEMO_EMAIL &&
+      process.env.DEMO_PASSWORD ? (
         <p className="mt-4 rounded-sm border border-dashed border-line px-3 py-2 text-center text-xs text-muted">
           Modo desarrollo ·{" "}
           <a href="/dev/entrar" className="font-semibold text-accent hover:underline">

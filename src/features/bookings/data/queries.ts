@@ -17,6 +17,7 @@ export type BookingListItem = {
   status: BookingStatus;
   priceTotal: number;
   notes: string | null;
+  venueCancellationHours: number;
 };
 
 export type BookingDetail = BookingListItem & {
@@ -31,7 +32,7 @@ export type BookingDetail = BookingListItem & {
 };
 
 const BOOKING_SELECT =
-  "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts(name,venue_id,venues(name,slug))";
+  "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts(name,venue_id,venues(name,slug,cancellation_hours))";
 
 const BOOKING_DETAIL_SELECT =
   "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,hold_expires_at,created_at,cancelled_at,cancellation_reason,teams(name),courts(name,venue_id,venues(name,slug,address,phone,cancellation_hours,cities(name)))";
@@ -49,7 +50,11 @@ type BookingRow = {
   courts: {
     name: string;
     venue_id: string;
-    venues: { name: string; slug: string } | null;
+    venues: {
+      name: string;
+      slug: string;
+      cancellation_hours: number;
+    } | null;
   } | null;
 };
 
@@ -67,6 +72,7 @@ function mapBooking(row: BookingRow): BookingListItem {
     status: row.status,
     priceTotal: row.price_total,
     notes: row.notes,
+    venueCancellationHours: row.courts?.venues?.cancellation_hours ?? 0,
   };
 }
 
@@ -180,7 +186,36 @@ export async function listTeamBookings(teamId: string): Promise<BookingListItem[
 }
 
 /** Reservas de todas las canchas de un complejo (panel del complejo). */
-export async function listVenueBookings(venueId: string): Promise<BookingListItem[]> {
+export type VenueBookingListItem = BookingListItem & {
+  playerName: string | null;
+  playerPhone: string | null;
+};
+
+type BookingContact = { fullName: string | null; phone: string | null };
+
+async function getBookingContacts(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  bookingIds: string[],
+): Promise<Map<string, BookingContact>> {
+  if (bookingIds.length === 0) return new Map();
+
+  const { data, error } = await supabase.rpc("booking_contacts", {
+    p_booking_ids: bookingIds,
+  });
+
+  if (error || !data) return new Map();
+
+  return new Map(
+    data.map((row) => [
+      row.booking_id,
+      { fullName: row.full_name, phone: row.phone },
+    ]),
+  );
+}
+
+export async function listVenueBookings(
+  venueId: string,
+): Promise<VenueBookingListItem[]> {
   if (!isSupabaseConfigured) return [];
 
   try {
@@ -188,7 +223,7 @@ export async function listVenueBookings(venueId: string): Promise<BookingListIte
     const { data, error } = await supabase
       .from("bookings")
       .select(
-        "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts!inner(name,venue_id,venues(name,slug))",
+        "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts!inner(name,venue_id,venues(name,slug,cancellation_hours))",
       )
       .eq("courts.venue_id", venueId)
       .order("starts_at", { ascending: false })
@@ -196,7 +231,17 @@ export async function listVenueBookings(venueId: string): Promise<BookingListIte
 
     if (error || !data) return [];
 
-    return (data as BookingRow[]).map(mapBooking);
+    const bookings = (data as BookingRow[]).map(mapBooking);
+    const contacts = await getBookingContacts(
+      supabase,
+      bookings.map((booking) => booking.id),
+    );
+
+    return bookings.map((booking) => ({
+      ...booking,
+      playerName: contacts.get(booking.id)?.fullName ?? null,
+      playerPhone: contacts.get(booking.id)?.phone ?? null,
+    }));
   } catch {
     return [];
   }

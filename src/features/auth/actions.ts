@@ -25,6 +25,20 @@ const loginSchema = z.object({
   next: z.string().nullish(),
 });
 
+const resetRequestSchema = z.object({
+  email: emailSchema,
+});
+
+const updatePasswordSchema = z
+  .object({
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Las contraseñas no coinciden",
+    path: ["confirmPassword"],
+  });
+
 const registerSchema = z
   .object({
     email: emailSchema,
@@ -156,4 +170,85 @@ export async function signOut() {
     await supabase.auth.signOut();
   }
   redirect("/inicio");
+}
+
+/**
+ * Pide el mail de recuperación. Responde siempre lo mismo para no filtrar si
+ * el email existe o no.
+ */
+export async function requestPasswordReset(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  if (!isSupabaseConfigured) return notConfigured;
+
+  const parsed = resetRequestSchema.safeParse({
+    email: formData.get("email") ?? "",
+  });
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Datos inválidos",
+    };
+  }
+
+  const supabase = await createClient();
+  const origin = await getOrigin();
+
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${origin}/auth/callback?next=${encodeURIComponent("/auth/reset")}`,
+  });
+
+  if (error) {
+    console.error("[auth] resetPasswordForEmail:", error.message);
+  }
+
+  return {
+    status: "ok",
+    message:
+      "Si ese email tiene una cuenta, te enviamos un link para restablecer la contraseña. Revisá también el spam.",
+  };
+}
+
+/** Cambia la contraseña del usuario logueado (normal o por link de recovery). */
+export async function updatePassword(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  if (!isSupabaseConfigured) return notConfigured;
+
+  const parsed = updatePasswordSchema.safeParse({
+    password: formData.get("password") ?? "",
+    confirmPassword: formData.get("confirmPassword") ?? "",
+  });
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Datos inválidos",
+    };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      status: "error",
+      message:
+        "El link venció o no iniciaste sesión. Pedí uno nuevo desde “Olvidé mi contraseña”.",
+    };
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (error) return { status: "error", message: businessMessage(error) };
+
+  return {
+    status: "ok",
+    message: "Contraseña actualizada. Ya podés usarla para entrar.",
+  };
 }

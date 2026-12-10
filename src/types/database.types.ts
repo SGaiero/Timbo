@@ -2,7 +2,7 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-  
+
   "public": {
           Tables: {
             "bookings": {
@@ -287,6 +287,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notification_queue": {
+                  Row: {
+                    "attempts": number,"body_html": string | null,"body_text": string | null,"channel": string,"claimed_at": string | null,"created_at": string,"dedupe_key": string | null,"id": string,"last_error": string | null,"payload": NonNullable<Json>,"recipient": string,"recipient_name": string | null,"scheduled_for": string,"sent_at": string | null,"status": string,"subject": string | null,"template": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"body_html"?: string | null,"body_text"?: string | null,"channel"?: string,"claimed_at"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"last_error"?: string | null,"payload"?: NonNullable<Json>,"recipient": string,"recipient_name"?: string | null,"scheduled_for"?: string,"sent_at"?: string | null,"status"?: string,"subject"?: string | null,"template": string
+                  }
+                  Update: {
+                    "attempts"?: number,"body_html"?: string | null,"body_text"?: string | null,"channel"?: string,"claimed_at"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"last_error"?: string | null,"payload"?: NonNullable<Json>,"recipient"?: string,"recipient_name"?: string | null,"scheduled_for"?: string,"sent_at"?: string | null,"status"?: string,"subject"?: string | null,"template"?: string
+                  }
+                  Relationships: [
+
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_url": string | null,"city_id": number | null,"created_at": string,"full_name": string,"id": string,"phone": string | null,"updated_at": string
@@ -319,7 +333,7 @@ isOneToOne: false
                     "id"?: never,"name"?: string
                   }
                   Relationships: [
-                    
+
                   ]
                 },"team_invite_uses": {
                   Row: {
@@ -566,9 +580,17 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"auto_complete_bookings":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "available_slots":
 { Args: { "p_court_id": string,"p_date": string }; Returns: {
               "price": number,"slot_end": string,"slot_start": string
+            }[]
+                           },
+"booking_contacts":
+{ Args: { "p_booking_ids": (string)[] }; Returns: {
+              "booking_id": string,"full_name": string,"phone": string
             }[]
                            },
 "cancel_booking":
@@ -618,6 +640,32 @@ isOneToOne: false
         to: "challenges"
         isOneToOne: true
         isSetofReturn: false
+      } },
+"claim_notification_batch":
+{ Args: { "p_limit"?: number }; Returns: {
+              "attempts": number,
+"body_html": string | null,
+"body_text": string | null,
+"channel": string,
+"claimed_at": string | null,
+"created_at": string,
+"dedupe_key": string | null,
+"id": string,
+"last_error": string | null,
+"payload": NonNullable<Json>,
+"recipient": string,
+"recipient_name": string | null,
+"scheduled_for": string,
+"sent_at": string | null,
+"status": string,
+"subject": string | null,
+"template": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "notification_queue"
+        isOneToOne: false
+        isSetofReturn: true
       } },
 "confirm_booking":
 { Args: { "p_booking_id": string }; Returns: {
@@ -781,6 +829,32 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "matches"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"set_booking_outcome":
+{ Args: { "p_booking_id": string,"p_status": Database["public"]['Enums']["booking_status"] }; Returns: {
+              "cancellation_reason": string | null,
+"cancelled_at": string | null,
+"cancelled_by": string | null,
+"confirmed_at": string | null,
+"court_id": string,
+"created_at": string,
+"currency": string,
+"ends_at": string,
+"hold_expires_at": string | null,
+"id": string,
+"notes": string | null,
+"price_total": number,
+"profile_id": string,
+"starts_at": string,
+"status": Database["public"]['Enums']["booking_status"],
+"team_id": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "bookings"
         isOneToOne: true
         isSetofReturn: false
       } },

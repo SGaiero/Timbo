@@ -48,16 +48,23 @@ La app Next.js está scaffoldeada y compila con `next build`:
 | `/buscar-partido`, `/buscar-partido/[id]` | Desafíos, postulaciones y partidos |
 | `/panel` | Agenda del complejo y alta de complejo |
 | `/panel/canchas` | Canchas, tarifas, grilla semanal y bloqueos |
-| `/panel/reservas` | Confirmación/cancelación de reservas del complejo |
+| `/panel/reservas` | Reservas del complejo: confirmar, cerrar turno y WhatsApp |
 | `/panel/equipo` | Staff con acceso al complejo (lectura) |
 | `/panel/configuracion` | Datos, política de cancelación y publicación |
 | `/login`, `/registro`, `/auth/callback` | Email + contraseña y acceso con Google |
+| `/recuperar`, `/auth/reset` | Recuperación y cambio de contraseña |
 | `/onboarding`, `/perfil` | Perfil y ciudad |
 
 **Estado del entorno:** el registro y el login con email y contraseña funcionan
 contra el proyecto remoto y las escrituras están habilitadas; el alta confirma
 el email sola, sin esperar el mail. El acceso con Google requiere habilitar el
 proveedor en Supabase (ver abajo), porque esa configuración no vive en la base.
+
+El ciclo de una reserva ya se cierra: se aplica la ventana de cancelación del
+complejo, el staff puede marcar “jugada” o “no vino”, y un job diario completa
+los turnos viejos. Las notificaciones salen por Resend y quedan en una cola con
+reintentos (`notification_queue`), más el cron diario de recordatorios y resumen
+de agenda.
 
 ## Puesta en marcha
 
@@ -72,7 +79,10 @@ Variables mínimas (`.env.local`):
 NEXT_PUBLIC_SUPABASE_URL=https://<proyecto>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=          # publishable/anon key del proyecto
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-SUPABASE_SERVICE_ROLE_KEY=              # solo server, tareas administrativas
+SUPABASE_SERVICE_ROLE_KEY=              # server-only; o SUPABASE_SECRET_KEY (llave nueva)
+CRON_SECRET=                            # protege /api/cron/daily
+RESEND_API_KEY=                         # opcional en dev, requerido en prod
+EMAIL_FROM="Timbo <no-reply@timbo.app>" # remitente verificado en Resend
 ```
 
 Aplicar migraciones y regenerar tipos contra el proyecto remoto:
@@ -119,6 +129,14 @@ alternativa. No hay magic links.
   **Authentication → Sign In / Providers → Email** y configurá SMTP propio
   (Resend, Brevo, etc.).
 
+**Recuperación de contraseña**
+
+- `/recuperar` pide el email y Supabase manda el link de recovery; el callback
+  abre `/auth/reset` para elegir la contraseña nueva.
+- El link usa el SMTP de Supabase Auth, no Resend. Para producción configurá
+  SMTP propio en **Authentication → Emails** (el plan free limita los envíos
+  por hora). También podés cambiar la contraseña desde `/perfil`.
+
 **Google**
 
 1. Crear credenciales OAuth en Google Cloud Console (tipo “Web application”).
@@ -131,24 +149,46 @@ alternativa. No hay magic links.
 Mientras el proveedor esté deshabilitado, el botón “Continuar con Google”
 muestra un aviso claro en `/login?error=google`.
 
+### Notificaciones y jobs
+
+Los emails se encolan en `notification_queue` y se envían con Resend. Sin
+`RESEND_API_KEY` en desarrollo el contenido se imprime en consola; en producción
+queda en cola con reintentos. **La cola y el cron necesitan la llave secreta de
+Supabase** (`SUPABASE_SERVICE_ROLE_KEY` o, con la nomenclatura nueva,
+`SUPABASE_SECRET_KEY`): sin esa clave la app funciona pero no manda ni encola
+avisos. Los disparadores son:
+
+- Reserva creada: aviso al jugador y al staff del complejo.
+- Reserva confirmada o cancelada: aviso a la contraparte.
+- Recordatorio 24–48 h antes del turno.
+- Resumen de agenda del día para cada complejo.
+
+El job diario se ejecuta con Vercel Cron (`vercel.json`, 07:00 ART) y también se
+puede correr a mano:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" \
+  http://localhost:3000/api/cron/daily
+```
+
+El staff de un complejo también puede hacer clic en “WhatsApp” desde una reserva
+para coordinar (link `wa.me`; no requiere API de Meta).
+
 ### Acceso demo (solo desarrollo)
 
 Con el server de desarrollo levantado, en `/login` o `/registro` aparece el
-atajo **“Entrar como demo”**. También se puede abrir directo:
+atajo **“Entrar como demo”** si están definidas `DEMO_EMAIL` y `DEMO_PASSWORD`
+en `.env.local`. También se puede abrir directo:
 
 ```
 http://localhost:3000/dev/entrar
 ```
 
-| Dato | Valor |
-|---|---|
-| Email | `demo@timbo.app` |
-| Contraseña | `TimboDemo2026!` |
-
-El usuario viene con un equipo de 6 jugadores (con avatares y formación 1-2-1),
-un complejo publicado con una cancha y una reserva confirmada para probar toda
-la app sin depender del email. La ruta `/dev/entrar` devuelve 404 en producción
-y se puede personalizar con `DEMO_EMAIL` / `DEMO_PASSWORD`.
+El usuario demo viene con un equipo de 6 jugadores (con avatares y formación
+1-2-1), un complejo publicado con una cancha y una reserva confirmada para
+probar toda la app sin depender del email. La ruta `/dev/entrar` devuelve 404
+en producción, o si faltan las credenciales demo. Antes de lanzar, borrá o
+rotá la contraseña de ese usuario en el proyecto real.
 
 > El usuario demo y sus compañeros viven en la base remota de desarrollo.
 > **Borrarlos o cambiar la contraseña antes de publicar el proyecto.**

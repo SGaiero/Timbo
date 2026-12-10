@@ -39,6 +39,9 @@ const KNOWN_MESSAGES = new Set([
   "Transferí la capitanía antes de salir del equipo",
   "Solo el capitán puede reservar para el equipo",
   "La reserva no está pendiente",
+  "La reserva está fuera del plazo de cancelación",
+  "Solo se pueden cerrar reservas confirmadas",
+  "Resultado inválido",
   "Las franjas de apertura se superponen",
   "Las tarifas del mismo día se superponen",
 ]);

@@ -14,6 +14,7 @@ import { BookingStatusBadge } from "@/components/domain/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSessionUser } from "@/core/auth/session";
 import { formatARS, formatDate, formatDateTime, formatTime } from "@/core/utils/format";
+import { whatsappLink } from "@/core/utils/whatsapp";
 import { CancelBookingButton } from "@/features/bookings/components/cancel-booking-button";
 import { getBookingById } from "@/features/bookings/data/queries";
 
@@ -31,9 +32,22 @@ export default async function BookingDetailPage({
   const booking = await getBookingById(id);
   if (!booking) notFound();
 
+  const startsAt = new Date(booking.startsAt).getTime();
+  const hoursUntilStart = (startsAt - Date.now()) / (60 * 60 * 1000);
+  const withinWindow =
+    booking.status === "confirmed" &&
+    startsAt > Date.now() &&
+    booking.venueCancellationHours > 0 &&
+    hoursUntilStart < booking.venueCancellationHours;
   const cancellable =
     (booking.status === "pending" || booking.status === "confirmed") &&
-    new Date(booking.startsAt).getTime() > Date.now();
+    startsAt > Date.now() &&
+    (booking.status === "pending" || !withinWindow);
+
+  const whatsapp = whatsappLink(
+    booking.venuePhone,
+    `Hola ${booking.venueName}, te escribo por mi reserva del ${formatDateTime(booking.startsAt)}.`,
+  );
 
   const mapsQuery = [booking.venueName, booking.venueAddress, booking.venueCity]
     .filter(Boolean)
@@ -114,6 +128,16 @@ export default async function BookingDetailPage({
                   {booking.venuePhone}
                 </a>
                 <p className="text-sm text-muted">Contacto del complejo</p>
+                {whatsapp ? (
+                  <a
+                    href={whatsapp}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 inline-block text-sm font-medium text-accent hover:underline"
+                  >
+                    Escribir por WhatsApp
+                  </a>
+                ) : null}
               </div>
             </div>
           ) : null}
@@ -136,6 +160,24 @@ export default async function BookingDetailPage({
           <p className="text-xs text-muted">
             Al cancelar, el horario se libera para otros equipos.
           </p>
+          {withinWindow ? (
+            <p className="rounded-sm bg-warning-soft px-3 py-2 text-sm text-warning">
+              Faltan menos de {booking.venueCancellationHours} h para el turno, así
+              que ya no se puede cancelar desde la app.{" "}
+              {whatsapp ? (
+                <a
+                  href={whatsapp}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold underline"
+                >
+                  Escribile al complejo
+                </a>
+              ) : (
+                "Contactá al complejo."
+              )}
+            </p>
+          ) : null}
           {cancellable ? (
             <div className="mt-2 flex justify-end">
               <CancelBookingButton bookingId={booking.id} />

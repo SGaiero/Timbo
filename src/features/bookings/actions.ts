@@ -4,6 +4,12 @@ import { revalidatePath } from "next/cache";
 import { businessMessage } from "@/core/errors/business-errors";
 import type { Result } from "@/core/result/result";
 import { err, ok } from "@/core/result/result";
+import {
+  flushNotificationsSoon,
+  notifyBookingCancelled,
+  notifyBookingConfirmed,
+  notifyBookingCreated,
+} from "@/features/notifications/service";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database.types";
 
@@ -19,6 +25,19 @@ function revalidateBookings() {
   revalidatePath("/reservas");
   revalidatePath("/panel");
   revalidatePath("/panel/reservas");
+}
+
+/**
+ * Un fallo de notificaciones nunca debe tumbar la reserva: el flujo principal
+ * ya quedó persistido y el cron reintenta lo que haya quedado en cola.
+ */
+async function queueNotifications(run: () => Promise<number>) {
+  try {
+    const queued = await run();
+    if (queued > 0) flushNotificationsSoon(queued);
+  } catch (error) {
+    console.error("[bookings] no se pudieron encolar notificaciones:", error);
+  }
 }
 
 export async function fetchAvailableSlots(
@@ -76,11 +95,16 @@ export async function createBooking(
   if (!data) return err("No pudimos crear la reserva.");
 
   revalidateBookings();
+  await queueNotifications(() => notifyBookingCreated(data.id));
   return ok(data);
 }
 
 export async function cancelBooking(bookingId: string): Promise<Result<Booking>> {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   const { data, error } = await supabase.rpc("cancel_booking", {
     p_booking_id: bookingId,
   });
@@ -89,6 +113,7 @@ export async function cancelBooking(bookingId: string): Promise<Result<Booking>>
   if (!data) return err("No pudimos cancelar la reserva.");
 
   revalidateBookings();
+  await queueNotifications(() => notifyBookingCancelled(data.id, user?.id ?? null));
   return ok(data);
 }
 
@@ -100,6 +125,25 @@ export async function confirmBooking(bookingId: string): Promise<Result<Booking>
 
   if (error) return err(businessMessage(error));
   if (!data) return err("No pudimos confirmar la reserva.");
+
+  revalidateBookings();
+  await queueNotifications(() => notifyBookingConfirmed(data.id));
+  return ok(data);
+}
+
+/** Marca el turno como jugado o como “no vino”. Solo staff del complejo. */
+export async function setBookingOutcome(
+  bookingId: string,
+  outcome: "completed" | "no_show",
+): Promise<Result<Booking>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_booking_outcome", {
+    p_booking_id: bookingId,
+    p_status: outcome,
+  });
+
+  if (error) return err(businessMessage(error));
+  if (!data) return err("No pudimos cerrar la reserva.");
 
   revalidateBookings();
   return ok(data);
