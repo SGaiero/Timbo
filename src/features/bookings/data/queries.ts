@@ -3,11 +3,13 @@ import type { Database } from "@/types/database.types";
 import { createClient } from "@/lib/supabase/server";
 
 type BookingStatus = Database["public"]["Enums"]["booking_status"];
+type FootballFormat = Database["public"]["Enums"]["football_format"];
 
 export type BookingListItem = {
   id: string;
   courtId: string;
   courtName: string;
+  courtFormat: FootballFormat;
   venueName: string;
   venueSlug: string;
   teamId: string | null;
@@ -32,10 +34,10 @@ export type BookingDetail = BookingListItem & {
 };
 
 const BOOKING_SELECT =
-  "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts(name,venue_id,venues(name,slug,cancellation_hours))";
+  "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts(name,format,venue_id,venues(name,slug,cancellation_hours))";
 
 const BOOKING_DETAIL_SELECT =
-  "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,hold_expires_at,created_at,cancelled_at,cancellation_reason,teams(name),courts(name,venue_id,venues(name,slug,address,phone,cancellation_hours,cities(name)))";
+  "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,hold_expires_at,created_at,cancelled_at,cancellation_reason,teams(name),courts(name,format,venue_id,venues(name,slug,address,phone,cancellation_hours,cities(name)))";
 
 type BookingRow = {
   id: string;
@@ -49,6 +51,7 @@ type BookingRow = {
   teams: { name: string } | null;
   courts: {
     name: string;
+    format: FootballFormat;
     venue_id: string;
     venues: {
       name: string;
@@ -63,6 +66,7 @@ function mapBooking(row: BookingRow): BookingListItem {
     id: row.id,
     courtId: row.court_id,
     courtName: row.courts?.name ?? "Cancha",
+    courtFormat: row.courts?.format ?? "f5",
     venueName: row.courts?.venues?.name ?? "Complejo",
     venueSlug: row.courts?.venues?.slug ?? "",
     teamId: row.team_id,
@@ -117,6 +121,7 @@ type BookingDetailRow = {
   teams: { name: string } | null;
   courts: {
     name: string;
+    format: FootballFormat;
     venue_id: string;
     venues: {
       name: string;
@@ -223,7 +228,7 @@ export async function listVenueBookings(
     const { data, error } = await supabase
       .from("bookings")
       .select(
-        "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts!inner(name,venue_id,venues(name,slug,cancellation_hours))",
+        "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts!inner(name,format,venue_id,venues(name,slug,cancellation_hours))",
       )
       .eq("courts.venue_id", venueId)
       .order("starts_at", { ascending: false })

@@ -10,6 +10,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getSessionUser } from "@/core/auth/session";
+import { isoToArgentinaInput } from "@/core/utils/datetime";
 import { formatARS, formatDate, formatTime } from "@/core/utils/format";
 import { listTeamBookings } from "@/features/bookings/data/queries";
 import { ApplyToChallengeForm } from "@/features/matchmaking/components/apply-to-challenge-form";
@@ -49,7 +50,21 @@ export default async function ChallengePage({
       team.id !== challenge.teamId &&
       !appliedTeamIds.has(team.id),
   );
+
   const bookings = isHomeCaptain ? await listTeamBookings(challenge.teamId) : [];
+  const eligibleBookings = bookings.filter((booking) => {
+    const startsAt = new Date(booking.startsAt).getTime();
+    const endsAt = new Date(booking.endsAt).getTime();
+    return (
+      booking.courtFormat === challenge.teamFormat &&
+      startsAt >= new Date(challenge.windowStart).getTime() &&
+      endsAt <= new Date(challenge.windowEnd).getTime()
+    );
+  });
+
+  const challengeDate = isoToArgentinaInput(challenge.windowStart).slice(0, 10);
+  const courtSearchHref = `/canchas?city=${challenge.cityId}&date=${challengeDate}`;
+  const isPrivate = challenge.visibility === "private";
 
   return (
     <div className="space-y-6">
@@ -66,12 +81,18 @@ export default async function ChallengePage({
           </h1>
           <FormatBadge format={challenge.teamFormat} />
           <ChallengeStatusBadge status={challenge.status} />
+          {isPrivate ? <Badge tone="neutral">Privado</Badge> : null}
           {isMember ? <Badge tone="accent">Tu equipo</Badge> : null}
         </div>
         <p className="mt-1 text-sm text-muted">
           Busca rival para {formatDate(challenge.windowStart)} ·{" "}
           {formatTime(challenge.windowStart)} a {formatTime(challenge.windowEnd)}
         </p>
+        {isPrivate ? (
+          <p className="mt-1 text-xs text-muted">
+            No aparece en “Buscar partido”. Solo entra quien tenga este link.
+          </p>
+        ) : null}
       </div>
 
       <Card>
@@ -95,16 +116,19 @@ export default async function ChallengePage({
             </p>
           ) : null}
           <div className="pt-1">
-            <CopyLinkButton path={`/buscar-partido/${challenge.id}`} label="Compartir desafío" />
+            <CopyLinkButton
+              path={`/buscar-partido/${challenge.id}`}
+              label={isPrivate ? "Copiar link privado" : "Compartir desafío"}
+            />
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Cancha reservada</CardTitle>
+          <CardTitle>Cancha del partido</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="gap-3">
           {challenge.booking ? (
             <div className="space-y-1 text-sm">
               <p className="font-medium">
@@ -116,84 +140,179 @@ export default async function ChallengePage({
                 {formatTime(challenge.booking.endsAt)} ·{" "}
                 {formatARS(challenge.booking.priceTotal)}
               </p>
+              {challenge.booking.venueSlug ? (
+                <Link
+                  href={`/canchas/${challenge.booking.venueSlug}`}
+                  className="inline-block text-sm font-medium text-accent hover:underline"
+                >
+                  Ver complejo
+                </Link>
+              ) : null}
             </div>
           ) : isHomeCaptain && isOpen ? (
-            <AttachBookingForm
-              challengeId={challenge.id}
-              bookings={bookings.map((booking) => ({
-                id: booking.id,
-                startsAt: booking.startsAt,
-                venueName: booking.venueName,
-                courtName: booking.courtName,
-              }))}
-            />
-          ) : (
-            <p className="text-sm text-muted">
-              Todavía no hay cancha reservada. Cuando el equipo local la vincule, se
-              muestra acá.
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Trophy className="size-4 text-accent" aria-hidden />
-            Postulaciones ({challenge.applications.length})
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {challenge.applications.length === 0 ? (
-            <p className="text-sm text-muted">
-              Todavía no hay equipos postulados.
-            </p>
-          ) : (
-            <ul className="space-y-3">
-              {challenge.applications.map((application) => (
-                <li
-                  key={application.id}
-                  className="space-y-2 rounded-sm border border-line bg-surface-sunken px-3 py-2"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="space-y-0.5">
-                      <p className="flex items-center gap-2 text-sm font-semibold">
-                        {application.teamName}
-                        <FormatBadge format={application.teamFormat} />
-                      </p>
-                      {application.message ? (
-                        <p className="text-xs text-muted">{application.message}</p>
-                      ) : null}
-                    </div>
-                    <Badge
-                      tone={
-                        application.status === "accepted"
-                          ? "success"
-                          : application.status === "rejected"
-                            ? "danger"
-                            : "warning"
-                      }
-                    >
-                      {application.status === "accepted"
-                        ? "Aceptada"
-                        : application.status === "rejected"
-                          ? "Rechazada"
-                          : "Pendiente"}
-                    </Badge>
-                  </div>
-
-                  {isHomeCaptain && application.status === "pending" && isOpen ? (
-                    <RespondApplicationForm
-                      applicationId={application.id}
-                      challengeId={challenge.id}
-                    />
-                  ) : null}
+            <div className="space-y-3">
+              <p className="text-sm text-muted">
+                Para cerrar el partido necesitás una cancha reservada con el equipo y
+                dentro de la franja. Son dos pasos:
+              </p>
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground-secondary">
+                <li>
+                  Reservá una cancha para {challenge.teamName} el{" "}
+                  {formatDate(challenge.windowStart)} entre{" "}
+                  {formatTime(challenge.windowStart)} y{" "}
+                  {formatTime(challenge.windowEnd)} (formato{" "}
+                  {challenge.teamFormat.toUpperCase()}).
                 </li>
-              ))}
-            </ul>
+                <li>Volvé acá y vinculá esa reserva al desafío.</li>
+              </ol>
+              <Link
+                href={courtSearchHref}
+                className="inline-flex h-10 items-center rounded-md border border-line px-4 text-sm font-semibold transition-colors hover:bg-surface"
+              >
+                Buscar cancha en {challenge.cityName}
+              </Link>
+              {eligibleBookings.length > 0 ? (
+                <AttachBookingForm
+                  challengeId={challenge.id}
+                  bookings={eligibleBookings.map((booking) => ({
+                    id: booking.id,
+                    startsAt: booking.startsAt,
+                    venueName: booking.venueName,
+                    courtName: booking.courtName,
+                  }))}
+                />
+              ) : (
+                <p className="rounded-sm bg-surface-sunken px-3 py-2 text-sm text-muted">
+                  {bookings.length > 0
+                    ? "Tenés reservas para este equipo, pero ninguna entra en la franja o no coincide con el formato."
+                    : "Todavía no tenés una reserva vigente para este equipo."}
+                </p>
+              )}
+              <p className="text-xs text-muted">
+                Cuando la vincules, el rival aceptado va a ver el complejo, la cancha y
+                el horario.
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm text-muted">
+              {challenge.hasBooking
+                ? "La cancha ya está reservada. Los detalles se muestran cuando el partido queda confirmado."
+                : "El equipo local todavía no reservó la cancha."}
+            </p>
           )}
         </CardContent>
       </Card>
+
+      {isMember || challenge.applications.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Trophy className="size-4 text-accent" aria-hidden />
+              {isMember
+                ? `Postulaciones (${challenge.applications.length})`
+                : "Tu postulación"}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {challenge.applications.length === 0 ? (
+              <p className="text-sm text-muted">
+                Todavía no hay equipos postulados.
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {challenge.applications.map((application) => (
+                  <li
+                    key={application.id}
+                    className="space-y-3 rounded-sm border border-line bg-surface-sunken px-3 py-3"
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-surface text-sm font-bold">
+                        {application.teamLogoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={application.teamLogoUrl}
+                            alt=""
+                            className="size-full object-cover"
+                          />
+                        ) : (
+                          application.teamName.charAt(0).toUpperCase()
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold">{application.teamName}</p>
+                          <FormatBadge format={application.teamFormat} />
+                          <Badge
+                            tone={
+                              application.status === "accepted"
+                                ? "success"
+                                : application.status === "rejected"
+                                  ? "danger"
+                                  : "warning"
+                            }
+                          >
+                            {application.status === "accepted"
+                              ? "Aceptada"
+                              : application.status === "rejected"
+                                ? "Rechazada"
+                                : "Pendiente"}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted">
+                          {application.teamCityName || "Sin ciudad"} ·{" "}
+                          {application.memberCount} jugador
+                          {application.memberCount === 1 ? "" : "es"}
+                          {application.captainName
+                            ? ` · Capitán: ${application.captainName}`
+                            : ""}
+                        </p>
+                        {application.played > 0 ? (
+                          <p className="text-xs text-muted">
+                            {application.played} partido
+                            {application.played === 1 ? "" : "s"} ·{" "}
+                            {application.wins} ganado
+                            {application.wins === 1 ? "" : "s"}
+                          </p>
+                        ) : null}
+                        {application.teamDescription ? (
+                          <p className="text-sm text-foreground-secondary">
+                            {application.teamDescription}
+                          </p>
+                        ) : null}
+                        {application.message ? (
+                          <p className="text-xs italic text-muted">
+                            “{application.message}”
+                          </p>
+                        ) : null}
+                        <Link
+                          href={`/equipos/${application.teamId}`}
+                          className="inline-block text-xs font-medium text-accent hover:underline"
+                        >
+                          Ver equipo
+                        </Link>
+                      </div>
+                    </div>
+
+                    {isHomeCaptain && application.status === "pending" && isOpen ? (
+                      challenge.booking ? (
+                        <RespondApplicationForm
+                          applicationId={application.id}
+                          challengeId={challenge.id}
+                        />
+                      ) : (
+                        <p className="text-xs text-muted">
+                          Para aceptar esta postulación, primero vinculá la cancha
+                          arriba.
+                        </p>
+                      )
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {!isMember && isOpen ? (
         <Card>

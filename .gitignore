@@ -18,3 +18,6 @@ supabase/.env
 # Sistema / logs
 .DS_Store
 *.log
+
+# TypeScript incremental
+*.tsbuildinfo

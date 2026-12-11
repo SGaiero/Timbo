@@ -2,7 +2,7 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-
+  
   "public": {
           Tables: {
             "bookings": {
@@ -95,14 +95,14 @@ isOneToOne: false
                   ]
                 },"challenges": {
                   Row: {
-                    "booking_id": string | null,"city_id": number,"created_at": string,"created_by": string,"expires_at": string | null,"id": string,"notes": string | null,"split_cost": boolean,"status": Database["public"]['Enums']["challenge_status"],"team_id": string,"updated_at": string,"window_end": string,"window_start": string
+                    "booking_id": string | null,"city_id": number,"created_at": string,"created_by": string,"expires_at": string | null,"id": string,"notes": string | null,"split_cost": boolean,"status": Database["public"]['Enums']["challenge_status"],"team_id": string,"updated_at": string,"visibility": Database["public"]['Enums']["challenge_visibility"],"window_end": string,"window_start": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "booking_id"?: string | null,"city_id": number,"created_at"?: string,"created_by": string,"expires_at"?: string | null,"id"?: string,"notes"?: string | null,"split_cost"?: boolean,"status"?: Database["public"]['Enums']["challenge_status"],"team_id": string,"updated_at"?: string,"window_end": string,"window_start": string
+                    "booking_id"?: string | null,"city_id": number,"created_at"?: string,"created_by": string,"expires_at"?: string | null,"id"?: string,"notes"?: string | null,"split_cost"?: boolean,"status"?: Database["public"]['Enums']["challenge_status"],"team_id": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["challenge_visibility"],"window_end": string,"window_start": string
                   }
                   Update: {
-                    "booking_id"?: string | null,"city_id"?: number,"created_at"?: string,"created_by"?: string,"expires_at"?: string | null,"id"?: string,"notes"?: string | null,"split_cost"?: boolean,"status"?: Database["public"]['Enums']["challenge_status"],"team_id"?: string,"updated_at"?: string,"window_end"?: string,"window_start"?: string
+                    "booking_id"?: string | null,"city_id"?: number,"created_at"?: string,"created_by"?: string,"expires_at"?: string | null,"id"?: string,"notes"?: string | null,"split_cost"?: boolean,"status"?: Database["public"]['Enums']["challenge_status"],"team_id"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["challenge_visibility"],"window_end"?: string,"window_start"?: string
                   }
                   Relationships: [
                     {
@@ -299,7 +299,7 @@ isOneToOne: false
                     "attempts"?: number,"body_html"?: string | null,"body_text"?: string | null,"channel"?: string,"claimed_at"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"last_error"?: string | null,"payload"?: NonNullable<Json>,"recipient"?: string,"recipient_name"?: string | null,"scheduled_for"?: string,"sent_at"?: string | null,"status"?: string,"subject"?: string | null,"template"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"profiles": {
                   Row: {
@@ -333,7 +333,7 @@ isOneToOne: false
                     "id"?: never,"name"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"team_invite_uses": {
                   Row: {
@@ -571,6 +571,7 @@ isOneToOne: false
 "status": Database["public"]['Enums']["challenge_status"],
 "team_id": string,
 "updated_at": string,
+"visibility": Database["public"]['Enums']["challenge_visibility"],
 "window_end": string,
 "window_start": string
             }
@@ -632,6 +633,7 @@ isOneToOne: false
 "status": Database["public"]['Enums']["challenge_status"],
 "team_id": string,
 "updated_at": string,
+"visibility": Database["public"]['Enums']["challenge_visibility"],
 "window_end": string,
 "window_start": string
             }
@@ -777,6 +779,9 @@ isOneToOne: false
 "is_court_staff":
 { Args: { "p_court_id": string }; Returns: boolean
                            },
+"is_match_participant":
+{ Args: { "p_booking_id": string }; Returns: boolean
+                           },
 "is_team_captain":
 { Args: { "p_team_id": string }; Returns: boolean
                            },
@@ -860,10 +865,15 @@ isOneToOne: false
       } },
 "shares_team_with":
 { Args: { "p_profile_id": string }; Returns: boolean
+                           },
+"team_summaries":
+{ Args: { "p_team_ids": (string)[] }; Returns: {
+              "captain_name": string,"member_count": number,"played": number,"team_id": string,"wins": number
+            }[]
                            }
           }
           Enums: {
-            "application_status": "pending"|"accepted"|"rejected"|"withdrawn","booking_status": "pending"|"confirmed"|"cancelled"|"completed"|"no_show"|"expired","challenge_status": "open"|"negotiating"|"matched"|"cancelled"|"expired","court_surface": "synthetic"|"natural"|"hybrid"|"hard","football_format": "f5"|"f7"|"f8"|"f11","match_status": "scheduled"|"confirmed"|"played"|"cancelled","staff_role": "owner"|"manager","team_member_role": "captain"|"player","team_member_status": "active"|"left","team_status": "active"|"archived","venue_status": "draft"|"active"|"suspended"
+            "application_status": "pending"|"accepted"|"rejected"|"withdrawn","booking_status": "pending"|"confirmed"|"cancelled"|"completed"|"no_show"|"expired","challenge_status": "open"|"negotiating"|"matched"|"cancelled"|"expired","challenge_visibility": "public"|"private","court_surface": "synthetic"|"natural"|"hybrid"|"hard","football_format": "f5"|"f7"|"f8"|"f11","match_status": "scheduled"|"confirmed"|"played"|"cancelled","staff_role": "owner"|"manager","team_member_role": "captain"|"player","team_member_status": "active"|"left","team_status": "active"|"archived","venue_status": "draft"|"active"|"suspended"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -979,7 +989,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "application_status": ["pending", "accepted", "rejected", "withdrawn"],"booking_status": ["pending", "confirmed", "cancelled", "completed", "no_show", "expired"],"challenge_status": ["open", "negotiating", "matched", "cancelled", "expired"],"court_surface": ["synthetic", "natural", "hybrid", "hard"],"football_format": ["f5", "f7", "f8", "f11"],"match_status": ["scheduled", "confirmed", "played", "cancelled"],"staff_role": ["owner", "manager"],"team_member_role": ["captain", "player"],"team_member_status": ["active", "left"],"team_status": ["active", "archived"],"venue_status": ["draft", "active", "suspended"]
+            "application_status": ["pending", "accepted", "rejected", "withdrawn"],"booking_status": ["pending", "confirmed", "cancelled", "completed", "no_show", "expired"],"challenge_status": ["open", "negotiating", "matched", "cancelled", "expired"],"challenge_visibility": ["public", "private"],"court_surface": ["synthetic", "natural", "hybrid", "hard"],"football_format": ["f5", "f7", "f8", "f11"],"match_status": ["scheduled", "confirmed", "played", "cancelled"],"staff_role": ["owner", "manager"],"team_member_role": ["captain", "player"],"team_member_status": ["active", "left"],"team_status": ["active", "archived"],"venue_status": ["draft", "active", "suspended"]
           }
         }
 } as const

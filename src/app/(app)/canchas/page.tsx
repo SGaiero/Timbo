@@ -14,10 +14,12 @@ export const metadata: Metadata = { title: "Canchas" };
 export default async function VenuesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; city?: string }>;
+  searchParams: Promise<{ q?: string; city?: string; date?: string }>;
 }) {
-  const { q, city } = await searchParams;
+  const { q, city, date } = await searchParams;
   const cityId = city ? Number(city) : undefined;
+  const dateParam =
+    date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined;
   const [venues, cities] = await Promise.all([
     listActiveVenues(q, Number.isFinite(cityId) ? cityId : undefined),
     listCities(),
@@ -37,6 +39,7 @@ export default async function VenuesPage({
         action="/canchas"
         className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center"
       >
+        {dateParam ? <input type="hidden" name="date" value={dateParam} /> : null}
         <div className="relative flex-1">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
@@ -95,7 +98,10 @@ export default async function VenuesPage({
         <ul className="space-y-2">
           {venues.map((venue) => (
             <li key={venue.id}>
-              <Link href={`/canchas/${venue.slug}`} className="block">
+              <Link
+                href={`/canchas/${venue.slug}${dateParam ? `?date=${dateParam}` : ""}`}
+                className="block"
+              >
                 <Card className="transition-colors hover:bg-surface-raised">
                   <CardContent className="gap-1">
                     <div className="flex items-start justify-between gap-3">

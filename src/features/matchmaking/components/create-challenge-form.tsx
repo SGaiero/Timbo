@@ -66,6 +66,41 @@ export function CreateChallengeForm({
         </div>
       </div>
 
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-medium text-foreground-secondary">
+          ¿Quién puede verlo?
+        </legend>
+        <label className="flex cursor-pointer items-start gap-2 rounded-sm border border-line px-3 py-2 text-sm">
+          <input
+            type="radio"
+            name="visibility"
+            value="public"
+            defaultChecked
+            className="mt-0.5 size-4 accent-[var(--accent-primary)]"
+          />
+          <span>
+            <span className="font-medium">Público</span>
+            <span className="block text-xs text-muted">
+              Aparece en “Buscar partido” para que cualquier equipo se postule.
+            </span>
+          </span>
+        </label>
+        <label className="flex cursor-pointer items-start gap-2 rounded-sm border border-line px-3 py-2 text-sm">
+          <input
+            type="radio"
+            name="visibility"
+            value="private"
+            className="mt-0.5 size-4 accent-[var(--accent-primary)]"
+          />
+          <span>
+            <span className="font-medium">Privado</span>
+            <span className="block text-xs text-muted">
+              No aparece en la lista. Solo entra el rival al que le pases el link.
+            </span>
+          </span>
+        </label>
+      </fieldset>
+
       <label className="flex items-center gap-2 text-sm text-foreground-secondary">
         <input
           type="checkbox"
@@ -87,9 +122,10 @@ export function CreateChallengeForm({
       </div>
 
       <FormAlert status={state.status} message={state.message} />
-      <SubmitButton label="Publicar desafío" pendingLabel="Publicando..." />
+      <SubmitButton label="Crear desafío" pendingLabel="Creando..." />
       <p className="text-xs text-muted">
-        Podés reservar la cancha y vincularla después desde el detalle del desafío.
+        Después vas a poder reservar la cancha y vincularla desde el detalle. Si elegís
+        privado, compartí el link con el rival.
       </p>
     </form>
   );

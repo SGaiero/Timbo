@@ -114,6 +114,9 @@ export default async function MatchmakingPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-semibold">{challenge.teamName}</p>
                           <FormatBadge format={challenge.teamFormat} />
+                          {challenge.visibility === "private" ? (
+                            <Badge tone="neutral">Privado</Badge>
+                          ) : null}
                         </div>
                         <ChallengeStatusBadge status={challenge.status} />
                       </div>
@@ -132,12 +135,12 @@ export default async function MatchmakingPage() {
       ) : null}
 
       <section className="space-y-3">
-        <h2 className="text-base font-semibold tracking-tight">Desafíos abiertos</h2>
+        <h2 className="text-base font-semibold tracking-tight">Desafíos públicos</h2>
         {openChallenges.length === 0 ? (
           <EmptyState
             icon={Swords}
-            title="No hay desafíos abiertos"
-            description="Publicá el tuyo y compartí el link con equipos de tu zona."
+            title="No hay desafíos públicos"
+            description="Publicá el tuyo o creá uno privado y compartí el link con el rival."
           />
         ) : (
           <ul className="space-y-2">

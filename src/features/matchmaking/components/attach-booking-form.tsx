@@ -52,6 +52,9 @@ export function AttachBookingForm({
             </option>
           ))}
         </Select>
+        <p className="text-xs text-muted">
+          Solo aparecen reservas que entran en la franja y son del formato del equipo.
+        </p>
       </div>
       <FormAlert status={state.status} message={state.message} />
       <SubmitButton

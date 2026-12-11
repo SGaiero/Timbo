@@ -23,10 +23,13 @@ const surfaceLabels: Record<string, string> = {
 
 export default async function VenuePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ date?: string }>;
 }) {
   const { slug } = await params;
+  const { date } = await searchParams;
   const venue = await getVenueBySlug(slug);
   if (!venue) notFound();
 
@@ -34,6 +37,8 @@ export default async function VenuePage({
   const myTeams = user ? await listMyTeams() : [];
   const captainTeams = myTeams.filter((team) => team.role === "captain");
   const today = todayInArgentina();
+  const defaultDate =
+    date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : today;
   const isPublished = venue.status === "active";
   const activeCourts = venue.courts.filter((court) => court.isActive);
 
@@ -158,7 +163,7 @@ export default async function VenuePage({
                       venueSlug={venue.slug}
                       teams={compatibleTeams}
                       isAuthed={Boolean(user)}
-                      defaultDate={today}
+                      defaultDate={defaultDate}
                     />
                   ) : (
                     <p className="text-sm text-muted">

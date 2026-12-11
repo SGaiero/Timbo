@@ -3,6 +3,7 @@ import type { Database } from "@/types/database.types";
 import { createClient } from "@/lib/supabase/server";
 
 type ChallengeStatus = Database["public"]["Enums"]["challenge_status"];
+type ChallengeVisibility = Database["public"]["Enums"]["challenge_visibility"];
 type ApplicationStatus = Database["public"]["Enums"]["application_status"];
 type MatchStatus = Database["public"]["Enums"]["match_status"];
 type FootballFormat = Database["public"]["Enums"]["football_format"];
@@ -17,6 +18,7 @@ export type ChallengeListItem = {
   windowStart: string;
   windowEnd: string;
   status: ChallengeStatus;
+  visibility: ChallengeVisibility;
   bookingId: string | null;
   splitCost: boolean;
   notes: string | null;
@@ -27,6 +29,13 @@ export type ChallengeApplication = {
   teamId: string;
   teamName: string;
   teamFormat: FootballFormat;
+  teamDescription: string | null;
+  teamLogoUrl: string | null;
+  teamCityName: string;
+  captainName: string | null;
+  memberCount: number;
+  played: number;
+  wins: number;
   message: string | null;
   status: ApplicationStatus;
   createdAt: string;
@@ -40,6 +49,7 @@ export type ChallengeBooking = {
   priceTotal: number;
   courtName: string;
   venueName: string;
+  venueSlug: string;
 };
 
 export type ChallengeDetail = {
@@ -52,9 +62,12 @@ export type ChallengeDetail = {
   windowStart: string;
   windowEnd: string;
   status: ChallengeStatus;
+  visibility: ChallengeVisibility;
   splitCost: boolean;
   notes: string | null;
   createdBy: string;
+  /** Hay reserva vinculada, aunque el usuario actual no pueda ver sus datos. */
+  hasBooking: boolean;
   booking: ChallengeBooking | null;
   applications: ChallengeApplication[];
 };
@@ -79,9 +92,10 @@ export async function listOpenChallenges(): Promise<ChallengeListItem[]> {
     const { data, error } = await supabase
       .from("challenges")
       .select(
-        "id,team_id,city_id,window_start,window_end,status,booking_id,split_cost,notes,teams(name,format),cities(name)",
+        "id,team_id,city_id,window_start,window_end,status,visibility,booking_id,split_cost,notes,teams(name,format),cities(name)",
       )
       .in("status", ["open", "negotiating"])
+      .eq("visibility", "public")
       .gte("window_end", new Date().toISOString())
       .order("window_start", { ascending: true })
       .limit(50);
@@ -98,6 +112,7 @@ export async function listOpenChallenges(): Promise<ChallengeListItem[]> {
       windowStart: challenge.window_start,
       windowEnd: challenge.window_end,
       status: challenge.status,
+      visibility: challenge.visibility,
       bookingId: challenge.booking_id,
       splitCost: challenge.split_cost,
       notes: challenge.notes,
@@ -114,7 +129,7 @@ export async function listMyChallenges(teamIds: string[]): Promise<ChallengeList
     const { data, error } = await supabase
       .from("challenges")
       .select(
-        "id,team_id,city_id,window_start,window_end,status,booking_id,split_cost,notes,teams(name,format),cities(name)",
+        "id,team_id,city_id,window_start,window_end,status,visibility,booking_id,split_cost,notes,teams(name,format),cities(name)",
       )
       .in("team_id", teamIds)
       .order("window_start", { ascending: false })
@@ -132,6 +147,7 @@ export async function listMyChallenges(teamIds: string[]): Promise<ChallengeList
       windowStart: challenge.window_start,
       windowEnd: challenge.window_end,
       status: challenge.status,
+      visibility: challenge.visibility,
       bookingId: challenge.booking_id,
       splitCost: challenge.split_cost,
       notes: challenge.notes,
@@ -148,7 +164,7 @@ export async function getChallenge(id: string): Promise<ChallengeDetail | null> 
     const { data: challenge, error } = await supabase
       .from("challenges")
       .select(
-        "id,team_id,city_id,window_start,window_end,status,split_cost,notes,created_by,booking_id,teams(name,format),cities(name)",
+        "id,team_id,city_id,window_start,window_end,status,visibility,split_cost,notes,created_by,booking_id,teams(name,format),cities(name)",
       )
       .eq("id", id)
       .maybeSingle();
@@ -158,19 +174,37 @@ export async function getChallenge(id: string): Promise<ChallengeDetail | null> 
     const [applicationsResult, bookingResult] = await Promise.all([
       supabase
         .from("challenge_applications")
-        .select("id,team_id,message,status,created_at,teams(name,format)")
+        .select(
+          "id,team_id,message,status,created_at,teams(name,format,description,logo_url,slug,cities(name))",
+        )
         .eq("challenge_id", id)
         .order("created_at", { ascending: true }),
       challenge.booking_id
         ? supabase
             .from("bookings")
             .select(
-              "id,status,starts_at,ends_at,price_total,courts(name,venues(name))",
+              "id,status,starts_at,ends_at,price_total,courts(name,venues(name,slug))",
             )
             .eq("id", challenge.booking_id)
             .maybeSingle()
         : Promise.resolve({ data: null, error: null }),
     ]);
+
+    const applicationRows = applicationsResult.data ?? [];
+    const applicantTeamIds = [...new Set(applicationRows.map((app) => app.team_id))];
+
+    const summaries = new Map<
+      string,
+      { captain_name: string | null; member_count: number; played: number; wins: number }
+    >();
+    if (applicantTeamIds.length > 0) {
+      const { data: summaryRows } = await supabase.rpc("team_summaries", {
+        p_team_ids: applicantTeamIds,
+      });
+      for (const row of summaryRows ?? []) {
+        summaries.set(row.team_id, row);
+      }
+    }
 
     const booking = bookingResult.data;
 
@@ -184,9 +218,11 @@ export async function getChallenge(id: string): Promise<ChallengeDetail | null> 
       windowStart: challenge.window_start,
       windowEnd: challenge.window_end,
       status: challenge.status,
+      visibility: challenge.visibility,
       splitCost: challenge.split_cost,
       notes: challenge.notes,
       createdBy: challenge.created_by,
+      hasBooking: Boolean(challenge.booking_id),
       booking: booking
         ? {
             id: booking.id,
@@ -196,17 +232,28 @@ export async function getChallenge(id: string): Promise<ChallengeDetail | null> 
             priceTotal: booking.price_total,
             courtName: booking.courts?.name ?? "Cancha",
             venueName: booking.courts?.venues?.name ?? "Complejo",
+            venueSlug: booking.courts?.venues?.slug ?? "",
           }
         : null,
-      applications: (applicationsResult.data ?? []).map((application) => ({
-        id: application.id,
-        teamId: application.team_id,
-        teamName: application.teams?.name ?? "Equipo",
-        teamFormat: application.teams?.format ?? "f5",
-        message: application.message,
-        status: application.status,
-        createdAt: application.created_at,
-      })),
+      applications: applicationRows.map((application) => {
+        const summary = summaries.get(application.team_id);
+        return {
+          id: application.id,
+          teamId: application.team_id,
+          teamName: application.teams?.name ?? "Equipo",
+          teamFormat: application.teams?.format ?? "f5",
+          teamDescription: application.teams?.description ?? null,
+          teamLogoUrl: application.teams?.logo_url ?? null,
+          teamCityName: application.teams?.cities?.name ?? "",
+          captainName: summary?.captain_name ?? null,
+          memberCount: summary?.member_count ?? 0,
+          played: summary?.played ?? 0,
+          wins: summary?.wins ?? 0,
+          message: application.message,
+          status: application.status,
+          createdAt: application.created_at,
+        };
+      }),
     };
   } catch {
     return null;

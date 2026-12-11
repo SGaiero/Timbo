@@ -25,6 +25,7 @@ const createChallengeSchema = z.object({
   windowStart: z.string().min(10),
   windowEnd: z.string().min(10),
   splitCost: z.coerce.boolean(),
+  visibility: z.enum(["public", "private"]),
   notes: z.string().trim().max(400).optional(),
 });
 
@@ -38,6 +39,7 @@ export async function createChallenge(
     windowStart: formData.get("windowStart"),
     windowEnd: formData.get("windowEnd"),
     splitCost: formData.get("splitCost") === "on",
+    visibility: formData.get("visibility") === "private" ? "private" : "public",
     notes: formData.get("notes") ?? undefined,
   });
 
@@ -72,6 +74,7 @@ export async function createChallenge(
       window_start: windowStart,
       window_end: windowEnd,
       split_cost: parsed.data.splitCost,
+      visibility: parsed.data.visibility,
       ...(parsed.data.notes ? { notes: parsed.data.notes } : {}),
     })
     .select("id")
@@ -81,7 +84,13 @@ export async function createChallenge(
 
   revalidateChallenges();
   if (data) redirect(`/buscar-partido/${data.id}`);
-  return { status: "success", message: "Desafío publicado." };
+  return {
+    status: "success",
+    message:
+      parsed.data.visibility === "private"
+        ? "Desafío privado creado. Compartí el link con el rival."
+        : "Desafío publicado.",
+  };
 }
 
 export async function attachBooking(
