@@ -100,7 +100,8 @@ export default async function ChallengePage({
         </p>
         {isPrivate ? (
           <p className="mt-1 text-xs text-muted">
-            No aparece en “Buscar partido”. Solo entra quien tenga este link.
+            No aparece en la lista pública. Invitá al rival desde la app o compartí este
+            link.
           </p>
         ) : null}
       </div>
@@ -133,6 +134,83 @@ export default async function ChallengePage({
           </div>
         </CardContent>
       </Card>
+
+      {isHomeCaptain && isOpen ? (
+        <Card id="invitar" className="scroll-mt-20">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Swords className="size-4 text-accent" aria-hidden />
+              Invitar rival
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="gap-4">
+            <p className="text-sm text-muted">
+              ¿Ya sabés con quién querés jugar? Buscalo y mandale la invitación. Le va a
+              aparecer en “Buscar partido” para aceptar o rechazar. No necesitás pasarle
+              ningún link.
+            </p>
+            <InviteTeamForm challengeId={challenge.id} />
+
+            {challengeInvitations.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  Invitaciones enviadas
+                </p>
+                <ul className="divide-y divide-line rounded-sm border border-line">
+                  {challengeInvitations.map((invitation) => (
+                    <li
+                      key={invitation.id}
+                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={`/equipos/${invitation.teamId}`}
+                            className="truncate text-sm font-medium hover:underline"
+                          >
+                            {invitation.teamName}
+                          </Link>
+                          <FormatBadge format={invitation.teamFormat} />
+                        </div>
+                        <p className="text-xs text-muted">
+                          {invitation.teamCityName || "Sin ciudad"}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          tone={
+                            invitation.status === "accepted"
+                              ? "success"
+                              : invitation.status === "declined"
+                                ? "danger"
+                                : invitation.status === "cancelled"
+                                  ? "neutral"
+                                  : "warning"
+                          }
+                        >
+                          {invitation.status === "accepted"
+                            ? "Aceptada"
+                            : invitation.status === "declined"
+                              ? "Rechazada"
+                              : invitation.status === "cancelled"
+                                ? "Cancelada"
+                                : "Pendiente"}
+                        </Badge>
+                        {invitation.status === "pending" ? (
+                          <CancelChallengeInvitationButton
+                            invitationId={invitation.id}
+                            teamName={invitation.teamName}
+                          />
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -212,82 +290,6 @@ export default async function ChallengePage({
           )}
         </CardContent>
       </Card>
-
-      {isHomeCaptain && isOpen ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Swords className="size-4 text-accent" aria-hidden />
-              Invitar rival
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="gap-4">
-            <p className="text-sm text-muted">
-              ¿Ya sabés con quién querés jugar? Buscalo y mandale la invitación. Le va a
-              aparecer en “Buscar partido” para aceptar o rechazar.
-            </p>
-            <InviteTeamForm challengeId={challenge.id} />
-
-            {challengeInvitations.length > 0 ? (
-              <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                  Invitaciones enviadas
-                </p>
-                <ul className="divide-y divide-line rounded-sm border border-line">
-                  {challengeInvitations.map((invitation) => (
-                    <li
-                      key={invitation.id}
-                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            href={`/equipos/${invitation.teamId}`}
-                            className="truncate text-sm font-medium hover:underline"
-                          >
-                            {invitation.teamName}
-                          </Link>
-                          <FormatBadge format={invitation.teamFormat} />
-                        </div>
-                        <p className="text-xs text-muted">
-                          {invitation.teamCityName || "Sin ciudad"}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge
-                          tone={
-                            invitation.status === "accepted"
-                              ? "success"
-                              : invitation.status === "declined"
-                                ? "danger"
-                                : invitation.status === "cancelled"
-                                  ? "neutral"
-                                  : "warning"
-                          }
-                        >
-                          {invitation.status === "accepted"
-                            ? "Aceptada"
-                            : invitation.status === "declined"
-                              ? "Rechazada"
-                              : invitation.status === "cancelled"
-                                ? "Cancelada"
-                                : "Pendiente"}
-                        </Badge>
-                        {invitation.status === "pending" ? (
-                          <CancelChallengeInvitationButton
-                            invitationId={invitation.id}
-                            teamName={invitation.teamName}
-                          />
-                        ) : null}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
-      ) : null}
 
       {isMember || challenge.applications.length > 0 ? (
         <Card>

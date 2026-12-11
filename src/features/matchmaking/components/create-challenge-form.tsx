@@ -95,7 +95,8 @@ export function CreateChallengeForm({
           <span>
             <span className="font-medium">Privado</span>
             <span className="block text-xs text-muted">
-              No aparece en la lista. Solo entra el rival al que le pases el link.
+              No aparece en la lista pública. Invitá al rival desde la app o pasale el
+              link.
             </span>
           </span>
         </label>
@@ -125,7 +126,7 @@ export function CreateChallengeForm({
       <SubmitButton label="Crear desafío" pendingLabel="Creando..." />
       <p className="text-xs text-muted">
         Después vas a poder reservar la cancha y vincularla desde el detalle. Si elegís
-        privado, compartí el link con el rival.
+        privado, te llevamos directo a invitar al rival.
       </p>
     </form>
   );

@@ -165,9 +165,12 @@ export default async function MatchmakingPage() {
           <ul className="space-y-2">
             {myChallenges.map((challenge) => (
               <li key={challenge.id}>
-                <Link href={`/buscar-partido/${challenge.id}`} className="block">
-                  <Card className="transition-colors hover:bg-surface-raised">
-                    <CardContent className="gap-2">
+                <Card>
+                  <CardContent className="gap-2">
+                    <Link
+                      href={`/buscar-partido/${challenge.id}`}
+                      className="flex flex-col gap-2"
+                    >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-semibold">{challenge.teamName}</p>
@@ -183,9 +186,26 @@ export default async function MatchmakingPage() {
                         {formatTime(challenge.windowStart)} a{" "}
                         {formatTime(challenge.windowEnd)} · {challenge.cityName}
                       </p>
-                    </CardContent>
-                  </Card>
-                </Link>
+                    </Link>
+
+                    {challenge.visibility === "private" &&
+                    (challenge.status === "open" ||
+                      challenge.status === "negotiating") ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
+                        <p className="text-xs text-muted">
+                          Solo lo ven los equipos que invites.
+                        </p>
+                        <Link
+                          href={`/buscar-partido/${challenge.id}#invitar`}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
+                        >
+                          <Swords className="size-3.5" aria-hidden />
+                          Invitar rival
+                        </Link>
+                      </div>
+                    ) : null}
+                  </CardContent>
+                </Card>
               </li>
             ))}
           </ul>
@@ -198,7 +218,7 @@ export default async function MatchmakingPage() {
           <EmptyState
             icon={Swords}
             title="No hay desafíos públicos"
-            description="Publicá el tuyo o creá uno privado y compartí el link con el rival."
+            description="Publicá el tuyo o creá uno privado e invitá al rival desde la app."
           />
         ) : (
           <ul className="space-y-2">

@@ -87,12 +87,17 @@ export async function createChallenge(
   if (error) return fail(error);
 
   revalidateChallenges();
-  if (data) redirect(`/buscar-partido/${data.id}`);
+  if (data)
+    redirect(
+      `/buscar-partido/${data.id}${
+        parsed.data.visibility === "private" ? "#invitar" : ""
+      }`,
+    );
   return {
     status: "success",
     message:
       parsed.data.visibility === "private"
-        ? "Desafío privado creado. Compartí el link con el rival."
+        ? "Desafío privado creado. Invitá al rival desde la app o compartí el link."
         : "Desafío publicado.",
   };
 }
