@@ -1,12 +1,24 @@
 import { LogIn, LogOut } from "lucide-react";
 import Link from "next/link";
+import { InvitationsBell } from "@/components/layout/invitations-bell";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { getCurrentProfile } from "@/core/auth/session";
 import { signOut } from "@/features/auth/actions";
+import { listMyChallengeInvitations } from "@/features/matchmaking/data/queries";
+import { listMyTeamInvitations, listMyTeams } from "@/features/teams/data/queries";
 
 export async function TopBar() {
   const profile = await getCurrentProfile();
   const initial = profile?.fullName.trim().charAt(0).toUpperCase() || "T";
+
+  const [teamInvitations, teams] = profile
+    ? await Promise.all([listMyTeamInvitations(), listMyTeams()])
+    : [[], []];
+  const challengeInvitations = profile
+    ? await listMyChallengeInvitations(
+        teams.filter((team) => team.role === "captain").map((team) => team.id),
+      )
+    : [];
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-background/90 backdrop-blur">
@@ -22,6 +34,26 @@ export async function TopBar() {
           <ThemeToggle />
           {profile ? (
             <>
+              <InvitationsBell
+                teamInvitations={teamInvitations.map((invitation) => ({
+                  id: invitation.id,
+                  teamId: invitation.teamId,
+                  teamName: invitation.teamName,
+                  teamFormat: invitation.teamFormat,
+                  teamCityName: invitation.teamCityName,
+                  message: invitation.message,
+                }))}
+                challengeInvitations={challengeInvitations.map((invitation) => ({
+                  id: invitation.id,
+                  challengeId: invitation.challengeId,
+                  homeTeamName: invitation.homeTeamName,
+                  homeTeamFormat: invitation.homeTeamFormat,
+                  cityName: invitation.cityName,
+                  windowStart: invitation.windowStart,
+                  windowEnd: invitation.windowEnd,
+                  message: invitation.message,
+                }))}
+              />
               <form action={signOut}>
                 <button
                   type="submit"
