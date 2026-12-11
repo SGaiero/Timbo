@@ -93,6 +93,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"challenge_invitations": {
+                  Row: {
+                    "challenge_id": string,"created_at": string,"id": string,"invited_by": string,"message": string | null,"responded_at": string | null,"status": Database["public"]['Enums']["invitation_status"],"team_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "challenge_id": string,"created_at"?: string,"id"?: string,"invited_by": string,"message"?: string | null,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["invitation_status"],"team_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "challenge_id"?: string,"created_at"?: string,"id"?: string,"invited_by"?: string,"message"?: string | null,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["invitation_status"],"team_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "challenge_invitations_challenge_id_fkey"
+      columns: ["challenge_id"]
+isOneToOne: false
+      referencedRelation: "challenges"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "challenge_invitations_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "challenge_invitations_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "challenge_invitations_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"challenges": {
                   Row: {
                     "booking_id": string | null,"city_id": number,"created_at": string,"created_by": string,"expires_at": string | null,"id": string,"notes": string | null,"split_cost": boolean,"status": Database["public"]['Enums']["challenge_status"],"team_id": string,"updated_at": string,"visibility": Database["public"]['Enums']["challenge_visibility"],"window_end": string,"window_start": string
@@ -334,6 +372,50 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"team_invitations": {
+                  Row: {
+                    "created_at": string,"id": string,"invited_by": string,"message": string | null,"profile_id": string,"responded_at": string | null,"status": Database["public"]['Enums']["invitation_status"],"team_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"invited_by": string,"message"?: string | null,"profile_id": string,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["invitation_status"],"team_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"invited_by"?: string,"message"?: string | null,"profile_id"?: string,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["invitation_status"],"team_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "team_invitations_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_invitations_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_invitations_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_invitations_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_invitations_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"team_invite_uses": {
                   Row: {
@@ -643,6 +725,42 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"cancel_challenge_invitation":
+{ Args: { "p_invitation_id": string }; Returns: {
+              "challenge_id": string,
+"created_at": string,
+"id": string,
+"invited_by": string,
+"message": string | null,
+"responded_at": string | null,
+"status": Database["public"]['Enums']["invitation_status"],
+"team_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "challenge_invitations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"cancel_team_invitation":
+{ Args: { "p_invitation_id": string }; Returns: {
+              "created_at": string,
+"id": string,
+"invited_by": string,
+"message": string | null,
+"profile_id": string,
+"responded_at": string | null,
+"status": Database["public"]['Enums']["invitation_status"],
+"team_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "team_invitations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "claim_notification_batch":
 { Args: { "p_limit"?: number }; Returns: {
               "attempts": number,
@@ -773,6 +891,42 @@ isOneToOne: false
 "expire_pending_bookings":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"invite_player_to_team":
+{ Args: { "p_message"?: string,"p_profile_id": string,"p_team_id": string }; Returns: {
+              "created_at": string,
+"id": string,
+"invited_by": string,
+"message": string | null,
+"profile_id": string,
+"responded_at": string | null,
+"status": Database["public"]['Enums']["invitation_status"],
+"team_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "team_invitations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"invite_team_to_challenge":
+{ Args: { "p_challenge_id": string,"p_message"?: string,"p_team_id": string }; Returns: {
+              "challenge_id": string,
+"created_at": string,
+"id": string,
+"invited_by": string,
+"message": string | null,
+"responded_at": string | null,
+"status": Database["public"]['Enums']["invitation_status"],
+"team_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "challenge_invitations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "is_court_public":
 { Args: { "p_court_id": string }; Returns: boolean
                            },
@@ -818,6 +972,11 @@ isOneToOne: false
 "leave_team":
 { Args: { "p_team_id": string }; Returns: undefined
                            },
+"list_sent_team_invitations":
+{ Args: { "p_team_id": string }; Returns: {
+              "avatar_url": string,"created_at": string,"full_name": string,"id": string,"message": string,"profile_id": string
+            }[]
+                           },
 "respond_application":
 { Args: { "p_accept": boolean,"p_application_id": string }; Returns: {
               "away_score": number | null,
@@ -837,6 +996,54 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"respond_challenge_invitation":
+{ Args: { "p_accept": boolean,"p_invitation_id": string }; Returns: {
+              "applied_by": string,
+"challenge_id": string,
+"created_at": string,
+"id": string,
+"message": string | null,
+"status": Database["public"]['Enums']["application_status"],
+"team_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "challenge_applications"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"respond_team_invitation":
+{ Args: { "p_accept": boolean,"p_invitation_id": string }; Returns: {
+              "city_id": number,
+"created_at": string,
+"created_by": string,
+"description": string | null,
+"format": Database["public"]['Enums']["football_format"],
+"formation_preset": string | null,
+"id": string,
+"logo_url": string | null,
+"name": string,
+"slug": string,
+"status": Database["public"]['Enums']["team_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "teams"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"search_invitable_players":
+{ Args: { "p_query": string,"p_team_id": string }; Returns: {
+              "avatar_url": string,"city_name": string,"full_name": string,"profile_id": string
+            }[]
+                           },
+"search_invitable_teams":
+{ Args: { "p_challenge_id": string,"p_query": string }; Returns: {
+              "captain_name": string,"city_name": string,"description": string,"format": Database["public"]['Enums']["football_format"],"logo_url": string,"member_count": number,"name": string,"team_id": string
+            }[]
+                           },
 "set_booking_outcome":
 { Args: { "p_booking_id": string,"p_status": Database["public"]['Enums']["booking_status"] }; Returns: {
               "cancellation_reason": string | null,
@@ -866,6 +1073,11 @@ isOneToOne: false
 "shares_team_with":
 { Args: { "p_profile_id": string }; Returns: boolean
                            },
+"team_roster":
+{ Args: { "p_team_id": string }; Returns: {
+              "avatar_url": string,"formation_slot": number,"full_name": string,"jersey_number": number,"joined_at": string,"member_role": Database["public"]['Enums']["team_member_role"],"profile_id": string,"status": Database["public"]['Enums']["team_member_status"]
+            }[]
+                           },
 "team_summaries":
 { Args: { "p_team_ids": (string)[] }; Returns: {
               "captain_name": string,"member_count": number,"played": number,"team_id": string,"wins": number
@@ -873,7 +1085,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "application_status": "pending"|"accepted"|"rejected"|"withdrawn","booking_status": "pending"|"confirmed"|"cancelled"|"completed"|"no_show"|"expired","challenge_status": "open"|"negotiating"|"matched"|"cancelled"|"expired","challenge_visibility": "public"|"private","court_surface": "synthetic"|"natural"|"hybrid"|"hard","football_format": "f5"|"f7"|"f8"|"f11","match_status": "scheduled"|"confirmed"|"played"|"cancelled","staff_role": "owner"|"manager","team_member_role": "captain"|"player","team_member_status": "active"|"left","team_status": "active"|"archived","venue_status": "draft"|"active"|"suspended"
+            "application_status": "pending"|"accepted"|"rejected"|"withdrawn","booking_status": "pending"|"confirmed"|"cancelled"|"completed"|"no_show"|"expired","challenge_status": "open"|"negotiating"|"matched"|"cancelled"|"expired","challenge_visibility": "public"|"private","court_surface": "synthetic"|"natural"|"hybrid"|"hard","football_format": "f5"|"f7"|"f8"|"f11","invitation_status": "pending"|"accepted"|"declined"|"cancelled","match_status": "scheduled"|"confirmed"|"played"|"cancelled","staff_role": "owner"|"manager","team_member_role": "captain"|"player","team_member_status": "active"|"left","team_status": "active"|"archived","venue_status": "draft"|"active"|"suspended"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -989,7 +1201,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "application_status": ["pending", "accepted", "rejected", "withdrawn"],"booking_status": ["pending", "confirmed", "cancelled", "completed", "no_show", "expired"],"challenge_status": ["open", "negotiating", "matched", "cancelled", "expired"],"challenge_visibility": ["public", "private"],"court_surface": ["synthetic", "natural", "hybrid", "hard"],"football_format": ["f5", "f7", "f8", "f11"],"match_status": ["scheduled", "confirmed", "played", "cancelled"],"staff_role": ["owner", "manager"],"team_member_role": ["captain", "player"],"team_member_status": ["active", "left"],"team_status": ["active", "archived"],"venue_status": ["draft", "active", "suspended"]
+            "application_status": ["pending", "accepted", "rejected", "withdrawn"],"booking_status": ["pending", "confirmed", "cancelled", "completed", "no_show", "expired"],"challenge_status": ["open", "negotiating", "matched", "cancelled", "expired"],"challenge_visibility": ["public", "private"],"court_surface": ["synthetic", "natural", "hybrid", "hard"],"football_format": ["f5", "f7", "f8", "f11"],"invitation_status": ["pending", "accepted", "declined", "cancelled"],"match_status": ["scheduled", "confirmed", "played", "cancelled"],"staff_role": ["owner", "manager"],"team_member_role": ["captain", "player"],"team_member_status": ["active", "left"],"team_status": ["active", "archived"],"venue_status": ["draft", "active", "suspended"]
           }
         }
 } as const

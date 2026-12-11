@@ -7,6 +7,10 @@ import { businessMessage } from "@/core/errors/business-errors";
 import type { FormState } from "@/core/forms/form-state";
 import { err, ok, type Result } from "@/core/result/result";
 import { argentinaLocalToIso } from "@/core/utils/datetime";
+import {
+  searchTeamsForChallenge,
+  type TeamSearchResult,
+} from "@/features/matchmaking/data/queries";
 import { createClient } from "@/lib/supabase/server";
 
 function fail(error: unknown): FormState {
@@ -161,6 +165,74 @@ export async function respondApplication(
     status: "success",
     message: accept ? "Postulación aceptada. ¡Partido cerrado!" : "Postulación rechazada.",
   };
+}
+
+export async function searchChallengeTeams(
+  challengeId: string,
+  query: string,
+): Promise<TeamSearchResult[]> {
+  return searchTeamsForChallenge(challengeId, query);
+}
+
+export async function inviteTeam(
+  challengeId: string,
+  teamId: string,
+): Promise<FormState> {
+  if (!challengeId || !teamId) {
+    return { status: "error", message: "Elegí un equipo." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("invite_team_to_challenge", {
+    p_challenge_id: challengeId,
+    p_team_id: teamId,
+  });
+
+  if (error) return fail(error);
+
+  revalidateChallenges(challengeId);
+  return { status: "success", message: "Invitación enviada al equipo." };
+}
+
+export async function respondChallengeInvitation(
+  invitationId: string,
+  accept: boolean,
+): Promise<FormState> {
+  if (!invitationId) {
+    return { status: "error", message: "Invitación inválida." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("respond_challenge_invitation", {
+    p_invitation_id: invitationId,
+    p_accept: accept,
+  });
+
+  if (error) return fail(error);
+
+  revalidateChallenges();
+  return {
+    status: "success",
+    message: accept
+      ? "Invitación aceptada. Quedó como postulación para que el local confirme."
+      : "Invitación rechazada.",
+  };
+}
+
+export async function cancelChallengeInvitation(
+  invitationId: string,
+): Promise<Result<null>> {
+  if (!invitationId) return err("Invitación inválida.");
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cancel_challenge_invitation", {
+    p_invitation_id: invitationId,
+  });
+
+  if (error) return err(businessMessage(error));
+
+  revalidateChallenges();
+  return ok(null);
 }
 
 export async function cancelChallenge(challengeId: string): Promise<Result<null>> {

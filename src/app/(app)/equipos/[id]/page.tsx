@@ -1,4 +1,4 @@
-import { CalendarDays, Link2, Swords, Trophy, Users } from "lucide-react";
+import { CalendarDays, Link2, Swords, Trophy, UserPlus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -10,13 +10,18 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { getSessionUser } from "@/core/auth/session";
 import { formatARS, formatDateTime } from "@/core/utils/format";
 import { listTeamBookings } from "@/features/bookings/data/queries";
+import { CancelTeamInvitationButton } from "@/features/teams/components/cancel-team-invitation-button";
 import { CreateInviteForm } from "@/features/teams/components/create-invite-form";
 import { EditTeamForm } from "@/features/teams/components/edit-team-form";
+import { InvitePlayerForm } from "@/features/teams/components/invite-player-form";
 import { LeaveTeamButton } from "@/features/teams/components/leave-team-button";
 import { JerseyNumbersForm } from "@/features/teams/components/jersey-numbers-form";
 import { RevokeInviteButton } from "@/features/teams/components/revoke-invite-button";
 import { TeamFormationBoard } from "@/features/teams/components/team-formation-board";
-import { getTeam } from "@/features/teams/data/queries";
+import {
+  getTeam,
+  listSentTeamInvitations,
+} from "@/features/teams/data/queries";
 
 export const metadata: Metadata = { title: "Equipo" };
 
@@ -32,7 +37,10 @@ export default async function TeamPage({
   const team = await getTeam(id);
   if (!team) notFound();
 
-  const bookings = await listTeamBookings(team.id);
+  const [bookings, sentInvitations] = await Promise.all([
+    listTeamBookings(team.id),
+    team.isCaptain ? listSentTeamInvitations(team.id) : Promise.resolve([]),
+  ]);
   const activeMembers = team.members.filter((member) => member.status === "active");
   const isMember = activeMembers.some((member) => member.profileId === user.id);
   const activeInvites = team.invites.filter(
@@ -174,46 +182,100 @@ export default async function TeamPage({
 
       {team.isCaptain ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Card>
+          <Card className="sm:col-span-2">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Link2 className="size-4 text-accent" aria-hidden />
+                <UserPlus className="size-4 text-accent" aria-hidden />
                 Invitar jugadores
               </CardTitle>
             </CardHeader>
-            <CardContent className="gap-4">
-              <CreateInviteForm teamId={team.id} />
+            <CardContent className="gap-5">
+              <InvitePlayerForm teamId={team.id} />
 
-              {activeInvites.length > 0 ? (
-                <ul className="space-y-2">
-                  {activeInvites.map((invite) => (
-                    <li
-                      key={invite.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-surface-sunken px-2.5 py-2"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate font-mono text-xs text-foreground-secondary">
-                          /unirse/{invite.token}
-                        </p>
-                        <p className="text-[11px] text-muted">
-                          {invite.maxUses ? `Hasta ${invite.maxUses} usos` : "Sin límite de usos"}
-                          {invite.expiresAt
-                            ? ` · vence ${new Date(invite.expiresAt).toLocaleDateString("es-AR")}`
-                            : ""}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CopyLinkButton path={`/unirse/${invite.token}`} />
-                        <RevokeInviteButton inviteId={invite.id} teamId={team.id} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-xs text-muted">
-                  Generá un link y compartilo por WhatsApp. Quien lo abra se suma solo.
+              {sentInvitations.length > 0 ? (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    Invitaciones enviadas
+                  </p>
+                  <ul className="divide-y divide-line rounded-sm border border-line">
+                    {sentInvitations.map((invitation) => (
+                      <li
+                        key={invitation.id}
+                        className="flex items-center justify-between gap-3 px-3 py-2"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-raised text-xs font-bold">
+                            {invitation.avatarUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={invitation.avatarUrl}
+                                alt=""
+                                className="size-full object-cover"
+                              />
+                            ) : (
+                              invitation.fullName.charAt(0).toUpperCase()
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium">
+                              {invitation.fullName}
+                            </p>
+                            <p className="text-xs text-muted">
+                              Esperando respuesta
+                            </p>
+                          </div>
+                        </div>
+                        <CancelTeamInvitationButton
+                          invitationId={invitation.id}
+                          teamId={team.id}
+                          playerName={invitation.fullName}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              <div className="border-t border-line pt-4">
+                <p className="mb-3 flex items-center gap-2 text-sm font-semibold">
+                  <Link2 className="size-4 text-accent" aria-hidden />
+                  O compartí un link
                 </p>
-              )}
+                <CreateInviteForm teamId={team.id} />
+
+                {activeInvites.length > 0 ? (
+                  <ul className="mt-3 space-y-2">
+                    {activeInvites.map((invite) => (
+                      <li
+                        key={invite.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-surface-sunken px-2.5 py-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-mono text-xs text-foreground-secondary">
+                            /unirse/{invite.token}
+                          </p>
+                          <p className="text-[11px] text-muted">
+                            {invite.maxUses
+                              ? `Hasta ${invite.maxUses} usos`
+                              : "Sin límite de usos"}
+                            {invite.expiresAt
+                              ? ` · vence ${new Date(invite.expiresAt).toLocaleDateString("es-AR")}`
+                              : ""}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <CopyLinkButton path={`/unirse/${invite.token}`} />
+                          <RevokeInviteButton inviteId={invite.id} teamId={team.id} />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-xs text-muted">
+                    Generá un link y compartilo por WhatsApp. Quien lo abra se suma solo.
+                  </p>
+                )}
+              </div>
             </CardContent>
           </Card>
 

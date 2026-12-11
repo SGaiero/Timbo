@@ -6,6 +6,10 @@ import { z } from "zod";
 import { businessMessage } from "@/core/errors/business-errors";
 import type { FormState } from "@/core/forms/form-state";
 import { err, ok, type Result } from "@/core/result/result";
+import {
+  searchPlayersForTeam,
+  type PlayerSearchResult,
+} from "@/features/teams/data/queries";
 import { FORMATIONS } from "@/features/teams/formations";
 import { createClient } from "@/lib/supabase/server";
 
@@ -138,6 +142,80 @@ export async function revokeInvite(
     .update({ revoked_at: new Date().toISOString() })
     .eq("id", inviteId)
     .eq("team_id", teamId);
+
+  if (error) return err(businessMessage(error));
+
+  revalidatePath(`/equipos/${teamId}`);
+  return ok(null);
+}
+
+export async function searchPlayers(
+  teamId: string,
+  query: string,
+): Promise<PlayerSearchResult[]> {
+  return searchPlayersForTeam(teamId, query);
+}
+
+export async function invitePlayer(
+  teamId: string,
+  profileId: string,
+): Promise<FormState> {
+  if (!z.string().uuid().safeParse(teamId).success) {
+    return { status: "error", message: "Equipo inválido." };
+  }
+  if (!z.string().uuid().safeParse(profileId).success) {
+    return { status: "error", message: "Jugador inválido." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("invite_player_to_team", {
+    p_team_id: teamId,
+    p_profile_id: profileId,
+  });
+
+  if (error) return fail(error);
+
+  revalidatePath(`/equipos/${teamId}`);
+  revalidatePath("/equipos");
+  return { status: "success", message: "Invitación enviada." };
+}
+
+export async function respondTeamInvitation(
+  invitationId: string,
+  accept: boolean,
+): Promise<FormState> {
+  if (!z.string().uuid().safeParse(invitationId).success) {
+    return { status: "error", message: "Invitación inválida." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("respond_team_invitation", {
+    p_invitation_id: invitationId,
+    p_accept: accept,
+  });
+
+  if (error) return fail(error);
+
+  revalidatePath("/equipos");
+  revalidatePath("/inicio");
+  return {
+    status: "success",
+    message: accept ? "Te sumaste al equipo." : "Invitación rechazada.",
+  };
+}
+
+export async function cancelTeamInvitation(
+  invitationId: string,
+  teamId: string,
+): Promise<Result<null>> {
+  if (!z.string().uuid().safeParse(invitationId).success) {
+    return err("Invitación inválida.");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cancel_team_invitation", {
+    p_invitation_id: invitationId,
+  });
 
   if (error) return err(businessMessage(error));
 

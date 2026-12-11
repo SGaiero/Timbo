@@ -9,7 +9,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { getSessionUser } from "@/core/auth/session";
 import { formatDate, formatTime } from "@/core/utils/format";
 import { CreateChallengeForm } from "@/features/matchmaking/components/create-challenge-form";
+import { RespondChallengeInvitationButtons } from "@/features/matchmaking/components/respond-challenge-invitation-buttons";
 import {
+  listMyChallengeInvitations,
   listMyChallenges,
   listMyMatches,
   listOpenChallenges,
@@ -45,12 +47,14 @@ export default async function MatchmakingPage() {
 
   const teams = await listMyTeams();
   const captainTeams = teams.filter((team) => team.role === "captain");
-  const [cities, openChallenges, myChallenges, matches] = await Promise.all([
-    listCities(),
-    listOpenChallenges(),
-    listMyChallenges(teams.map((team) => team.id)),
-    listMyMatches(),
-  ]);
+  const [cities, openChallenges, myChallenges, matches, challengeInvitations] =
+    await Promise.all([
+      listCities(),
+      listOpenChallenges(),
+      listMyChallenges(teams.map((team) => team.id)),
+      listMyMatches(),
+      listMyChallengeInvitations(captainTeams.map((team) => team.id)),
+    ]);
 
   return (
     <div className="space-y-6">
@@ -100,6 +104,60 @@ export default async function MatchmakingPage() {
           </div>
         )}
       </section>
+
+      {challengeInvitations.length > 0 ? (
+        <section className="space-y-3">
+          <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight">
+            <Swords className="size-4 text-accent" aria-hidden />
+            Invitaciones para jugar
+          </h2>
+          <ul className="space-y-2">
+            {challengeInvitations.map((invitation) => (
+              <li key={invitation.id}>
+                <Card>
+                  <CardContent className="gap-3">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={`/buscar-partido/${invitation.challengeId}`}
+                            className="text-sm font-semibold hover:underline"
+                          >
+                            {invitation.homeTeamName}
+                          </Link>
+                          <FormatBadge format={invitation.homeTeamFormat} />
+                          {invitation.visibility === "private" ? (
+                            <Badge tone="neutral">Privado</Badge>
+                          ) : null}
+                        </div>
+                        <p className="text-xs text-muted">
+                          {formatDate(invitation.windowStart)} ·{" "}
+                          {formatTime(invitation.windowStart)} a{" "}
+                          {formatTime(invitation.windowEnd)} · {invitation.cityName}
+                        </p>
+                        {invitation.message ? (
+                          <p className="text-sm italic text-foreground-secondary">
+                            “{invitation.message}”
+                          </p>
+                        ) : null}
+                        <Link
+                          href={`/buscar-partido/${invitation.challengeId}`}
+                          className="inline-block text-xs font-medium text-accent hover:underline"
+                        >
+                          Ver desafío
+                        </Link>
+                      </div>
+                      <RespondChallengeInvitationButtons
+                        invitationId={invitation.id}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {myChallenges.length > 0 ? (
         <section className="space-y-3">

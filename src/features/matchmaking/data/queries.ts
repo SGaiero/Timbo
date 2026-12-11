@@ -7,6 +7,7 @@ type ChallengeVisibility = Database["public"]["Enums"]["challenge_visibility"];
 type ApplicationStatus = Database["public"]["Enums"]["application_status"];
 type MatchStatus = Database["public"]["Enums"]["match_status"];
 type FootballFormat = Database["public"]["Enums"]["football_format"];
+type InvitationStatus = Database["public"]["Enums"]["invitation_status"];
 
 export type ChallengeListItem = {
   id: string;
@@ -39,6 +40,42 @@ export type ChallengeApplication = {
   message: string | null;
   status: ApplicationStatus;
   createdAt: string;
+};
+
+export type ChallengeInvitation = {
+  id: string;
+  teamId: string;
+  teamName: string;
+  teamFormat: FootballFormat;
+  teamCityName: string;
+  message: string | null;
+  status: InvitationStatus;
+  createdAt: string;
+};
+
+export type IncomingChallengeInvitation = {
+  id: string;
+  challengeId: string;
+  homeTeamId: string;
+  homeTeamName: string;
+  homeTeamFormat: FootballFormat;
+  cityName: string;
+  windowStart: string;
+  windowEnd: string;
+  visibility: ChallengeVisibility;
+  message: string | null;
+  createdAt: string;
+};
+
+export type TeamSearchResult = {
+  teamId: string;
+  name: string;
+  description: string | null;
+  logoUrl: string | null;
+  format: FootballFormat;
+  cityName: string;
+  memberCount: number;
+  captainName: string | null;
 };
 
 export type ChallengeBooking = {
@@ -257,6 +294,108 @@ export async function getChallenge(id: string): Promise<ChallengeDetail | null> 
     };
   } catch {
     return null;
+  }
+}
+
+export async function listChallengeInvitations(
+  challengeId: string,
+): Promise<ChallengeInvitation[]> {
+  if (!isSupabaseConfigured || !challengeId) return [];
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("challenge_invitations")
+      .select("id,team_id,message,status,created_at,teams(name,format,cities(name))")
+      .eq("challenge_id", challengeId)
+      .order("created_at", { ascending: false });
+
+    if (error || !data) return [];
+
+    return data.map((invitation) => ({
+      id: invitation.id,
+      teamId: invitation.team_id,
+      teamName: invitation.teams?.name ?? "Equipo",
+      teamFormat: invitation.teams?.format ?? "f5",
+      teamCityName: invitation.teams?.cities?.name ?? "",
+      message: invitation.message,
+      status: invitation.status,
+      createdAt: invitation.created_at,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function listMyChallengeInvitations(
+  captainTeamIds: string[],
+): Promise<IncomingChallengeInvitation[]> {
+  if (!isSupabaseConfigured || captainTeamIds.length === 0) return [];
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("challenge_invitations")
+      .select(
+        "id,challenge_id,message,created_at,challenges(team_id,window_start,window_end,visibility,status,cities(name),teams(name,format))",
+      )
+      .in("team_id", captainTeamIds)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false });
+
+    if (error || !data) return [];
+
+    const now = Date.now();
+
+    return data
+      .filter(
+        (invitation) =>
+          invitation.challenges &&
+          ["open", "negotiating"].includes(invitation.challenges.status) &&
+          new Date(invitation.challenges.window_end).getTime() >= now,
+      )
+      .map((invitation) => ({
+        id: invitation.id,
+        challengeId: invitation.challenge_id,
+        homeTeamId: invitation.challenges!.team_id,
+        homeTeamName: invitation.challenges!.teams?.name ?? "Equipo",
+        homeTeamFormat: invitation.challenges!.teams?.format ?? "f5",
+        cityName: invitation.challenges!.cities?.name ?? "",
+        windowStart: invitation.challenges!.window_start,
+        windowEnd: invitation.challenges!.window_end,
+        visibility: invitation.challenges!.visibility,
+        message: invitation.message,
+        createdAt: invitation.created_at,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export async function searchTeamsForChallenge(
+  challengeId: string,
+  query: string,
+): Promise<TeamSearchResult[]> {
+  if (!isSupabaseConfigured || !challengeId || query.trim().length < 2) return [];
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("search_invitable_teams", {
+      p_challenge_id: challengeId,
+      p_query: query.trim(),
+    });
+
+    if (error || !data) return [];
+
+    return data.map((team) => ({
+      teamId: team.team_id,
+      name: team.name,
+      description: team.description ?? null,
+      logoUrl: team.logo_url ?? null,
+      format: team.format,
+      cityName: team.city_name ?? "",
+      memberCount: team.member_count ?? 0,
+      captainName: team.captain_name ?? null,
+    }));
+  } catch {
+    return [];
   }
 }
 

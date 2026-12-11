@@ -35,6 +35,33 @@ export type TeamInvite = {
   createdAt: string;
 };
 
+export type IncomingTeamInvitation = {
+  id: string;
+  teamId: string;
+  teamName: string;
+  teamFormat: FootballFormat;
+  teamCityName: string;
+  teamDescription: string | null;
+  message: string | null;
+  createdAt: string;
+};
+
+export type SentTeamInvitation = {
+  id: string;
+  profileId: string;
+  fullName: string;
+  avatarUrl: string | null;
+  message: string | null;
+  createdAt: string;
+};
+
+export type PlayerSearchResult = {
+  profileId: string;
+  fullName: string;
+  avatarUrl: string | null;
+  cityName: string;
+};
+
 export type TeamDetail = {
   id: string;
   name: string;
@@ -104,19 +131,15 @@ export async function getTeam(id: string): Promise<TeamDetail | null> {
     if (error || !team) return null;
 
     const [membersResult, invitesResult] = await Promise.all([
-      supabase
-        .from("team_members")
-        .select(
-          "profile_id,member_role,status,jersey_number,formation_slot,profiles(full_name,avatar_url)",
-        )
-        .eq("team_id", id)
-        .order("joined_at", { ascending: true }),
+      supabase.rpc("team_roster", { p_team_id: id }),
       supabase
         .from("team_invites")
         .select("id,token,expires_at,max_uses,revoked_at,created_at")
         .eq("team_id", id)
         .order("created_at", { ascending: false }),
     ]);
+
+    const memberRows = membersResult.data ?? [];
 
     return {
       id: team.id,
@@ -131,21 +154,21 @@ export async function getTeam(id: string): Promise<TeamDetail | null> {
       formationPreset: team.formation_preset,
       isCaptain: Boolean(
         user &&
-          (membersResult.data ?? []).some(
+          memberRows.some(
             (member) =>
               member.profile_id === user.id &&
               member.member_role === "captain" &&
               member.status === "active",
           ),
       ),
-      members: (membersResult.data ?? []).map((member) => ({
+      members: memberRows.map((member) => ({
         profileId: member.profile_id,
-        fullName: member.profiles?.full_name ?? "Jugador",
-        avatarUrl: member.profiles?.avatar_url ?? null,
+        fullName: member.full_name ?? "Jugador",
+        avatarUrl: member.avatar_url ?? null,
         role: member.member_role,
         status: member.status,
-        jerseyNumber: member.jersey_number,
-        formationSlot: member.formation_slot,
+        jerseyNumber: member.jersey_number ?? null,
+        formationSlot: member.formation_slot ?? null,
       })),
       invites: (invitesResult.data ?? []).map((invite) => ({
         id: invite.id,
@@ -158,5 +181,88 @@ export async function getTeam(id: string): Promise<TeamDetail | null> {
     };
   } catch {
     return null;
+  }
+}
+
+export async function listMyTeamInvitations(): Promise<IncomingTeamInvitation[]> {
+  if (!isSupabaseConfigured) return [];
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return [];
+
+    const { data, error } = await supabase
+      .from("team_invitations")
+      .select("id,team_id,message,created_at,teams(name,format,description,cities(name))")
+      .eq("profile_id", user.id)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false });
+
+    if (error || !data) return [];
+
+    return data.map((invitation) => ({
+      id: invitation.id,
+      teamId: invitation.team_id,
+      teamName: invitation.teams?.name ?? "Equipo",
+      teamFormat: invitation.teams?.format ?? "f5",
+      teamCityName: invitation.teams?.cities?.name ?? "",
+      teamDescription: invitation.teams?.description ?? null,
+      message: invitation.message,
+      createdAt: invitation.created_at,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function listSentTeamInvitations(
+  teamId: string,
+): Promise<SentTeamInvitation[]> {
+  if (!isSupabaseConfigured || !teamId) return [];
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("list_sent_team_invitations", {
+      p_team_id: teamId,
+    });
+
+    if (error || !data) return [];
+
+    return data.map((invitation) => ({
+      id: invitation.id,
+      profileId: invitation.profile_id,
+      fullName: invitation.full_name,
+      avatarUrl: invitation.avatar_url ?? null,
+      message: invitation.message ?? null,
+      createdAt: invitation.created_at,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function searchPlayersForTeam(
+  teamId: string,
+  query: string,
+): Promise<PlayerSearchResult[]> {
+  if (!isSupabaseConfigured || !teamId || query.trim().length < 2) return [];
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("search_invitable_players", {
+      p_team_id: teamId,
+      p_query: query.trim(),
+    });
+
+    if (error || !data) return [];
+
+    return data.map((player) => ({
+      profileId: player.profile_id,
+      fullName: player.full_name,
+      avatarUrl: player.avatar_url ?? null,
+      cityName: player.city_name ?? "",
+    }));
+  } catch {
+    return [];
   }
 }

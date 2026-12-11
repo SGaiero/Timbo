@@ -15,7 +15,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { getSessionUser, getCurrentProfile } from "@/core/auth/session";
 import { formatARS, formatDateTime } from "@/core/utils/format";
 import { listMyBookings } from "@/features/bookings/data/queries";
-import { listMyTeams } from "@/features/teams/data/queries";
+import { listMyChallengeInvitations } from "@/features/matchmaking/data/queries";
+import { listMyTeamInvitations, listMyTeams } from "@/features/teams/data/queries";
 import { listActiveVenues } from "@/features/venues/data/queries";
 
 export default async function HomePage() {
@@ -26,6 +27,16 @@ export default async function HomePage() {
     user ? listMyBookings() : Promise.resolve([]),
     user ? listMyTeams() : Promise.resolve([]),
   ]);
+
+  const captainTeams = teams.filter((team) => team.role === "captain");
+  const [teamInvitations, challengeInvitations] = user
+    ? await Promise.all([
+        listMyTeamInvitations(),
+        listMyChallengeInvitations(captainTeams.map((team) => team.id)),
+      ])
+    : [[], []];
+  const pendingInvitations =
+    teamInvitations.length + challengeInvitations.length;
 
   const now = Date.now();
   const upcoming = bookings
@@ -86,6 +97,34 @@ export default async function HomePage() {
           >
             Completar
           </Link>
+        </section>
+      ) : null}
+
+      {pendingInvitations > 0 ? (
+        <section className="rounded-lg border border-accent/40 bg-accent-soft px-4 py-3">
+          <p className="text-sm font-semibold">
+            Tenés {pendingInvitations} invitación
+            {pendingInvitations === 1 ? "" : "es"} pendiente
+            {pendingInvitations === 1 ? "" : "s"}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {teamInvitations.length > 0 ? (
+              <Link
+                href="/equipos"
+                className="inline-flex h-9 items-center rounded-md bg-accent px-3 text-xs font-semibold text-accent-contrast"
+              >
+                Equipos ({teamInvitations.length})
+              </Link>
+            ) : null}
+            {challengeInvitations.length > 0 ? (
+              <Link
+                href="/buscar-partido"
+                className="inline-flex h-9 items-center rounded-md border border-line bg-surface px-3 text-xs font-semibold"
+              >
+                Partidos ({challengeInvitations.length})
+              </Link>
+            ) : null}
+          </div>
         </section>
       ) : null}
 
