@@ -37,9 +37,9 @@ export function DesktopNav({ venueMode = false }: { venueMode?: boolean }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-9 items-center rounded-full px-3 text-sm font-medium transition-colors",
+                  "inline-flex h-8 items-center rounded-full px-3 text-[13px] font-medium transition-colors",
                   active
-                    ? "bg-surface-raised text-foreground"
+                    ? "bg-surface-raised text-foreground ring-1 ring-inset ring-line"
                     : "text-muted hover:bg-surface hover:text-foreground",
                 )}
               >

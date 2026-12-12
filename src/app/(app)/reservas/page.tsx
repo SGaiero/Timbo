@@ -44,15 +44,13 @@ export default async function BookingsPage() {
   const past = bookings.filter((booking) => new Date(booking.endsAt).getTime() < now);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
-        eyebrow="Tu agenda"
         title="Mis reservas"
-        description="Turnos confirmados, pendientes y jugados."
         action={
           <Link
             href="/canchas"
-            className="inline-flex h-10 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast"
+            className="inline-flex h-9 items-center rounded-sm bg-accent px-3.5 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
           >
             Reservar
           </Link>

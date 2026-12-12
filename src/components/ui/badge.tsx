@@ -10,12 +10,12 @@ export type BadgeTone =
   | "info";
 
 const toneClasses: Record<BadgeTone, string> = {
-  neutral: "bg-surface-raised text-foreground-secondary",
-  accent: "bg-accent-soft text-accent",
-  success: "bg-success-soft text-success",
-  warning: "bg-warning-soft text-warning",
-  danger: "bg-danger-soft text-danger",
-  info: "bg-info-soft text-info",
+  neutral: "bg-surface-raised text-foreground-secondary ring-1 ring-inset ring-line",
+  accent: "bg-accent-soft text-accent ring-1 ring-inset ring-accent/25",
+  success: "bg-success-soft text-success ring-1 ring-inset ring-success/25",
+  warning: "bg-warning-soft text-warning ring-1 ring-inset ring-warning/25",
+  danger: "bg-danger-soft text-danger ring-1 ring-inset ring-danger/25",
+  info: "bg-info-soft text-info ring-1 ring-inset ring-info/25",
 };
 
 export type BadgeProps = React.ComponentProps<"span"> & {
@@ -26,7 +26,7 @@ export function Badge({ className, tone = "neutral", ...props }: BadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium",
         toneClasses[tone],
         className,
       )}

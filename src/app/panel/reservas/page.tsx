@@ -1,6 +1,5 @@
 import {
   CalendarDays,
-  CalendarPlus,
   ChevronLeft,
   ChevronRight,
   Lock,
@@ -21,7 +20,7 @@ import {
 } from "@/core/utils/datetime";
 import { formatARS, formatDate, formatTime } from "@/core/utils/format";
 import { whatsappLink } from "@/core/utils/whatsapp";
-import { ManualBookingForm } from "@/features/bookings/components/manual-booking-form";
+import { ManualBookingDrawer } from "@/features/bookings/components/manual-booking-drawer";
 import { RemoveBlackoutButton } from "@/features/bookings/components/remove-blackout-button";
 import { VenueAgenda } from "@/features/bookings/components/venue-agenda";
 import { VenueBookingActions } from "@/features/bookings/components/venue-booking-actions";
@@ -84,7 +83,7 @@ export default async function PanelBookingsPage({
       <div className="space-y-6">
         <PageHeader
           eyebrow="Operación"
-          title="Agenda de reservas"
+          title="Reservas"
           description="Confirmá, cancelá y seguí la agenda de todas tus canchas."
         />
         <EmptyState
@@ -94,7 +93,7 @@ export default async function PanelBookingsPage({
           action={
             <Link
               href="/panel"
-              className="inline-flex h-10 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast"
+              className="inline-flex h-10 items-center rounded-sm bg-accent px-4 text-sm font-semibold text-accent-contrast"
             >
               Crear complejo
             </Link>
@@ -110,7 +109,7 @@ export default async function PanelBookingsPage({
   if (!detail) {
     return (
       <div className="space-y-6">
-        <PageHeader eyebrow="Operación" title="Agenda de reservas" />
+        <PageHeader eyebrow="Operación" title="Reservas" />
         <EmptyState
           icon={CalendarDays}
           title="No pudimos abrir este complejo"
@@ -156,29 +155,23 @@ export default async function PanelBookingsPage({
     `/panel/reservas?venue=${selected.id}&date=${value}`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
-        eyebrow="Operación"
-        title="Agenda de reservas"
-        description="Vista por día, con turnos y bloqueos en cada cancha."
+        eyebrow="Gestión"
+        title="Reservas"
         action={
-          <div className="flex flex-wrap items-center gap-2">
-            {activeCourts.length > 0 && detail.status === "active" ? (
-              <Link
-                href={`/panel/reservas?venue=${selected.id}&date=${date}&manual=1#reserva-manual`}
-                className="inline-flex h-10 items-center gap-1.5 rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
-              >
-                <CalendarPlus className="size-4" aria-hidden />
-                Cargar reserva
-              </Link>
-            ) : null}
-            <Link
-              href="/panel/canchas"
-              className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line px-4 text-sm font-semibold transition-colors hover:bg-surface-raised"
-            >
-              Canchas y tarifas
-            </Link>
-          </div>
+          activeCourts.length > 0 && detail.status === "active" ? (
+            <ManualBookingDrawer
+              courts={activeCourts.map((court) => ({
+                id: court.id,
+                name: court.name,
+                format: court.format,
+              }))}
+              defaultDate={date}
+              minDate={today}
+              defaultOpen={params.manual === "1"}
+            />
+          ) : null
         }
       />
 
@@ -190,8 +183,8 @@ export default async function PanelBookingsPage({
               href={`/panel/reservas?venue=${venue.id}&date=${date}`}
               className={
                 venue.id === selected.id
-                  ? "inline-flex h-9 items-center rounded-full bg-accent px-3 text-xs font-semibold text-accent-contrast"
-                  : "inline-flex h-9 items-center rounded-full border border-line px-3 text-xs font-semibold text-muted transition-colors hover:bg-surface"
+                  ? "inline-flex h-8 items-center rounded-full bg-accent px-3 text-xs font-semibold text-accent-contrast"
+                  : "inline-flex h-8 items-center rounded-full border border-line px-3 text-xs font-medium text-muted transition-colors hover:bg-surface"
               }
             >
               {venue.name}
@@ -200,52 +193,14 @@ export default async function PanelBookingsPage({
         </div>
       ) : null}
 
-      {activeCourts.length > 0 ? (
-        <section id="reserva-manual" className="scroll-mt-20">
-          {detail.status === "active" ? (
-            <details
-              open={params.manual === "1"}
-              className="group rounded-lg border border-line bg-surface shadow-card"
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 md:px-5">
-                <div>
-                  <p className="flex items-center gap-2 text-base font-semibold tracking-tight">
-                    <CalendarPlus className="size-4 text-accent" aria-hidden />
-                    Cargar reserva manual
-                  </p>
-                  <p className="mt-0.5 text-sm text-muted">
-                    Anotá turnos tomados por WhatsApp, teléfono o mostrador y confirmalos al instante.
-                  </p>
-                </div>
-                <span className="text-sm font-medium text-accent group-open:hidden">
-                  Abrir
-                </span>
-                <span className="hidden text-sm font-medium text-muted group-open:inline">
-                  Cerrar
-                </span>
-              </summary>
-              <div className="border-t border-line p-4 md:p-5">
-                <ManualBookingForm
-                  courts={activeCourts.map((court) => ({
-                    id: court.id,
-                    name: court.name,
-                    format: court.format,
-                  }))}
-                  defaultDate={date}
-                  minDate={today}
-                />
-              </div>
-            </details>
-          ) : (
-            <p className="rounded-md border border-warning/40 bg-warning-soft px-4 py-3 text-xs text-warning">
-              Publicá el complejo desde{" "}
-              <Link href="/panel/configuracion" className="font-semibold underline">
-                Configuración
-              </Link>{" "}
-              para habilitar la carga de reservas.
-            </p>
-          )}
-        </section>
+      {activeCourts.length > 0 && detail.status !== "active" ? (
+        <p className="rounded-sm border border-warning/30 bg-warning-soft px-4 py-2.5 text-xs text-warning">
+          Publicá el complejo desde{" "}
+          <Link href="/panel/abono" className="font-semibold underline">
+            Abono
+          </Link>{" "}
+          para habilitar la carga de reservas manuales.
+        </p>
       ) : null}
 
       <Card>
@@ -255,7 +210,7 @@ export default async function PanelBookingsPage({
               <Link
                 href={baseHref(previous)}
                 aria-label="Día anterior"
-                className="grid size-9 place-items-center rounded-full border border-line text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
+                className="grid size-8 place-items-center rounded-sm border border-line text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
               >
                 <ChevronLeft className="size-4" aria-hidden />
               </Link>
@@ -263,7 +218,7 @@ export default async function PanelBookingsPage({
                 <p className="text-sm font-semibold tracking-tight">
                   {formatDate(`${date}T12:00:00-03:00`)}
                 </p>
-                <p className="text-xs text-muted">
+                <p className="text-[11px] text-muted">
                   {dayBookings.length} reserva{dayBookings.length === 1 ? "" : "s"}
                   {date === today ? " · hoy" : ""}
                 </p>
@@ -271,7 +226,7 @@ export default async function PanelBookingsPage({
               <Link
                 href={baseHref(next)}
                 aria-label="Día siguiente"
-                className="grid size-9 place-items-center rounded-full border border-line text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
+                className="grid size-8 place-items-center rounded-sm border border-line text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
               >
                 <ChevronRight className="size-4" aria-hidden />
               </Link>
@@ -280,7 +235,7 @@ export default async function PanelBookingsPage({
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href={baseHref(today)}
-                className="inline-flex h-9 items-center rounded-md border border-line px-3 text-xs font-semibold transition-colors hover:bg-surface-raised"
+                className="inline-flex h-8 items-center rounded-sm border border-line px-3 text-xs font-medium transition-colors hover:bg-surface-raised"
               >
                 Hoy
               </Link>
@@ -294,11 +249,11 @@ export default async function PanelBookingsPage({
                   name="date"
                   defaultValue={date}
                   aria-label="Ir a una fecha"
-                  className="h-9 rounded-md border border-line bg-surface px-2 text-xs text-foreground"
+                  className="h-8 rounded-sm border border-line bg-surface-sunken px-2 text-xs text-foreground"
                 />
                 <button
                   type="submit"
-                  className="inline-flex h-9 items-center rounded-md bg-surface-raised px-3 text-xs font-semibold"
+                  className="inline-flex h-8 items-center rounded-sm border border-line bg-surface-raised px-3 text-xs font-medium transition-colors hover:border-line-strong"
                 >
                   Ir
                 </button>
@@ -316,14 +271,14 @@ export default async function PanelBookingsPage({
                   href={baseHref(day)}
                   className={
                     active
-                      ? "flex flex-col items-center gap-0.5 rounded-md bg-accent px-1 py-2 text-accent-contrast"
-                      : "flex flex-col items-center gap-0.5 rounded-md border border-line px-1 py-2 text-muted transition-colors hover:bg-surface-raised"
+                      ? "flex flex-col items-center gap-0.5 rounded-sm bg-accent px-1 py-2 text-accent-contrast"
+                      : "flex flex-col items-center gap-0.5 rounded-sm border border-line bg-surface-sunken/50 px-1 py-2 text-muted transition-colors hover:border-line-strong hover:text-foreground"
                   }
                 >
                   <span className="text-[10px] font-semibold uppercase tracking-wide">
                     {WEEKDAYS_SHORT[weekdayOf(day)]}
                   </span>
-                  <span className="text-base font-bold tabular-nums">
+                  <span className="text-sm font-bold tabular-nums">
                     {Number(day.slice(8, 10))}
                   </span>
                   <span
@@ -342,17 +297,17 @@ export default async function PanelBookingsPage({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted">
+          <div className="flex flex-wrap items-center gap-4 text-[11px] text-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-sm bg-warning-soft ring-1 ring-warning/50" />
+              <span className="size-2 rounded-full bg-warning" />
               Pendiente
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-sm bg-accent-soft ring-1 ring-accent/50" />
+              <span className="size-2 rounded-full bg-accent" />
               Confirmada
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-sm border border-dashed border-line bg-surface-raised" />
+              <span className="size-2 rounded-full border border-dashed border-muted" />
               Bloqueo
             </span>
           </div>
@@ -369,26 +324,30 @@ export default async function PanelBookingsPage({
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold tracking-tight">Reservas del día</h2>
+          <h2 className="text-sm font-semibold tracking-tight text-foreground">
+            Reservas del día
+          </h2>
           <span className="text-xs text-muted">{selected.name}</span>
         </div>
+
         {dayBookings.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-            No hay reservas para este día. Podés moverte con las flechas o el
-            calendario.
+          <div className="rounded-lg border border-dashed border-line bg-surface/50 px-4 py-8 text-center text-xs text-muted">
+            No hay reservas para este día. Podés moverte con las flechas o cargar una reserva manual.
           </div>
         ) : (
-          <ul className="space-y-2">
-            {dayBookings.map((booking) => (
-              <BookingRow key={booking.id} booking={booking} />
-            ))}
-          </ul>
+          <div className="overflow-hidden rounded-lg border border-line bg-surface">
+            <ul className="divide-y divide-line">
+              {dayBookings.map((booking) => (
+                <BookingRow key={booking.id} booking={booking} />
+              ))}
+            </ul>
+          </div>
         )}
       </section>
 
       {dayBlackouts.length > 0 ? (
         <section className="space-y-2">
-          <h2 className="text-base font-semibold tracking-tight">
+          <h2 className="text-sm font-semibold tracking-tight text-foreground">
             Horarios bloqueados
           </h2>
           <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
@@ -421,66 +380,65 @@ function BookingRow({ booking }: { booking: VenueBookingListItem }) {
   const displayNotes = manual ? manual.extraNotes : booking.notes;
 
   return (
-    <li id={`reserva-${booking.id}`} className="scroll-mt-24">
-      <Card>
-        <CardContent className="gap-2">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-semibold">
-                  <span className="tabular-nums">
-                    {formatTime(booking.startsAt)}–{formatTime(booking.endsAt)}
-                  </span>
-                  {" · "}
-                  {booking.courtName}
-                </p>
-                {manual ? <Badge tone="neutral">Manual</Badge> : null}
-              </div>
-              <p className="text-xs text-muted">
-                {manual
-                  ? manual.customerName
-                  : booking.teamName
-                    ? booking.teamName
-                    : booking.playerName
-                      ? booking.playerName
-                      : "Reserva personal"}
-                {!manual && booking.teamName && booking.playerName
-                  ? ` · reservó ${booking.playerName}`
-                  : ""}
-              </p>
-              <p className="text-xs font-semibold tabular-nums text-foreground-secondary">
-                {formatARS(booking.priceTotal)}
-              </p>
-            </div>
+    <li
+      id={`reserva-${booking.id}`}
+      className="scroll-mt-24 px-4 py-3.5 transition-colors hover:bg-surface-raised/40"
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold tabular-nums text-foreground">
+              {formatTime(booking.startsAt)}–{formatTime(booking.endsAt)}
+            </span>
+            <span className="text-xs text-muted">·</span>
+            <span className="text-sm font-medium text-foreground-secondary">
+              {booking.courtName}
+            </span>
             <BookingStatusBadge status={booking.status} />
+            {manual ? <Badge tone="neutral">Manual</Badge> : null}
           </div>
+
+          <p className="text-xs text-muted">
+            {manual
+              ? manual.customerName
+              : booking.teamName
+                ? booking.teamName
+                : booking.playerName
+                  ? booking.playerName
+                  : "Reserva personal"}
+            {!manual && booking.teamName && booking.playerName
+              ? ` · reservó ${booking.playerName}`
+              : ""}
+            {" · "}
+            <span className="font-semibold tabular-nums text-foreground-secondary">
+              {formatARS(booking.priceTotal)}
+            </span>
+          </p>
 
           {displayNotes ? (
-            <p className="rounded-sm bg-surface-sunken px-2.5 py-1.5 text-xs text-muted">
-              {displayNotes}
-            </p>
+            <p className="text-xs text-muted/90 italic">{displayNotes}</p>
           ) : null}
+        </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-2">
-            {whatsapp ? (
-              <a
-                href={whatsapp}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-line px-3 text-xs font-semibold text-accent transition-colors hover:bg-accent-soft"
-              >
-                <MessageCircle className="size-3.5" aria-hidden />
-                WhatsApp
-              </a>
-            ) : null}
-            <VenueBookingActions
-              bookingId={booking.id}
-              status={booking.status}
-              started={started}
-            />
-          </div>
-        </CardContent>
-      </Card>
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+          {whatsapp ? (
+            <a
+              href={whatsapp}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line px-2.5 text-xs font-medium text-accent transition-colors hover:bg-accent-soft"
+            >
+              <MessageCircle className="size-3.5" aria-hidden />
+              WhatsApp
+            </a>
+          ) : null}
+          <VenueBookingActions
+            bookingId={booking.id}
+            status={booking.status}
+            started={started}
+          />
+        </div>
+      </div>
     </li>
   );
 }
@@ -495,7 +453,7 @@ function BlackoutRow({
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-surface-raised text-muted">
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-sm bg-surface-raised text-muted">
           <Lock className="size-3.5" aria-hidden />
         </span>
         <div>

@@ -1,12 +1,12 @@
 import type * as React from "react";
 import { PanelNav } from "@/components/layout/panel-nav";
+import { PanelTopBar } from "@/components/layout/panel-top-bar";
 import { SetupNotice } from "@/components/layout/setup-notice";
-import { TopBar } from "@/components/layout/top-bar";
 
 export function PanelShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-background">
-      <TopBar />
+      <PanelTopBar />
       <div className="mx-auto flex w-full max-w-[1440px]">
         <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 overflow-y-auto border-r border-line md:block">
           <PanelNav variant="sidebar" />

@@ -4,16 +4,13 @@ import {
   MapPin,
   MessageCircle,
   Plus,
-  ShieldCheck,
   Swords,
-  Users,
 } from "lucide-react";
 import Link from "next/link";
-import { BookingStatusBadge } from "@/components/domain/status-badge";
+import { BookingStatusBadge, FormatBadge } from "@/components/domain/status-badge";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { getSessionUser, getCurrentProfile } from "@/core/auth/session";
+import { getCurrentProfile, getSessionUser } from "@/core/auth/session";
 import { env } from "@/core/config/env";
 import { formatARS, formatDate, formatDateTime, formatTime } from "@/core/utils/format";
 import { listMyBookings } from "@/features/bookings/data/queries";
@@ -68,35 +65,34 @@ export default async function HomePage() {
     ? `https://wa.me/?text=${encodeURIComponent(shareText)}`
     : null;
 
+  const firstName = profile?.fullName.trim().split(/\s+/)[0] ?? null;
+  const hasSidebar =
+    Boolean(user && teams.length > 0) || pendingInvitations > 0 || !user;
+
   return (
-    <div className="space-y-6 md:space-y-8">
+    <div className="space-y-6">
       {profile && !profile.cityId ? (
-        <section className="flex items-center justify-between gap-3 rounded-lg border border-accent/40 bg-accent-soft px-4 py-3">
-          <div>
-            <p className="text-sm font-semibold">Terminá tu perfil</p>
-            <p className="mt-0.5 text-xs text-muted">
-              Elegí tu ciudad para ver canchas y rivales de tu zona.
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent-soft px-4 py-3">
+          <p className="text-sm font-medium text-foreground">
+            Elegí tu ciudad para ver canchas y rivales de tu zona.
+          </p>
           <Link
             href="/onboarding"
-            className="inline-flex h-9 shrink-0 items-center rounded-md bg-accent px-3 text-xs font-semibold text-accent-contrast"
+            className="inline-flex h-8 shrink-0 items-center rounded-sm bg-accent px-3 text-xs font-semibold text-accent-contrast"
           >
-            Completar
+            Completar perfil
           </Link>
-        </section>
+        </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <section className="relative overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-card md:p-6">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-accent/15 blur-3xl"
-          />
-          {nextBooking ? (
-            <>
+      {nextBooking ? (
+        <section className="rounded-lg border border-line bg-surface p-4 md:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="accent">Próximo turno</Badge>
+                <span className="text-xs font-medium text-muted">
+                  Próximo turno · {formatDate(nextBooking.startsAt)}
+                </span>
                 <BookingStatusBadge status={nextBooking.status} />
                 {nextChallenge ? (
                   <Badge
@@ -106,253 +102,160 @@ export default async function HomePage() {
                       ? "Rival confirmado"
                       : "Buscando rival"}
                   </Badge>
-                ) : (
-                  <Badge tone="neutral">Sin rival publicado</Badge>
-                )}
+                ) : null}
               </div>
-              <p className="mt-4 text-sm text-muted">
-                {formatDate(nextBooking.startsAt)}
-              </p>
-              <h1 className="mt-1 font-display text-3xl font-black leading-tight tracking-tight tabular-nums md:text-4xl">
-                {formatTime(nextBooking.startsAt)}–
-                {formatTime(nextBooking.endsAt)}
-              </h1>
-              <p className="mt-2 flex items-center gap-1.5 text-sm font-medium">
-                <MapPin className="size-4 text-accent" aria-hidden />
-                {nextBooking.venueName} · {nextBooking.courtName}
-              </p>
-              <p className="mt-1 text-sm text-muted">
+
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h1 className="font-display text-2xl font-bold tracking-tight tabular-nums">
+                  {formatTime(nextBooking.startsAt)}–{formatTime(nextBooking.endsAt)}
+                </h1>
+                <p className="text-sm font-medium text-foreground-secondary">
+                  {nextBooking.venueName} · {nextBooking.courtName}
+                </p>
+              </div>
+
+              <p className="text-xs text-muted">
                 {nextBooking.teamName ?? "Reserva personal"} ·{" "}
                 {nextBooking.priceTotal > 0
                   ? formatARS(nextBooking.priceTotal)
                   : "Sin cargo"}
               </p>
+            </div>
 
-              <div className="mt-5 flex flex-wrap gap-2">
-                {challengeLive && nextChallenge ? (
-                  <Link
-                    href={`/buscar-partido/${nextChallenge.id}`}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
-                  >
-                    Ver desafío
-                    <ArrowRight className="size-4" aria-hidden />
-                  </Link>
-                ) : nextBooking.teamId && teams.some(
-                    (team) =>
-                      team.id === nextBooking.teamId && team.role === "captain",
-                  ) ? (
-                  <Link
-                    href={`/buscar-partido?publicar=1&bookingId=${nextBooking.id}#publicar`}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
-                  >
-                    <Swords className="size-4" aria-hidden />
-                    Buscar rival
-                  </Link>
-                ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              {challengeLive && nextChallenge ? (
                 <Link
-                  href={`/reservas/${nextBooking.id}`}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:bg-surface-raised"
+                  href={`/buscar-partido/${nextChallenge.id}`}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-accent px-3.5 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
                 >
-                  Ver reserva
+                  Ver desafío
+                  <ArrowRight className="size-3.5" aria-hidden />
                 </Link>
-                {shareWhatsapp ? (
-                  <a
-                    href={shareWhatsapp}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="Compartir por WhatsApp"
-                    className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft"
-                  >
-                    <MessageCircle className="size-4" aria-hidden />
-                    WhatsApp
-                  </a>
-                ) : null}
-              </div>
-            </>
-          ) : (
-            <>
-              <Badge tone="accent">Fútbol amateur · Argentina</Badge>
-              <h1 className="mt-3 font-display text-3xl font-black leading-tight tracking-tight md:text-4xl">
-                Tu próximo partido
-                <br />
-                empieza acá.
-              </h1>
-              <p className="mt-2 max-w-md text-sm text-muted md:text-base">
-                Reservá cancha, armá tu equipo y encontrá rival. Sin llamadas, sin
-                vueltas.
-              </p>
-              <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+              ) : nextBooking.teamId &&
+                teams.some(
+                  (team) =>
+                    team.id === nextBooking.teamId && team.role === "captain",
+                ) ? (
                 <Link
-                  href="/canchas"
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-accent px-5 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
+                  href={`/buscar-partido?publicar=1&bookingId=${nextBooking.id}#publicar`}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-accent px-3.5 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
                 >
-                  <MapPin className="size-4" aria-hidden />
-                  Reservar cancha
+                  <Swords className="size-3.5" aria-hidden />
+                  Buscar rival
                 </Link>
-                <Link
-                  href={user ? "/buscar-partido" : "/login?next=/buscar-partido"}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-line bg-surface px-5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-raised"
-                >
-                  <Swords className="size-4" aria-hidden />
-                  Buscar partido
-                </Link>
-              </div>
-            </>
-          )}
-        </section>
-
-        <div className="space-y-4">
-          <section aria-label="Accesos rápidos" className="grid grid-cols-2 gap-3">
-            <QuickAction
-              href="/canchas"
-              icon={CalendarDays}
-              title="Reservar cancha"
-              description="Disponibilidad real"
-            />
-            <QuickAction
-              href={user ? "/buscar-partido" : "/login?next=/buscar-partido"}
-              icon={Swords}
-              title="Buscar partido"
-              description="Desafíos abiertos"
-            />
-            <QuickAction
-              href={user ? "/equipos" : "/login?next=/equipos"}
-              icon={Users}
-              title="Mi equipo"
-              description="Plantel y dorsales"
-            />
-            <QuickAction
-              href={user ? "/panel" : "/login?next=/panel"}
-              icon={ShieldCheck}
-              title="Mi complejo"
-              description="Agenda y canchas"
-            />
-          </section>
-
-          {pendingInvitations > 0 ? (
-            <section className="rounded-lg border border-accent/40 bg-accent-soft px-4 py-3">
-              <p className="text-sm font-semibold">
-                Tenés {pendingInvitations} invitación
-                {pendingInvitations === 1 ? "" : "es"} pendiente
-                {pendingInvitations === 1 ? "" : "s"}
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {teamInvitations.length > 0 ? (
-                  <Link
-                    href="/equipos"
-                    className="inline-flex h-9 items-center rounded-md bg-accent px-3 text-xs font-semibold text-accent-contrast"
-                  >
-                    Equipos ({teamInvitations.length})
-                  </Link>
-                ) : null}
-                {challengeInvitations.length > 0 ? (
-                  <Link
-                    href="/buscar-partido"
-                    className="inline-flex h-9 items-center rounded-md border border-line bg-surface px-3 text-xs font-semibold"
-                  >
-                    Partidos ({challengeInvitations.length})
-                  </Link>
-                ) : null}
-              </div>
-            </section>
-          ) : null}
-
-          {!user ? (
-            <section className="rounded-lg border border-dashed border-line bg-accent-soft/60 p-4">
-              <p className="text-sm font-semibold text-foreground">
-                ¿Primera vez en Timbo?
-              </p>
-              <p className="mt-1 text-sm text-muted">
-                Creá tu cuenta y empezá a reservar.
-              </p>
+              ) : null}
               <Link
-                href="/registro"
-                className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast"
+                href={`/reservas/${nextBooking.id}`}
+                className="inline-flex h-9 items-center rounded-sm border border-line bg-surface-raised/60 px-3 text-xs font-medium text-foreground transition-colors hover:border-line-strong"
               >
-                Crear cuenta
-                <ArrowRight className="size-4" aria-hidden />
+                Detalle
               </Link>
-            </section>
-          ) : null}
+              {shareWhatsapp ? (
+                <a
+                  href={shareWhatsapp}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-line px-3 text-xs font-medium text-accent transition-colors hover:bg-accent-soft"
+                >
+                  <MessageCircle className="size-3.5" aria-hidden />
+                  Compartir
+                </a>
+              ) : null}
+            </div>
+          </div>
+        </section>
+      ) : (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="font-display text-xl font-bold tracking-tight md:text-2xl">
+              {firstName ? `Hola, ${firstName}` : "Canchas y partidos"}
+            </h1>
+            <p className="text-sm text-muted">
+              Elegí un complejo para reservar o buscá rival para tu equipo.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/canchas"
+              className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-accent px-3.5 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
+            >
+              <MapPin className="size-3.5" aria-hidden />
+              Reservar cancha
+            </Link>
+            <Link
+              href={user ? "/buscar-partido" : "/login?next=/buscar-partido"}
+              className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-line bg-surface px-3.5 text-xs font-medium text-foreground transition-colors hover:border-line-strong"
+            >
+              <Swords className="size-3.5" aria-hidden />
+              Buscar partido
+            </Link>
+          </div>
         </div>
-      </div>
+      )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div
+        className={
+          hasSidebar
+            ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]"
+            : "space-y-6"
+        }
+      >
         <div className="min-w-0 space-y-6">
-          {user ? (
-            <section className="space-y-3">
-              <SectionTitle
-                title="Tus próximos turnos"
-                href="/reservas"
-                linkLabel="Ver todos"
-              />
-              {upcoming.length === 0 ? (
-                <EmptyState
-                  icon={CalendarDays}
-                  title="Todavía no tenés turnos"
-                  description="Elegí un complejo, mirá la disponibilidad y reservá en segundos."
-                  action={
-                    <Link
-                      href="/canchas"
-                      className="inline-flex h-10 items-center gap-1.5 rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast"
-                    >
-                      Buscar cancha
-                      <ArrowRight className="size-4" aria-hidden />
-                    </Link>
-                  }
-                />
-              ) : (
-                <div className="grid gap-3 md:grid-cols-2">
-                  {upcoming.slice(0, 4).map((booking) => {
-                    const challenge = myChallenges.find(
-                      (item) => item.bookingId === booking.id,
-                    );
-                    return (
-                      <Card key={booking.id} className="p-3">
-                        <CardContent className="gap-2">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold">
-                                {booking.venueName} · {booking.courtName}
-                              </p>
-                              <p className="text-xs text-muted tabular-nums">
-                                {formatDateTime(booking.startsAt)}
-                              </p>
-                            </div>
-                            <BookingStatusBadge status={booking.status} />
-                          </div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs text-muted tabular-nums">
-                              {formatARS(booking.priceTotal)}
-                            </span>
-                            <div className="flex items-center gap-2">
-                              {challenge ? (
-                                <Link
-                                  href={`/buscar-partido/${challenge.id}`}
-                                  className="text-xs font-medium text-accent hover:underline"
-                                >
-                                  Ver desafío
-                                </Link>
-                              ) : null}
-                              <Link
-                                href={`/reservas/${booking.id}`}
-                                className="text-xs font-medium text-accent hover:underline"
-                              >
-                                Detalle
-                              </Link>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              )}
+          {user && upcoming.length > 1 ? (
+            <section className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-foreground">
+                  Tus próximos turnos
+                </h2>
+                <Link
+                  href="/reservas"
+                  className="text-xs font-medium text-accent hover:underline"
+                >
+                  Ver todos
+                </Link>
+              </div>
+              <div className="overflow-hidden rounded-lg border border-line bg-surface">
+                <ul className="divide-y divide-line">
+                  {upcoming.slice(1, 5).map((booking) => (
+                    <li key={booking.id}>
+                      <Link
+                        href={`/reservas/${booking.id}`}
+                        className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-raised/40"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-foreground">
+                            {booking.venueName} · {booking.courtName}
+                          </p>
+                          <p className="text-xs text-muted tabular-nums">
+                            {formatDateTime(booking.startsAt)}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2.5">
+                          <span className="text-xs font-medium tabular-nums text-foreground-secondary">
+                            {formatARS(booking.priceTotal)}
+                          </span>
+                          <BookingStatusBadge status={booking.status} />
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </section>
           ) : null}
 
-          <section className="space-y-3">
-            <SectionTitle title="Complejos" href="/canchas" linkLabel="Ver todos" />
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-foreground">
+                Complejos disponibles
+              </h2>
+              <Link
+                href="/canchas"
+                className="text-xs font-medium text-accent hover:underline"
+              >
+                Ver todos
+              </Link>
+            </div>
             {venues.length === 0 ? (
               <EmptyState
                 icon={MapPin}
@@ -361,127 +264,147 @@ export default async function HomePage() {
                 action={
                   <Link
                     href={user ? "/panel" : "/login?next=/panel"}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line px-4 text-sm font-semibold"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-line px-3 text-xs font-medium"
                   >
-                    <Plus className="size-4" aria-hidden />
+                    <Plus className="size-3.5" aria-hidden />
                     Sumar mi complejo
                   </Link>
                 }
               />
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {venues.slice(0, 6).map((venue) => (
-                  <Link key={venue.id} href={`/canchas/${venue.slug}`} className="block">
-                    <Card className="h-full p-4 transition-colors hover:bg-surface-raised">
-                      <CardContent className="gap-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-semibold">{venue.name}</p>
-                          <MapPin className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+              <div className="overflow-hidden rounded-lg border border-line bg-surface">
+                <ul className="divide-y divide-line">
+                  {venues.slice(0, 8).map((venue) => (
+                    <li key={venue.id}>
+                      <Link
+                        href={`/canchas/${venue.slug}`}
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-raised/40"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="grid size-8 shrink-0 place-items-center rounded-sm bg-accent-soft text-xs font-bold text-accent">
+                            {venue.name.charAt(0).toUpperCase()}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-foreground">
+                              {venue.name}
+                            </p>
+                            <p className="truncate text-xs text-muted">
+                              {venue.address}
+                              {venue.cityName ? ` · ${venue.cityName}` : ""}
+                            </p>
+                          </div>
                         </div>
-                        <p className="text-xs text-muted">{venue.address}</p>
-                        {venue.cityName ? (
-                          <p className="text-xs text-muted">{venue.cityName}</p>
-                        ) : null}
-                      </CardContent>
-                    </Card>
-                  </Link>
-                ))}
+
+                        <div className="flex items-center gap-2">
+                          {venue.formats.slice(0, 2).map((f) => (
+                            <FormatBadge key={f} format={f} />
+                          ))}
+                          {venue.minPrice !== null ? (
+                            <span className="text-xs font-medium tabular-nums text-foreground-secondary">
+                              {formatARS(venue.minPrice)}/h
+                            </span>
+                          ) : null}
+                          <ArrowRight className="size-3.5 text-muted" aria-hidden />
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
           </section>
         </div>
 
-        <aside className="space-y-6">
-          {teams.length > 0 ? (
-            <section className="space-y-3">
-              <SectionTitle title="Tus equipos" href="/equipos" linkLabel="Gestionar" />
-              <ul className="space-y-2">
-                {teams.map((team) => (
-                  <li key={team.id}>
+        {hasSidebar ? (
+          <aside className="space-y-5">
+            {pendingInvitations > 0 ? (
+              <div className="rounded-lg border border-accent/30 bg-accent-soft p-4">
+                <p className="text-sm font-semibold text-foreground">
+                  {pendingInvitations} invitación
+                  {pendingInvitations === 1 ? "" : "es"} pendiente
+                  {pendingInvitations === 1 ? "" : "s"}
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {teamInvitations.length > 0 ? (
                     <Link
-                      href={`/equipos/${team.id}`}
-                      className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm font-medium transition-colors hover:bg-surface-raised"
+                      href="/equipos"
+                      className="inline-flex h-8 items-center rounded-sm bg-accent px-3 text-xs font-semibold text-accent-contrast"
                     >
-                      <span className="grid size-7 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent">
-                        {team.name.charAt(0).toUpperCase()}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate">{team.name}</span>
-                      <span className="text-xs text-muted">
-                        {team.format.toUpperCase()}
-                      </span>
+                      Equipos ({teamInvitations.length})
                     </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
+                  ) : null}
+                  {challengeInvitations.length > 0 ? (
+                    <Link
+                      href="/buscar-partido"
+                      className="inline-flex h-8 items-center rounded-sm border border-line bg-surface px-3 text-xs font-medium"
+                    >
+                      Partidos ({challengeInvitations.length})
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
 
-          <Card>
-            <CardContent className="gap-2">
-              <p className="text-sm font-semibold">Actividad reciente</p>
-              <p className="text-xs text-muted">
-                {upcoming.length} turno{upcoming.length === 1 ? "" : "s"} próximo
-                {upcoming.length === 1 ? "" : "s"} · {teams.length} equipo
-                {teams.length === 1 ? "" : "s"} ·{" "}
-                {pendingInvitations} invitación
-                {pendingInvitations === 1 ? "" : "es"} pendiente
-                {pendingInvitations === 1 ? "" : "s"}.
-              </p>
-              <Link
-                href={user ? "/buscar-partido" : "/login?next=/buscar-partido"}
-                className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
-              >
-                Buscar partido
-                <ArrowRight className="size-3.5" aria-hidden />
-              </Link>
-            </CardContent>
-          </Card>
-        </aside>
+            {user && teams.length > 0 ? (
+              <section className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Tus equipos
+                  </h2>
+                  <Link
+                    href="/equipos"
+                    className="text-xs font-medium text-accent hover:underline"
+                  >
+                    Gestionar
+                  </Link>
+                </div>
+                <div className="overflow-hidden rounded-lg border border-line bg-surface">
+                  <ul className="divide-y divide-line">
+                    {teams.map((team) => (
+                      <li key={team.id}>
+                        <Link
+                          href={`/equipos/${team.id}`}
+                          className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-sm transition-colors hover:bg-surface-raised/40"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span className="grid size-6 shrink-0 place-items-center rounded-sm bg-accent-soft text-[11px] font-bold text-accent">
+                              {team.name.charAt(0).toUpperCase()}
+                            </span>
+                            <span className="truncate font-medium">
+                              {team.name}
+                            </span>
+                          </div>
+                          <span className="text-[11px] font-medium text-muted">
+                            {team.format.toUpperCase()}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </section>
+            ) : null}
+
+            {!user ? (
+              <div className="rounded-lg border border-line bg-surface p-4">
+                <p className="text-sm font-semibold text-foreground">
+                  ¿Primera vez en Timbo?
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  Creá tu cuenta para reservar cancha y armar tu equipo.
+                </p>
+                <Link
+                  href="/registro"
+                  className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-sm bg-accent px-3.5 text-xs font-semibold text-accent-contrast"
+                >
+                  Crear cuenta
+                  <ArrowRight className="size-3.5" aria-hidden />
+                </Link>
+              </div>
+            ) : null}
+          </aside>
+        ) : null}
       </div>
-    </div>
-  );
-}
-
-function QuickAction({
-  href,
-  icon: Icon,
-  title,
-  description,
-}: {
-  href: string;
-  icon: typeof MapPin;
-  title: string;
-  description: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="flex flex-col gap-1.5 rounded-lg border border-line bg-surface p-3 transition-colors hover:bg-surface-raised md:p-4"
-    >
-      <span className="grid size-8 place-items-center rounded-full bg-accent-soft text-accent">
-        <Icon className="size-4" aria-hidden />
-      </span>
-      <span className="text-sm font-semibold">{title}</span>
-      <span className="text-xs text-muted">{description}</span>
-    </Link>
-  );
-}
-
-function SectionTitle({
-  title,
-  href,
-  linkLabel,
-}: {
-  title: string;
-  href: string;
-  linkLabel: string;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="text-base font-semibold tracking-tight">{title}</h2>
-      <Link href={href} className="text-sm font-medium text-accent hover:underline">
-        {linkLabel}
-      </Link>
     </div>
   );
 }

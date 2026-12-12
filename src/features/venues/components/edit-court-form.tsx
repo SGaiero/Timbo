@@ -10,15 +10,22 @@ import { initialFormState } from "@/core/forms/form-state";
 import { updateCourt } from "@/features/venues/actions";
 import type { VenueCourt } from "@/features/venues/data/queries";
 
-export function EditCourtForm({ court }: { court: VenueCourt }) {
+export function EditCourtForm({
+  court,
+  onSaved,
+}: {
+  court: VenueCourt;
+  onSaved?: () => void;
+}) {
   const router = useRouter();
   const [state, formAction] = useActionState(updateCourt, initialFormState);
 
   useEffect(() => {
     if (state.status === "success") {
+      onSaved?.();
       router.refresh();
     }
-  }, [state.status, router]);
+  }, [state.status, onSaved, router]);
 
   return (
     <form action={formAction} className="flex flex-col gap-3">

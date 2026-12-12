@@ -32,7 +32,7 @@ export default async function TeamsPage() {
           action={
             <Link
               href="/login?next=/equipos"
-              className="inline-flex h-10 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast"
+              className="inline-flex h-10 items-center rounded-sm bg-accent px-4 text-sm font-semibold text-accent-contrast"
             >
               Entrar
             </Link>
@@ -49,17 +49,15 @@ export default async function TeamsPage() {
   ]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
-        eyebrow="Tu grupo"
         title="Equipos"
-        description="Un equipo, un capitán y todos los jugadores conectados."
         action={<CreateTeamDialog cities={cities} />}
       />
 
       {invitations.length > 0 ? (
         <section className="space-y-3">
-          <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight">
+          <h2 className="flex items-center gap-2 text-sm font-semibold tracking-tight">
             <UserPlus className="size-4 text-accent" aria-hidden />
             Invitaciones para sumarte
           </h2>
@@ -72,7 +70,7 @@ export default async function TeamsPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/equipos/${invitation.teamId}`}
-                          className="text-base font-semibold tracking-tight hover:underline"
+                          className="text-sm font-semibold tracking-tight hover:underline"
                         >
                           {invitation.teamName}
                         </Link>
@@ -85,7 +83,7 @@ export default async function TeamsPage() {
                           : ""}
                       </p>
                       {invitation.message ? (
-                        <p className="text-sm italic text-foreground-secondary">
+                        <p className="text-xs italic text-foreground-secondary">
                           “{invitation.message}”
                         </p>
                       ) : null}
@@ -106,42 +104,44 @@ export default async function TeamsPage() {
           description="Usá el botón Crear equipo y después compartí el link de invitación con tus amigos."
         />
       ) : (
-        <ul className="space-y-2">
-          {teams.map((team) => (
-            <li key={team.id}>
-              <Link href={`/equipos/${team.id}`} className="block">
-                <Card className="transition-colors hover:bg-surface-raised">
-                  <CardContent className="flex flex-row items-center gap-3">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-base font-black text-accent">
-                      {team.name.charAt(0).toUpperCase()}
-                    </span>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate text-base font-semibold tracking-tight">
-                          {team.name}
-                        </p>
-                        <FormatBadge format={team.format} />
-                        {team.role === "captain" ? (
-                          <Badge tone="accent">Capitán</Badge>
-                        ) : null}
-                      </div>
-                      <p className="truncate text-xs text-muted">
-                        {team.cityName}
-                        {team.description ? ` · ${team.description}` : ""}
+        <div className="overflow-hidden rounded-lg border border-line bg-surface">
+          <ul className="divide-y divide-line">
+            {teams.map((team) => (
+              <li key={team.id}>
+                <Link
+                  href={`/equipos/${team.id}`}
+                  className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface-raised/40"
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-sm bg-accent-soft text-sm font-bold text-accent">
+                    {team.name.charAt(0).toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-semibold tracking-tight text-foreground">
+                        {team.name}
                       </p>
+                      <FormatBadge format={team.format} />
+                      {team.role === "captain" ? (
+                        <Badge tone="accent">Capitán</Badge>
+                      ) : null}
                     </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                    <p className="truncate text-xs text-muted">
+                      {team.cityName}
+                      {team.description ? ` · ${team.description}` : ""}
+                    </p>
+                  </div>
+                  <span className="text-xs font-medium text-accent">Ver →</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <div className="max-w-xl">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-sm">
               <UserPlus className="size-4 text-accent" aria-hidden />
               Unirme con un código
             </CardTitle>

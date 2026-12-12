@@ -14,9 +14,10 @@ export function CreateCourtForm({ venueId }: { venueId: string }) {
   return (
     <form action={formAction} className="flex flex-col gap-3">
       <input type="hidden" name="venueId" value={venueId} />
+      <input type="hidden" name="sortOrder" value="0" />
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
+      <div className="grid gap-3 sm:grid-cols-4">
+        <div className="flex flex-col gap-1.5 sm:col-span-2">
           <Label htmlFor={`court-name-${venueId}`}>Nombre</Label>
           <Input
             id={`court-name-${venueId}`}
@@ -41,9 +42,6 @@ export function CreateCourtForm({ venueId }: { venueId: string }) {
             <option value="f11">Fútbol 11</option>
           </Select>
         </div>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`court-surface-${venueId}`}>Superficie</Label>
           <Select
@@ -58,19 +56,10 @@ export function CreateCourtForm({ venueId }: { venueId: string }) {
             <option value="hard">Duro</option>
           </Select>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`court-order-${venueId}`}>Orden</Label>
-          <Input
-            id={`court-order-${venueId}`}
-            name="sortOrder"
-            type="number"
-            min={0}
-            max={99}
-            defaultValue={0}
-            inputMode="numeric"
-          />
-        </div>
-        <label className="flex items-end gap-2 pb-2 text-sm text-foreground-secondary">
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <label className="flex items-center gap-2 text-sm text-foreground-secondary">
           <input
             type="checkbox"
             name="isCovered"
@@ -78,10 +67,11 @@ export function CreateCourtForm({ venueId }: { venueId: string }) {
           />
           Techada
         </label>
+
+        <SubmitButton label="Crear cancha" pendingLabel="Creando..." size="sm" />
       </div>
 
       <FormAlert status={state.status} message={state.message} />
-      <SubmitButton label="Agregar cancha" pendingLabel="Agregando..." size="sm" />
     </form>
   );
 }

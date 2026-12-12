@@ -25,12 +25,8 @@ export default async function PanelStaffPage() {
   );
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        eyebrow="Operación"
-        title="Equipo del complejo"
-        description="Quiénes pueden gestionar canchas, tarifas y reservas."
-      />
+    <div className="space-y-5">
+      <PageHeader title="Staff" />
 
       {venues.length === 0 ? (
         <EmptyState

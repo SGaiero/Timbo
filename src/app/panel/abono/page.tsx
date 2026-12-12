@@ -80,12 +80,8 @@ export default async function PanelAbonoPage({
   const paymentAlert = pago ? PAYMENT_FEEDBACK[pago] : undefined;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        eyebrow="Suscripción"
-        title="Abono y planes"
-        description="Elegí plan mensual, trimestral o anual para mantener tu complejo visible en Timbo."
-      />
+    <div className="space-y-5">
+      <PageHeader title="Abono" />
 
       {paymentAlert ? (
         <FormAlert status={paymentAlert.status} message={paymentAlert.message} />
@@ -99,7 +95,7 @@ export default async function PanelAbonoPage({
           action={
             <Link
               href="/panel"
-              className="inline-flex h-10 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast"
+              className="inline-flex h-9 items-center rounded-sm bg-accent px-4 text-xs font-semibold text-accent-contrast"
             >
               Ir a la agenda
             </Link>

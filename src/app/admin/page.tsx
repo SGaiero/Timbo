@@ -2,7 +2,7 @@ import { Building2, CreditCard, ShieldAlert, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { VenueStatusBadge } from "@/components/domain/status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { FormAlert } from "@/components/ui/form-alert";
 import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentProfile } from "@/core/auth/session";
@@ -68,12 +68,8 @@ export default async function AdminPage() {
   const totalRevenue = payments.reduce((sum, p) => sum + (p.amount ?? 0), 0);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        eyebrow="Administración"
-        title="Complejos y abonos"
-        description="Habilitación mensual, control de estado y pagos acreditados."
-      />
+    <div className="space-y-5">
+      <PageHeader title="Complejos y abonos" />
 
       {!hasServiceKey ? (
         <FormAlert
@@ -105,86 +101,89 @@ export default async function AdminPage() {
         />
       </section>
 
-      <div className="space-y-4">
+      <div className="overflow-hidden rounded-lg border border-line bg-surface">
         {venues.length === 0 ? (
-          <Card>
-            <CardContent className="py-8 text-center text-sm text-muted">
-              No hay complejos registrados todavía.
-            </CardContent>
-          </Card>
+          <p className="py-10 text-center text-sm text-muted">
+            No hay complejos registrados todavía.
+          </p>
         ) : (
-          venues.map((venue) => {
-            const activeUntilMs = venue.active_until
-              ? new Date(venue.active_until).getTime()
-              : 0;
-            const isSubValid = activeUntilMs > now;
-            const cityName =
-              venue.cities && !Array.isArray(venue.cities)
-                ? venue.cities.name
-                : null;
-            const courtCount = courtsByVenue.get(venue.id) ?? 0;
-            const lastPayment = lastPaymentByVenue.get(venue.id);
+          <div className="divide-y divide-line">
+            {venues.map((venue) => {
+              const activeUntilMs = venue.active_until
+                ? new Date(venue.active_until).getTime()
+                : 0;
+              const isSubValid = activeUntilMs > now;
+              const cityName =
+                venue.cities && !Array.isArray(venue.cities)
+                  ? venue.cities.name
+                  : null;
+              const courtCount = courtsByVenue.get(venue.id) ?? 0;
+              const lastPayment = lastPaymentByVenue.get(venue.id);
 
-            return (
-              <Card key={venue.id}>
-                <CardHeader>
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <CardTitle>{venue.name}</CardTitle>
-                      <p className="text-xs text-muted">
-                        {venue.address}
-                        {cityName ? ` · ${cityName}` : ""}
-                        {venue.phone ? ` · ${venue.phone}` : ""}
-                      </p>
-                    </div>
-                    <VenueStatusBadge status={venue.status} />
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-foreground-secondary">
-                    <span>
-                      Canchas activas: <strong>{courtCount}</strong>
-                    </span>
-                    <span>
-                      Abono:{" "}
-                      <strong
-                        className={
-                          isSubValid ? "text-accent" : "text-warning"
-                        }
-                      >
-                        {venue.active_until
-                          ? isSubValid
-                            ? `Vigente hasta ${formatDate(venue.active_until)}`
-                            : `Vencido (${formatDate(venue.active_until)})`
-                          : "Sin abono"}
-                      </strong>
-                    </span>
-                    {lastPayment ? (
-                      <span>
-                        Último pago:{" "}
-                        <strong>
-                          {lastPayment.amount > 0
-                            ? formatARS(lastPayment.amount)
-                            : "Bonificado"}
-                        </strong>{" "}
-                        ({lastPayment.provider === "mercadopago" ? "MP" : "Manual"} ·{" "}
-                        {formatDate(lastPayment.createdAt)})
+              return (
+                <div
+                  key={venue.id}
+                  className="flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-surface-raised/30 lg:flex-row lg:items-center lg:justify-between"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-foreground">
+                        {venue.name}
                       </span>
-                    ) : null}
+                      <VenueStatusBadge status={venue.status} />
+                      <span className="text-xs text-muted">
+                        {courtCount} cancha{courtCount === 1 ? "" : "s"}
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-muted">
+                      {venue.address}
+                      {cityName ? ` · ${cityName}` : ""}
+                      {venue.phone ? ` · ${venue.phone}` : ""}
+                    </p>
+
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground-secondary">
+                      <span>
+                        Abono:{" "}
+                        <strong
+                          className={isSubValid ? "text-accent" : "text-warning"}
+                        >
+                          {venue.active_until
+                            ? isSubValid
+                              ? `Vigente hasta ${formatDate(venue.active_until)}`
+                              : `Vencido (${formatDate(venue.active_until)})`
+                            : "Sin abono"}
+                        </strong>
+                      </span>
+                      {lastPayment ? (
+                        <span className="text-muted">
+                          Último:{" "}
+                          <strong className="text-foreground-secondary">
+                            {lastPayment.amount > 0
+                              ? formatARS(lastPayment.amount)
+                              : "Bonificado"}
+                          </strong>{" "}
+                          ({lastPayment.provider === "mercadopago" ? "MP" : "Manual"} ·{" "}
+                          {formatDate(lastPayment.createdAt)})
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
 
-                  <AdminVenueControls
-                    venueId={venue.id}
-                    status={venue.status}
-                    defaultAmount={priceArs}
-                    hasManualPayment={payments.some(
-                      (p) => p.venue_id === venue.id && p.provider === "manual",
-                    )}
-                  />
-                </CardContent>
-              </Card>
-            );
-          })
+                  <div className="shrink-0">
+                    <AdminVenueControls
+                      venueId={venue.id}
+                      status={venue.status}
+                      defaultAmount={priceArs}
+                      hasManualPayment={payments.some(
+                        (p) => p.venue_id === venue.id && p.provider === "manual",
+                      )}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>
@@ -201,15 +200,15 @@ function AdminStat({
   icon: typeof Building2;
 }) {
   return (
-    <Card>
-      <CardContent className="gap-2">
+    <Card className="p-4">
+      <CardContent className="gap-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
             {label}
           </span>
           <Icon className="size-4 text-accent" aria-hidden />
         </div>
-        <p className="font-display text-2xl font-black tracking-tight tabular-nums">
+        <p className="font-display text-2xl font-bold tracking-tight tabular-nums">
           {value}
         </p>
       </CardContent>

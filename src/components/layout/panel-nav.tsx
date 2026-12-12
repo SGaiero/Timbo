@@ -35,14 +35,14 @@ export function PanelNav({ variant = "bar" }: { variant?: "bar" | "sidebar" }) {
       )}
     >
       {sidebar ? (
-        <p className="px-2 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-muted">
-          Modo complejo
+        <p className="px-2.5 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-widest text-muted">
+          Complejo
         </p>
       ) : null}
       <ul
         className={cn(
           sidebar
-            ? "flex flex-col gap-1"
+            ? "flex flex-col gap-0.5"
             : "mx-auto flex w-full gap-1 overflow-x-auto px-2 py-2",
         )}
       >
@@ -58,14 +58,14 @@ export function PanelNav({ variant = "bar" }: { variant?: "bar" | "sidebar" }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-touch items-center gap-2 whitespace-nowrap text-sm font-medium transition-colors",
+                  "inline-flex items-center gap-2.5 whitespace-nowrap text-[13px] font-medium transition-colors",
                   sidebar
-                    ? "w-full rounded-md px-3 py-2"
-                    : "rounded-full px-3",
+                    ? "h-9 w-full rounded-sm px-2.5"
+                    : "h-8 rounded-full px-3",
                   active
                     ? sidebar
-                      ? "bg-accent-soft text-accent"
-                      : "bg-accent text-accent-contrast"
+                      ? "bg-accent-soft text-accent font-semibold"
+                      : "bg-accent text-accent-contrast font-semibold"
                     : "text-muted hover:bg-surface hover:text-foreground",
                 )}
               >

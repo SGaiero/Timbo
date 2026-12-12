@@ -473,11 +473,20 @@ export async function updateRate(
 
 const availabilitySchema = z.object({
   courtId: z.string().uuid(),
-  weekday: z.coerce.number().int().min(0).max(6),
+  weekday: z.string().min(1),
   opensAt: z.string().regex(/^\d{2}:\d{2}$/, "Hora inválida"),
   closesAt: z.string().regex(/^\d{2}:\d{2}$/, "Hora inválida"),
   slotMinutes: z.coerce.number().int().min(30).max(180),
 });
+
+function resolveWeekdays(value: string): number[] | null {
+  if (value === "all") return [0, 1, 2, 3, 4, 5, 6];
+  if (value === "weekdays") return [1, 2, 3, 4, 5];
+  if (value === "weekend") return [0, 6];
+  const day = Number(value);
+  if (Number.isInteger(day) && day >= 0 && day <= 6) return [day];
+  return null;
+}
 
 export async function addAvailability(
   _prev: FormState,
@@ -498,19 +507,32 @@ export async function addAvailability(
     };
   }
 
+  const weekdays = resolveWeekdays(parsed.data.weekday);
+  if (!weekdays) {
+    return { status: "error", message: "Día inválido." };
+  }
+
   const supabase = await createClient();
-  const { error } = await supabase.from("court_availability").insert({
+  const rows = weekdays.map((day) => ({
     court_id: parsed.data.courtId,
-    weekday: parsed.data.weekday,
+    weekday: day,
     opens_at: parsed.data.opensAt,
     closes_at: parsed.data.closesAt,
     slot_minutes: parsed.data.slotMinutes,
-  });
+  }));
+
+  const { error } = await supabase.from("court_availability").insert(rows);
 
   if (error) return fail(error);
 
   revalidateVenue();
-  return { status: "success", message: "Franja de apertura agregada." };
+  return {
+    status: "success",
+    message:
+      weekdays.length > 1
+        ? `Se agregaron ${weekdays.length} días a la grilla.`
+        : "Franja de apertura agregada.",
+  };
 }
 
 const updateAvailabilitySchema = z.object({

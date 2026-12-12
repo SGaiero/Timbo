@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FormatBadge } from "@/components/domain/status-badge";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
@@ -72,11 +72,7 @@ export default async function VenuesPage({
 
   return (
     <div>
-      <PageHeader
-        eyebrow="Reservá en segundos"
-        title="Canchas"
-        description="Complejos publicados, con disponibilidad real y precio transparente."
-      />
+      <PageHeader title="Canchas" />
 
       <form
         action="/canchas"
@@ -125,7 +121,7 @@ export default async function VenuesPage({
           </Select>
           <button
             type="submit"
-            className="inline-flex h-11 items-center justify-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
+            className="inline-flex h-10 items-center justify-center rounded-sm bg-accent px-4 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
           >
             Buscar
           </button>
@@ -136,7 +132,7 @@ export default async function VenuesPage({
             name="surface"
             defaultValue={surfaceParam ?? ""}
             aria-label="Filtrar por superficie"
-            className="h-9 w-auto min-w-36 text-xs"
+            className="h-8 w-auto min-w-36 text-xs"
           >
             <option value="">Cualquier piso</option>
             {SURFACES.map((item) => (
@@ -153,22 +149,22 @@ export default async function VenuesPage({
             defaultValue={maxPriceParam ?? ""}
             placeholder="Precio máx./h ($)"
             aria-label="Precio máximo por hora"
-            className="h-9 w-40 text-xs"
+            className="h-8 w-40 text-xs"
           />
-          <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-sm border border-line bg-surface-sunken px-3 text-xs font-medium text-foreground-secondary">
+          <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-sm border border-line bg-surface-sunken px-3 text-xs font-medium text-foreground-secondary transition-colors hover:border-line-strong">
             <input
               type="checkbox"
               name="covered"
               value="1"
               defaultChecked={coveredParam}
-              className="size-4 accent-accent"
+              className="size-3.5 accent-accent"
             />
             Solo techadas
           </label>
           {filtering ? (
             <Link
               href={dateParam ? `/canchas?date=${dateParam}` : "/canchas"}
-              className="ml-auto inline-flex h-9 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted hover:text-foreground"
+              className="ml-auto inline-flex h-8 items-center gap-1 rounded-sm px-2 text-xs font-medium text-muted hover:text-foreground"
             >
               <X className="size-3.5" aria-hidden />
               Limpiar filtros
@@ -198,54 +194,56 @@ export default async function VenuesPage({
           }
         />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {venues.map((venue) => (
             <li key={venue.id}>
               <Link
                 href={`/canchas/${venue.slug}${dateParam ? `?date=${dateParam}` : ""}`}
                 className="group block h-full"
               >
-                <Card className="flex h-full flex-col overflow-hidden transition-colors group-hover:border-line-strong">
-                  <div
-                    aria-hidden
-                    className="flex h-24 items-end justify-between bg-gradient-to-br from-accent/25 via-accent/10 to-transparent px-4 pb-3"
-                  >
-                    <span className="grid size-11 place-items-center rounded-xl bg-accent text-lg font-black text-accent-contrast shadow-card">
-                      {venue.name.charAt(0).toUpperCase()}
-                    </span>
-                    <span className="rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-secondary backdrop-blur">
-                      {venue.minPrice !== null
-                        ? `Desde ${formatARS(venue.minPrice)}/h`
-                        : "Reservar"}
-                    </span>
-                  </div>
-                  <CardContent className="flex flex-1 flex-col gap-1.5">
-                    <p className="text-base font-semibold tracking-tight">
-                      {venue.name}
-                    </p>
-                    <p className="flex items-center gap-1.5 text-sm text-muted">
-                      <MapPin className="size-3.5 shrink-0 text-accent" aria-hidden />
-                      {venue.address}
-                    </p>
-                    {venue.cityName ? (
-                      <p className="text-xs uppercase tracking-wide text-muted">
-                        {venue.cityName}
-                      </p>
-                    ) : null}
-                    {venue.formats.length > 0 || venue.hasCovered ? (
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        {venue.formats.map((item) => (
-                          <FormatBadge key={item} format={item} />
-                        ))}
-                        {venue.hasCovered ? (
-                          <Badge tone="neutral">Techada</Badge>
+                <Card className="flex h-full flex-col gap-3 transition-colors group-hover:border-line-strong group-hover:bg-surface-raised/40">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-sm bg-accent-soft text-sm font-bold text-accent">
+                        {venue.name.charAt(0).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold tracking-tight text-foreground">
+                          {venue.name}
+                        </p>
+                        {venue.cityName ? (
+                          <p className="truncate text-[11px] uppercase tracking-wider text-muted">
+                            {venue.cityName}
+                          </p>
                         ) : null}
                       </div>
+                    </div>
+                    {venue.minPrice !== null ? (
+                      <span className="shrink-0 rounded-full bg-surface-raised px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-foreground-secondary ring-1 ring-inset ring-line">
+                        Desde {formatARS(venue.minPrice)}/h
+                      </span>
                     ) : null}
-                    <span className="mt-auto pt-3 text-sm font-semibold text-accent">
-                      Ver disponibilidad →
-                    </span>
-                  </CardContent>
+                  </div>
+
+                  <p className="flex items-center gap-1.5 text-xs text-muted">
+                    <MapPin className="size-3.5 shrink-0 text-accent" aria-hidden />
+                    <span className="truncate">{venue.address}</span>
+                  </p>
+
+                  {venue.formats.length > 0 || venue.hasCovered ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {venue.formats.map((item) => (
+                        <FormatBadge key={item} format={item} />
+                      ))}
+                      {venue.hasCovered ? (
+                        <Badge tone="neutral">Techada</Badge>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  <span className="mt-auto pt-1 text-xs font-semibold text-accent group-hover:underline">
+                    Ver disponibilidad →
+                  </span>
                 </Card>
               </Link>
             </li>

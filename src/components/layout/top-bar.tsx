@@ -38,22 +38,22 @@ export async function TopBar() {
 
         <DesktopNav />
 
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex items-center gap-2">
           {profile?.accountType === "venue" ? (
             <Link
               href="/panel"
-              className="hidden h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-foreground lg:inline-flex"
+              className="hidden h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-foreground-secondary transition-colors hover:bg-surface-raised hover:text-foreground lg:inline-flex"
             >
-              <Building2 className="size-4" aria-hidden />
+              <Building2 className="size-3.5 text-accent" aria-hidden />
               Mi complejo
             </Link>
           ) : null}
           {profile?.isAdmin ? (
             <Link
               href="/admin"
-              className="hidden h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-foreground lg:inline-flex"
+              className="hidden h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted transition-colors hover:bg-surface hover:text-foreground lg:inline-flex"
             >
-              <ShieldCheck className="size-4" aria-hidden />
+              <ShieldCheck className="size-3.5" aria-hidden />
               Admin
             </Link>
           ) : null}
@@ -96,7 +96,7 @@ export async function TopBar() {
                 href="/perfil"
                 aria-label="Editar perfil"
                 title={`${profile.fullName} · Editar perfil`}
-                className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-accent-soft text-sm font-bold text-accent transition-colors hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-accent-soft text-xs font-bold text-accent transition-colors hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {profile.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -113,9 +113,9 @@ export async function TopBar() {
           ) : (
             <Link
               href="/login"
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line px-3 text-sm font-medium text-foreground-secondary transition-colors hover:bg-surface"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-foreground-secondary transition-colors hover:bg-surface-raised hover:text-foreground"
             >
-              <LogIn className="size-4" aria-hidden />
+              <LogIn className="size-3.5" aria-hidden />
               Entrar
             </Link>
           )}
