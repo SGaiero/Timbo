@@ -14,6 +14,10 @@ import {
 import { getSubscriptionPlans } from "@/features/billing/plans";
 import { listVenuePayments } from "@/features/billing/queries";
 import {
+  reconcileMercadoPagoOrder,
+  reconcileMercadoPagoPayment,
+} from "@/features/billing/reconcile";
+import {
   getVenueById,
   listMyVenues,
   type VenueDetail,
@@ -28,7 +32,7 @@ const PAYMENT_FEEDBACK: Record<
   ok: {
     status: "success",
     message:
-      "Pago aprobado en Mercado Pago. En unos segundos se acredita tu plan y se habilita el complejo.",
+      "Pago aprobado en Mercado Pago. Tu abono ya quedó acreditado.",
   },
   pendiente: {
     status: "success",
@@ -44,9 +48,24 @@ const PAYMENT_FEEDBACK: Record<
 export default async function PanelAbonoPage({
   searchParams,
 }: {
-  searchParams: Promise<{ pago?: string }>;
+  searchParams: Promise<{
+    pago?: string;
+    order_id?: string;
+    payment_id?: string;
+    collection_id?: string;
+  }>;
 }) {
-  const [{ pago }, venues] = await Promise.all([searchParams, listMyVenues()]);
+  const { pago, order_id, payment_id, collection_id } = await searchParams;
+
+  if (pago === "ok") {
+    if (order_id) {
+      await reconcileMercadoPagoOrder(order_id);
+    } else if (payment_id || collection_id) {
+      await reconcileMercadoPagoPayment(payment_id ?? collection_id ?? "");
+    }
+  }
+
+  const venues = await listMyVenues();
   const details = (
     await Promise.all(venues.map((venue) => getVenueById(venue.id)))
   ).filter((venue): venue is VenueDetail => venue !== null);

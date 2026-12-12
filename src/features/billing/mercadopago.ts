@@ -203,15 +203,19 @@ export function verifyMercadoPagoSignature(
   const v1 = parts.v1;
   if (!ts || !v1) return false;
 
-  const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`;
-  const expected = crypto
-    .createHmac("sha256", webhookSecret)
-    .update(manifest)
-    .digest("hex");
+  const candidates = [dataId.toLowerCase(), dataId];
+  return candidates.some((id) => {
+    const manifest = `id:${id};request-id:${requestId};ts:${ts};`;
+    const expected = crypto
+      .createHmac("sha256", webhookSecret)
+      .update(manifest)
+      .digest("hex");
 
-  const expectedBuf = Buffer.from(expected, "utf8");
-  const actualBuf = Buffer.from(v1, "utf8");
-  if (expectedBuf.length !== actualBuf.length) return false;
-
-  return crypto.timingSafeEqual(expectedBuf, actualBuf);
+    const expectedBuf = Buffer.from(expected, "utf8");
+    const actualBuf = Buffer.from(v1, "utf8");
+    return (
+      expectedBuf.length === actualBuf.length &&
+      crypto.timingSafeEqual(expectedBuf, actualBuf)
+    );
+  });
 }
