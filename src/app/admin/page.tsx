@@ -177,6 +177,9 @@ export default async function AdminPage() {
                     venueId={venue.id}
                     status={venue.status}
                     defaultAmount={priceArs}
+                    hasManualPayment={payments.some(
+                      (p) => p.venue_id === venue.id && p.provider === "manual",
+                    )}
                   />
                 </CardContent>
               </Card>

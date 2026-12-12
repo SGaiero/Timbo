@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { getCurrentProfile } from "@/core/auth/session";
 import { businessMessage } from "@/core/errors/business-errors";
 import type { FormState } from "@/core/forms/form-state";
 import { err, ok, type Result } from "@/core/result/result";
 import { argentinaLocalToIso } from "@/core/utils/datetime";
+import { createAdminClient, getServiceRoleKey } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const formatEnum = z.enum(["f5", "f7", "f8", "f11"]);
@@ -224,6 +226,65 @@ export async function adminSetVenueStatus(
   });
 
   if (error) return err(businessMessage(error));
+
+  revalidatePath("/admin");
+  revalidateVenue();
+  return ok(null);
+}
+
+export async function adminRevokeLastManualPayment(
+  venueId: string,
+): Promise<Result<null>> {
+  if (!venueId) return err("Complejo inválido.");
+
+  const profile = await getCurrentProfile();
+  if (!profile?.isAdmin) return err("No autorizado.");
+  if (!getServiceRoleKey()) {
+    return err("Falta SUPABASE_SECRET_KEY en el servidor.");
+  }
+
+  const admin = createAdminClient();
+  const [{ data: lastManual }, { data: venue }] = await Promise.all([ 
+    admin
+      .from("venue_payments")
+      .select("id,days_granted")
+      .eq("venue_id", venueId)
+      .eq("provider", "manual")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    admin
+      .from("venues")
+      .select("active_until,status")
+      .eq("id", venueId)
+      .maybeSingle(),
+  ]);
+
+  if (!lastManual) {
+    return err("No hay pagos manuales para anular en este complejo.");
+  }
+
+  const { error: deleteError } = await admin
+    .from("venue_payments")
+    .delete()
+    .eq("id", lastManual.id);
+  if (deleteError) return err(businessMessage(deleteError));
+
+  if (venue) {
+    const currentMs = venue.active_until
+      ? new Date(venue.active_until).getTime()
+      : 0;
+    const nextMs = currentMs - lastManual.days_granted * 86_400_000;
+    const stillValid = nextMs > Date.now();
+
+    await admin
+      .from("venues")
+      .update({
+        active_until: stillValid ? new Date(nextMs).toISOString() : null,
+        ...( !stillValid && venue.status === "active" ? { status: "draft" } : {} ),
+      })
+      .eq("id", venueId);
+  }
 
   revalidatePath("/admin");
   revalidateVenue();
