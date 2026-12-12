@@ -1,0 +1,383 @@
+import crypto from "node:crypto";
+import { env } from "@/core/config/env";
+import { createAdminClient, getServiceRoleKey } from "@/lib/supabase/admin";
+import type { Json } from "@/types/database.types";
+
+const MP_API_BASE = "https://api.mercadopago.com";
+const MP_AUTH_BASE = "https://auth.mercadopago.com.ar";
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function getMercadoPagoOAuthConfig() {
+  const clientId = process.env.MP_CLIENT_ID?.trim() || "";
+  const clientSecret = process.env.MP_CLIENT_SECRET?.trim() || "";
+  const stateSecret =
+    process.env.MP_OAUTH_STATE_SECRET?.trim() ||
+    getServiceRoleKey() ||
+    "timbo-dev-oauth-secret";
+
+  return { clientId, clientSecret, stateSecret };
+}
+
+export function isMercadoPagoOAuthConfigured(): boolean {
+  const { clientId, clientSecret } = getMercadoPagoOAuthConfig();
+  return clientId.length > 0 && clientSecret.length > 0;
+}
+
+function signState(payload: string, secret: string): string {
+  return crypto.createHmac("sha256", secret).update(payload).digest("hex");
+}
+
+export function createOAuthState(venueId: string): string {
+  const { stateSecret } = getMercadoPagoOAuthConfig();
+  const ts = Date.now().toString();
+  const payload = `${venueId}.${ts}`;
+  const sig = signState(payload, stateSecret);
+  return Buffer.from(`${payload}.${sig}`).toString("base64url");
+}
+
+export function verifyOAuthState(state: string): string | null {
+  try {
+    const decoded = Buffer.from(state, "base64url").toString("utf8");
+    const [venueId, ts, sig] = decoded.split(".");
+    if (!venueId || !ts || !sig || !UUID_REGEX.test(venueId)) return null;
+
+    const ageMs = Date.now() - Number(ts);
+    if (!Number.isFinite(ageMs) || ageMs < 0 || ageMs > 15 * 60 * 1000) {
+      return null;
+    }
+
+    const { stateSecret } = getMercadoPagoOAuthConfig();
+    const expected = signState(`${venueId}.${ts}`, stateSecret);
+    const expectedBuf = Buffer.from(expected, "utf8");
+    const actualBuf = Buffer.from(sig, "utf8");
+    if (
+      expectedBuf.length !== actualBuf.length ||
+      !crypto.timingSafeEqual(expectedBuf, actualBuf)
+    ) {
+      return null;
+    }
+
+    return venueId;
+  } catch {
+    return null;
+  }
+}
+
+export function getOAuthRedirectUri(siteUrl?: string): string {
+  const base = (siteUrl ?? env.siteUrl).replace(/\/$/, "");
+  return `${base}/api/mercadopago/oauth/callback`;
+}
+
+export function buildMercadoPagoOAuthUrl(
+  venueId: string,
+  siteUrl?: string,
+): string {
+  const { clientId } = getMercadoPagoOAuthConfig();
+  if (!clientId) {
+    throw new Error("Falta MP_CLIENT_ID en el servidor.");
+  }
+
+  const params = new URLSearchParams({
+    client_id: clientId,
+    response_type: "code",
+    platform_id: "mp",
+    state: createOAuthState(venueId),
+    redirect_uri: getOAuthRedirectUri(siteUrl),
+  });
+
+  return `${MP_AUTH_BASE}/authorization?${params.toString()}`;
+}
+
+export type MercadoPagoOAuthTokenResponse = {
+  access_token: string;
+  refresh_token?: string;
+  public_key?: string;
+  user_id?: number | string;
+  expires_in?: number;
+};
+
+export async function exchangeMercadoPagoOAuthCode(
+  code: string,
+  redirectUri: string,
+): Promise<MercadoPagoOAuthTokenResponse> {
+  const { clientId, clientSecret } = getMercadoPagoOAuthConfig();
+  if (!clientId || !clientSecret) {
+    throw new Error("Faltan MP_CLIENT_ID o MP_CLIENT_SECRET en el servidor.");
+  }
+
+  const response = await fetch(`${MP_API_BASE}/oauth/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      client_id: clientId,
+      client_secret: clientSecret,
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: redirectUri,
+    }),
+  });
+
+  if (!response.ok) {
+    const text = await response.text().catch(() => "");
+    throw new Error(
+      `No pudimos vincular Mercado Pago (${response.status}): ${text}`,
+    );
+  }
+
+  return (await response.json()) as MercadoPagoOAuthTokenResponse;
+}
+
+export type MercadoPagoUserInfo = {
+  id: number | string;
+  nickname?: string;
+  email?: string;
+};
+
+export async function verifyMercadoPagoAccessToken(
+  accessToken: string,
+): Promise<MercadoPagoUserInfo | null> {
+  const trimmed = accessToken.trim();
+  if (!trimmed) return null;
+
+  const response = await fetch(`${MP_API_BASE}/users/me`, {
+    headers: { Authorization: `Bearer ${trimmed}` },
+    cache: "no-store",
+  });
+
+  if (!response.ok) return null;
+  return (await response.json()) as MercadoPagoUserInfo;
+}
+
+async function refreshVenueOAuthToken(
+  venueId: string,
+  refreshToken: string,
+): Promise<string | null> {
+  const { clientId, clientSecret } = getMercadoPagoOAuthConfig();
+  if (!clientId || !clientSecret) return null;
+
+  const response = await fetch(`${MP_API_BASE}/oauth/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      client_id: clientId,
+      client_secret: clientSecret,
+      grant_type: "refresh_token",
+      refresh_token: refreshToken,
+    }),
+  });
+
+  if (!response.ok) return null;
+
+  const data = (await response.json()) as MercadoPagoOAuthTokenResponse;
+  if (!data.access_token) return null;
+
+  const expiresAt = data.expires_in
+    ? new Date(Date.now() + data.expires_in * 1000).toISOString()
+    : null;
+
+  const admin = createAdminClient();
+  await admin
+    .from("venue_mercadopago_accounts")
+    .update({
+      access_token: data.access_token,
+      ...(data.refresh_token ? { refresh_token: data.refresh_token } : {}),
+      ...(data.public_key ? { public_key: data.public_key } : {}),
+      ...(expiresAt ? { expires_at: expiresAt } : {}),
+    })
+    .eq("venue_id", venueId);
+
+  return data.access_token;
+}
+
+export async function getVenueMercadoPagoAccessToken(
+  venueId: string,
+): Promise<string | null> {
+  if (!getServiceRoleKey()) return null;
+
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("venue_mercadopago_accounts")
+    .select("access_token,refresh_token,connection_type,expires_at")
+    .eq("venue_id", venueId)
+    .maybeSingle();
+
+  if (!data?.access_token) return null;
+
+  if (
+    data.connection_type === "oauth" &&
+    data.refresh_token &&
+    data.expires_at
+  ) {
+    const expiresMs = new Date(data.expires_at).getTime();
+    if (Number.isFinite(expiresMs) && expiresMs - Date.now() < 10 * 60 * 1000) {
+      const refreshed = await refreshVenueOAuthToken(
+        venueId,
+        data.refresh_token,
+      );
+      if (refreshed) return refreshed;
+    }
+  }
+
+  return data.access_token;
+}
+
+export type BookingCheckoutResult = {
+  preferenceId: string;
+  checkoutUrl: string;
+};
+
+export async function createBookingCheckoutPreference(input: {
+  bookingId: string;
+  venueId: string;
+  venueName: string;
+  courtName: string;
+  amount: number;
+  payerEmail?: string | null;
+  siteUrl?: string;
+}): Promise<BookingCheckoutResult> {
+  const sellerToken = await getVenueMercadoPagoAccessToken(input.venueId);
+  if (!sellerToken) {
+    throw new Error("El complejo no tiene Mercado Pago conectado.");
+  }
+
+  const siteUrl = (input.siteUrl ?? env.siteUrl).replace(/\/$/, "");
+  const isPublicSite =
+    siteUrl.startsWith("https://") && !siteUrl.includes("localhost");
+
+  const title = `Reserva ${input.courtName} · ${input.venueName}`.slice(0, 120);
+  const backUrls = {
+    success: `${siteUrl}/reservas/${input.bookingId}?pago=ok`,
+    pending: `${siteUrl}/reservas/${input.bookingId}?pago=pendiente`,
+    failure: `${siteUrl}/reservas/${input.bookingId}?pago=error`,
+  };
+
+  const body: Record<string, unknown> = {
+    items: [
+      {
+        id: input.bookingId,
+        title,
+        quantity: 1,
+        unit_price: Number(input.amount.toFixed(2)),
+        currency_id: "ARS",
+      },
+    ],
+    external_reference: `booking:${input.bookingId}`,
+    statement_descriptor: "TIMBO CANCHAS",
+    back_urls: backUrls,
+    ...(input.payerEmail ? { payer: { email: input.payerEmail } } : {}),
+    ...(isPublicSite
+      ? {
+          auto_return: "approved",
+          notification_url: `${siteUrl}/api/mercadopago/webhook?venue_id=${input.venueId}`,
+        }
+      : {}),
+  };
+
+  const response = await fetch(`${MP_API_BASE}/checkout/preferences`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${sellerToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    const text = await response.text().catch(() => "");
+    throw new Error(
+      `No pudimos iniciar el checkout de Mercado Pago (${response.status}): ${text}`,
+    );
+  }
+
+  const data = (await response.json()) as {
+    id: string;
+    init_point?: string;
+    sandbox_init_point?: string;
+  };
+
+  const isTestToken = sellerToken.startsWith("TEST-");
+  const checkoutUrl =
+    (isTestToken ? data.sandbox_init_point : data.init_point) ||
+    data.init_point ||
+    data.sandbox_init_point ||
+    "";
+
+  if (!checkoutUrl) {
+    throw new Error("Mercado Pago no devolvió una URL de pago.");
+  }
+
+  return {
+    preferenceId: data.id,
+    checkoutUrl,
+  };
+}
+
+type MercadoPagoSellerPayment = {
+  id: number | string;
+  status: string;
+  transaction_amount?: number;
+  external_reference?: string | null;
+  order?: { id?: number | string } | null;
+};
+
+export async function reconcileBookingMercadoPagoPayment(
+  paymentId: string,
+  venueId: string,
+): Promise<{
+  applied: boolean;
+  bookingId?: string;
+  status?: string;
+  error?: string;
+}> {
+  if (!getServiceRoleKey()) {
+    return { applied: false, error: "Falta SUPABASE_SECRET_KEY" };
+  }
+
+  const sellerToken = await getVenueMercadoPagoAccessToken(venueId);
+  if (!sellerToken) {
+    return { applied: false, error: "Complejo sin Mercado Pago conectado" };
+  }
+
+  const response = await fetch(
+    `${MP_API_BASE}/v1/payments/${encodeURIComponent(paymentId)}`,
+    {
+      headers: { Authorization: `Bearer ${sellerToken}` },
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) {
+    return { applied: false };
+  }
+
+  const payment = (await response.json()) as MercadoPagoSellerPayment;
+  if (payment.status !== "approved") {
+    return { applied: false, status: payment.status };
+  }
+
+  const ref = payment.external_reference ?? "";
+  const bookingId = ref.startsWith("booking:")
+    ? ref.slice("booking:".length)
+    : ref;
+
+  if (!UUID_REGEX.test(bookingId)) {
+    return { applied: false };
+  }
+
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("apply_booking_payment", {
+    p_booking_id: bookingId,
+    p_external_id: String(payment.id),
+    p_preference_id: "",
+    p_amount: payment.transaction_amount ?? 0,
+    p_raw_payload: payment as unknown as NonNullable<Json>,
+  });
+
+  if (error) {
+    console.error("[mp-booking-reconcile] Error aplicando pago:", error.message);
+    return { applied: false, error: error.message };
+  }
+
+  return { applied: true, bookingId };
+}

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { reconcileBookingMercadoPagoPayment } from "@/features/billing/booking-mercadopago";
 import { verifyMercadoPagoSignature } from "@/features/billing/mercadopago";
 import {
   reconcileMercadoPagoOrder,
@@ -6,6 +7,9 @@ import {
 } from "@/features/billing/reconcile";
 
 export const dynamic = "force-dynamic";
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
   const url = new URL(request.url);
@@ -29,6 +33,20 @@ export async function POST(request: Request) {
   }
 
   const resourceId = String(rawId);
+  const venueId = url.searchParams.get("venue_id") ?? "";
+
+  if (
+    UUID_RE.test(venueId) &&
+    !resourceId.startsWith("ORD") &&
+    (!topic || topic === "payment")
+  ) {
+    const result = await reconcileBookingMercadoPagoPayment(resourceId, venueId);
+    if (result.error) {
+      return NextResponse.json({ ok: false, error: result.error }, { status: 500 });
+    }
+    return NextResponse.json({ ok: true, ...result });
+  }
+
   if (!verifyMercadoPagoSignature(request, resourceId)) {
     return new NextResponse("Firma inválida", { status: 401 });
   }

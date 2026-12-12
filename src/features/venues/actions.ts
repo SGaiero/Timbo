@@ -7,6 +7,7 @@ import { businessMessage } from "@/core/errors/business-errors";
 import type { FormState } from "@/core/forms/form-state";
 import { err, ok, type Result } from "@/core/result/result";
 import { argentinaLocalToIso } from "@/core/utils/datetime";
+import { verifyMercadoPagoAccessToken } from "@/features/billing/booking-mercadopago";
 import { createAdminClient, getServiceRoleKey } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -743,6 +744,138 @@ export async function deleteBlackout(blackoutId: string): Promise<Result<null>> 
     .delete()
     .eq("id", blackoutId);
   if (error) return err(businessMessage(error));
+  revalidateVenue();
+  return ok(null);
+}
+
+/* ---------------------------- Mercado Pago ---------------------------- */
+
+const mpTokenSchema = z.object({
+  venueId: z.string().uuid(),
+  accessToken: z
+    .string()
+    .trim()
+    .min(15, "Pegá un Access Token válido de Mercado Pago")
+    .max(300),
+});
+
+export async function connectVenueMercadoPagoToken(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parsed = mpTokenSchema.safeParse({
+    venueId: formData.get("venueId"),
+    accessToken: formData.get("accessToken"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Datos inválidos",
+    };
+  }
+
+  if (!getServiceRoleKey()) {
+    return {
+      status: "error",
+      message: "Falta SUPABASE_SECRET_KEY en el servidor.",
+    };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { status: "error", message: "Iniciá sesión para continuar." };
+  }
+
+  const { data: staff } = await supabase
+    .from("venue_staff")
+    .select("staff_role")
+    .eq("venue_id", parsed.data.venueId)
+    .eq("profile_id", user.id)
+    .maybeSingle();
+  if (!staff) {
+    return { status: "error", message: "No tenés permisos sobre este complejo." };
+  }
+
+  const mpUser = await verifyMercadoPagoAccessToken(parsed.data.accessToken);
+  if (!mpUser) {
+    return {
+      status: "error",
+      message: "Ese Access Token no es válido o venció. Verificalo en tu panel de Mercado Pago.",
+    };
+  }
+
+  const admin = createAdminClient();
+  const { error: upsertError } = await admin
+    .from("venue_mercadopago_accounts")
+    .upsert(
+      {
+        venue_id: parsed.data.venueId,
+        connection_type: "token",
+        access_token: parsed.data.accessToken,
+        refresh_token: null,
+        public_key: null,
+        mp_user_id: String(mpUser.id),
+        mp_nickname: mpUser.nickname ?? null,
+        mp_email: mpUser.email ?? null,
+        expires_at: null,
+      },
+      { onConflict: "venue_id" },
+    );
+
+  if (upsertError) return fail(upsertError);
+
+  const { error: venueError } = await admin
+    .from("venues")
+    .update({ mp_connected: true })
+    .eq("id", parsed.data.venueId);
+  if (venueError) return fail(venueError);
+
+  revalidateVenue();
+  return {
+    status: "success",
+    message: "Mercado Pago conectado. Los pagos de reservas van directo a tu cuenta.",
+  };
+}
+
+export async function disconnectVenueMercadoPago(
+  venueId: string,
+): Promise<Result<null>> {
+  if (!venueId) return err("Complejo inválido.");
+  if (!getServiceRoleKey()) {
+    return err("Falta SUPABASE_SECRET_KEY en el servidor.");
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return err("Iniciá sesión para continuar.");
+
+  const { data: staff } = await supabase
+    .from("venue_staff")
+    .select("staff_role")
+    .eq("venue_id", venueId)
+    .eq("profile_id", user.id)
+    .maybeSingle();
+  if (!staff) return err("No tenés permisos sobre este complejo.");
+
+  const admin = createAdminClient();
+  const { error: deleteError } = await admin
+    .from("venue_mercadopago_accounts")
+    .delete()
+    .eq("venue_id", venueId);
+  if (deleteError) return err(businessMessage(deleteError));
+
+  const { error: venueError } = await admin
+    .from("venues")
+    .update({ mp_connected: false })
+    .eq("id", venueId);
+  if (venueError) return err(businessMessage(venueError));
+
   revalidateVenue();
   return ok(null);
 }

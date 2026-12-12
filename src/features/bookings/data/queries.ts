@@ -4,22 +4,33 @@ import { createClient } from "@/lib/supabase/server";
 
 type BookingStatus = Database["public"]["Enums"]["booking_status"];
 type FootballFormat = Database["public"]["Enums"]["football_format"];
+export type BookingPaymentStatus =
+  | "none"
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "refunded";
 
 export type BookingListItem = {
   id: string;
   courtId: string;
   courtName: string;
   courtFormat: FootballFormat;
+  venueId: string;
   venueName: string;
   venueSlug: string;
   venueCityId: number | null;
   venueCityName: string;
+  venueMpConnected: boolean;
   teamId: string | null;
   teamName: string | null;
   startsAt: string;
   endsAt: string;
   status: BookingStatus;
   priceTotal: number;
+  paymentStatus: BookingPaymentStatus;
+  paidAmount: number | null;
+  paidAt: string | null;
   notes: string | null;
   venueCancellationHours: number;
 };
@@ -36,10 +47,10 @@ export type BookingDetail = BookingListItem & {
 };
 
 const BOOKING_SELECT =
-  "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts(name,format,venue_id,venues(name,slug,cancellation_hours,cities(id,name)))";
+  "id,court_id,team_id,starts_at,ends_at,status,price_total,payment_status,paid_amount,paid_at,notes,teams(name),courts(name,format,venue_id,venues(id,name,slug,mp_connected,cancellation_hours,cities(id,name)))";
 
 const BOOKING_DETAIL_SELECT =
-  "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,hold_expires_at,created_at,cancelled_at,cancellation_reason,teams(name),courts(name,format,venue_id,venues(name,slug,address,phone,cancellation_hours,cities(id,name)))";
+  "id,court_id,team_id,starts_at,ends_at,status,price_total,payment_status,paid_amount,paid_at,notes,hold_expires_at,created_at,cancelled_at,cancellation_reason,teams(name),courts(name,format,venue_id,venues(id,name,slug,address,phone,mp_connected,cancellation_hours,cities(id,name)))";
 
 type BookingRow = {
   id: string;
@@ -49,6 +60,9 @@ type BookingRow = {
   ends_at: string;
   status: BookingStatus;
   price_total: number;
+  payment_status: string;
+  paid_amount: number | null;
+  paid_at: string | null;
   notes: string | null;
   teams: { name: string } | null;
   courts: {
@@ -56,13 +70,27 @@ type BookingRow = {
     format: FootballFormat;
     venue_id: string;
     venues: {
+      id?: string;
       name: string;
       slug: string;
+      mp_connected?: boolean;
       cancellation_hours: number;
-      cities: { id: number; name: string } | null;
+      cities?: { id: number; name: string } | null;
     } | null;
   } | null;
 };
+
+function normalizePaymentStatus(value: string | null | undefined): BookingPaymentStatus {
+  if (
+    value === "pending" ||
+    value === "approved" ||
+    value === "rejected" ||
+    value === "refunded"
+  ) {
+    return value;
+  }
+  return "none";
+}
 
 function mapBooking(row: BookingRow): BookingListItem {
   return {
@@ -70,16 +98,21 @@ function mapBooking(row: BookingRow): BookingListItem {
     courtId: row.court_id,
     courtName: row.courts?.name ?? "Cancha",
     courtFormat: row.courts?.format ?? "f5",
+    venueId: row.courts?.venues?.id ?? row.courts?.venue_id ?? "",
     venueName: row.courts?.venues?.name ?? "Complejo",
     venueSlug: row.courts?.venues?.slug ?? "",
     venueCityId: row.courts?.venues?.cities?.id ?? null,
     venueCityName: row.courts?.venues?.cities?.name ?? "",
+    venueMpConnected: Boolean(row.courts?.venues?.mp_connected),
     teamId: row.team_id,
     teamName: row.teams?.name ?? null,
     startsAt: row.starts_at,
     endsAt: row.ends_at,
     status: row.status,
     priceTotal: row.price_total,
+    paymentStatus: normalizePaymentStatus(row.payment_status),
+    paidAmount: row.paid_amount,
+    paidAt: row.paid_at,
     notes: row.notes,
     venueCancellationHours: row.courts?.venues?.cancellation_hours ?? 0,
   };
@@ -118,6 +151,9 @@ type BookingDetailRow = {
   ends_at: string;
   status: BookingStatus;
   price_total: number;
+  payment_status: string;
+  paid_amount: number | null;
+  paid_at: string | null;
   notes: string | null;
   hold_expires_at: string | null;
   created_at: string;
@@ -129,10 +165,12 @@ type BookingDetailRow = {
     format: FootballFormat;
     venue_id: string;
     venues: {
+      id: string;
       name: string;
       slug: string;
       address: string;
       phone: string | null;
+      mp_connected: boolean;
       cancellation_hours: number;
       cities: { id: number; name: string } | null;
     } | null;
@@ -233,7 +271,7 @@ export async function listVenueBookings(
     const { data, error } = await supabase
       .from("bookings")
       .select(
-        "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts!inner(name,format,venue_id,venues(name,slug,cancellation_hours))",
+        "id,court_id,team_id,starts_at,ends_at,status,price_total,payment_status,paid_amount,paid_at,notes,teams(name),courts!inner(name,format,venue_id,venues(id,name,slug,mp_connected,cancellation_hours))",
       )
       .eq("courts.venue_id", venueId)
       .order("starts_at", { ascending: false })
@@ -270,7 +308,7 @@ export async function listVenueBookingsBetween(
     const { data, error } = await supabase
       .from("bookings")
       .select(
-        "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts!inner(name,format,venue_id,venues(name,slug,cancellation_hours))",
+        "id,court_id,team_id,starts_at,ends_at,status,price_total,payment_status,paid_amount,paid_at,notes,teams(name),courts!inner(name,format,venue_id,venues(id,name,slug,mp_connected,cancellation_hours))",
       )
       .eq("courts.venue_id", venueId)
       .lt("starts_at", toIso)

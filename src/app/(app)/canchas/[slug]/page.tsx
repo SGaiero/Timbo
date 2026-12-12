@@ -175,6 +175,7 @@ export default async function VenuePage({
                       courtName={court.name}
                       venueName={venue.name}
                       venueSlug={venue.slug}
+                      mpConnected={venue.mpConnected}
                       teams={compatibleTeams}
                       isAuthed={Boolean(user)}
                       defaultDate={defaultDate}

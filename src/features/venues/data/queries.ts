@@ -1,4 +1,5 @@
 import { isSupabaseConfigured } from "@/core/config/env";
+import { createAdminClient, getServiceRoleKey } from "@/lib/supabase/admin";
 import type { Database } from "@/types/database.types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -68,6 +69,7 @@ export type VenueDetail = {
   activeUntil: string | null;
   autoConfirm: boolean;
   cancellationHours: number;
+  mpConnected: boolean;
   courts: VenueCourt[];
 };
 
@@ -80,6 +82,7 @@ export type MyVenue = {
   address: string;
   cityId: number;
   autoConfirm: boolean;
+  mpConnected: boolean;
   role: "owner" | "manager";
 };
 
@@ -178,7 +181,7 @@ export async function getVenueBySlug(slug: string): Promise<VenueDetail | null> 
     const { data: venue, error } = await supabase
       .from("venues")
       .select(
-        "id,name,slug,address,description,phone,city_id,status,active_until,auto_confirm,cancellation_hours,cities(name)",
+        "id,name,slug,address,description,phone,city_id,status,active_until,auto_confirm,cancellation_hours,mp_connected,cities(name)",
       )
       .eq("slug", slug)
       .maybeSingle();
@@ -197,7 +200,7 @@ export async function getVenueById(id: string): Promise<VenueDetail | null> {
     const { data: venue, error } = await supabase
       .from("venues")
       .select(
-        "id,name,slug,address,description,phone,city_id,status,active_until,auto_confirm,cancellation_hours,cities(name)",
+        "id,name,slug,address,description,phone,city_id,status,active_until,auto_confirm,cancellation_hours,mp_connected,cities(name)",
       )
       .eq("id", id)
       .maybeSingle();
@@ -221,6 +224,7 @@ type VenueRow = {
   active_until: string | null;
   auto_confirm: boolean;
   cancellation_hours: number;
+  mp_connected: boolean;
   cities: { name: string } | null;
 };
 
@@ -251,6 +255,7 @@ async function withCourts(
       activeUntil: venue.active_until,
       autoConfirm: venue.auto_confirm,
       cancellationHours: venue.cancellation_hours,
+      mpConnected: venue.mp_connected,
       courts: [],
     };
   }
@@ -282,6 +287,7 @@ async function withCourts(
     activeUntil: venue.active_until,
     autoConfirm: venue.auto_confirm,
     cancellationHours: venue.cancellation_hours,
+    mpConnected: venue.mp_connected,
     courts: (courts ?? []).map((court) => ({
       id: court.id,
       name: court.name,
@@ -363,7 +369,7 @@ export async function listMyVenues(): Promise<MyVenue[]> {
 
     const { data, error } = await supabase
       .from("venue_staff")
-      .select("staff_role,venues(id,name,slug,status,active_until,address,city_id,auto_confirm)")
+      .select("staff_role,venues(id,name,slug,status,active_until,address,city_id,auto_confirm,mp_connected)")
       .eq("profile_id", user.id);
 
     if (error || !data) return [];
@@ -379,9 +385,55 @@ export async function listMyVenues(): Promise<MyVenue[]> {
         address: row.venues!.address,
         cityId: row.venues!.city_id,
         autoConfirm: row.venues!.auto_confirm,
+        mpConnected: row.venues!.mp_connected,
         role: row.staff_role,
       }));
   } catch {
     return [];
+  }
+}
+
+export type VenueMercadoPagoInfo = {
+  connectionType: "oauth" | "token";
+  mpNickname: string | null;
+  mpEmail: string | null;
+  updatedAt: string;
+};
+
+export async function getVenueMercadoPagoAccount(
+  venueId: string,
+): Promise<VenueMercadoPagoInfo | null> {
+  if (!isSupabaseConfigured || !getServiceRoleKey()) return null;
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return null;
+
+    const { data: staff } = await supabase
+      .from("venue_staff")
+      .select("staff_role")
+      .eq("venue_id", venueId)
+      .eq("profile_id", user.id)
+      .maybeSingle();
+    if (!staff) return null;
+
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("venue_mercadopago_accounts")
+      .select("connection_type,mp_nickname,mp_email,updated_at")
+      .eq("venue_id", venueId)
+      .maybeSingle();
+
+    if (!data) return null;
+    return {
+      connectionType: data.connection_type === "oauth" ? "oauth" : "token",
+      mpNickname: data.mp_nickname,
+      mpEmail: data.mp_email,
+      updatedAt: data.updated_at,
+    };
+  } catch {
+    return null;
   }
 }

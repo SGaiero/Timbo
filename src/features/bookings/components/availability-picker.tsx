@@ -17,6 +17,7 @@ type Props = {
   courtName: string;
   venueName: string;
   venueSlug: string;
+  mpConnected?: boolean;
   teams: TeamOption[];
   isAuthed: boolean;
   defaultDate: string;
@@ -27,6 +28,7 @@ export function AvailabilityPicker({
   courtName,
   venueName,
   venueSlug,
+  mpConnected = false,
   teams,
   isAuthed,
   defaultDate,
@@ -86,13 +88,18 @@ export function AvailabilityPicker({
       ...(notes.trim() ? { notes: notes.trim() } : {}),
     });
 
-    setPending(false);
-
     if (!result.ok) {
+      setPending(false);
       setMessage({ tone: "error", text: result.error });
       return;
     }
 
+    if (result.data.checkoutUrl) {
+      window.location.href = result.data.checkoutUrl;
+      return;
+    }
+
+    setPending(false);
     setSlots((current) =>
       current.filter((slot) => slot.start !== selected.start || slot.end !== selected.end),
     );
@@ -101,7 +108,7 @@ export function AvailabilityPicker({
     setMessage({
       tone: "ok",
       text:
-        result.data.status === "pending"
+        result.data.booking.status === "pending"
           ? "Reserva tomada. El complejo la confirma y te avisamos."
           : "¡Reserva confirmada! Te esperamos en la cancha.",
     });
@@ -286,8 +293,19 @@ export function AvailabilityPicker({
                   ) : (
                     <Check className="size-4" aria-hidden />
                   )}
-                  {pending ? "Reservando..." : "Confirmar reserva"}
+                  {pending
+                    ? mpConnected && selected.price > 0
+                      ? "Abriendo Mercado Pago..."
+                      : "Reservando..."
+                    : mpConnected && selected.price > 0
+                      ? "Pagar y reservar"
+                      : "Confirmar reserva"}
                 </Button>
+                {mpConnected && selected.price > 0 ? (
+                  <p className="text-center text-[11px] text-muted">
+                    Pagás con Mercado Pago directo al complejo.
+                  </p>
+                ) : null}
               </>
             ) : (
               <Link

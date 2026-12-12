@@ -18,7 +18,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSessionUser } from "@/core/auth/session";
 import { formatARS, formatDate, formatDateTime, formatTime } from "@/core/utils/format";
 import { whatsappLink } from "@/core/utils/whatsapp";
+import { reconcileBookingMercadoPagoPayment } from "@/features/billing/booking-mercadopago";
 import { CancelBookingButton } from "@/features/bookings/components/cancel-booking-button";
+import { RetryBookingPaymentButton } from "@/features/bookings/components/retry-booking-payment-button";
 import { getBookingById } from "@/features/bookings/data/queries";
 import { getChallengeByBookingId } from "@/features/matchmaking/data/queries";
 import { listMyTeams } from "@/features/teams/data/queries";
@@ -27,15 +29,33 @@ export const metadata: Metadata = { title: "Detalle de reserva" };
 
 export default async function BookingDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ pago?: string; payment_id?: string; collection_id?: string }>;
 }) {
   const { id } = await params;
+  const { pago, payment_id, collection_id } = await searchParams;
   const user = await getSessionUser();
   if (!user) redirect(`/login?next=/reservas/${id}`);
 
-  const booking = await getBookingById(id);
+  let booking = await getBookingById(id);
   if (!booking) notFound();
+
+  const mpPaymentId = payment_id || collection_id || "";
+  if (
+    mpPaymentId &&
+    booking.paymentStatus !== "approved" &&
+    booking.venueMpConnected
+  ) {
+    const reconciled = await reconcileBookingMercadoPagoPayment(
+      mpPaymentId,
+      booking.venueId,
+    );
+    if (reconciled.applied) {
+      booking = (await getBookingById(id)) ?? booking;
+    }
+  }
 
   const [teams, publishedChallenge] = await Promise.all([
     listMyTeams(),
@@ -91,8 +111,38 @@ export default async function BookingDetailPage({
           </h1>
           <p className="text-sm text-muted">{booking.courtName}</p>
         </div>
-        <BookingStatusBadge status={booking.status} />
+        <div className="flex flex-wrap items-center gap-2">
+          {booking.paymentStatus === "approved" ? (
+            <Badge tone="success">Pagada con Mercado Pago</Badge>
+          ) : booking.paymentStatus === "pending" && booking.status === "pending" ? (
+            <Badge tone="warning">Pago pendiente</Badge>
+          ) : null}
+          <BookingStatusBadge status={booking.status} />
+        </div>
       </div>
+
+      {booking.paymentStatus === "approved" && pago === "ok" ? (
+        <p
+          role="status"
+          className="rounded-md border border-success/30 bg-success-soft px-4 py-3 text-sm text-success"
+        >
+          ¡Pago acreditado! Tu turno quedó confirmado.
+        </p>
+      ) : pago === "pendiente" ? (
+        <p
+          role="status"
+          className="rounded-md border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning"
+        >
+          Tu pago está en proceso en Mercado Pago. Apenas se acredite se confirma el turno.
+        </p>
+      ) : pago === "error" && booking.status === "pending" ? (
+        <p
+          role="alert"
+          className="rounded-md border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger"
+        >
+          El pago no se completó. Podés reintentarlo antes de que venza la reserva.
+        </p>
+      ) : null}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-5">
@@ -186,6 +236,22 @@ export default async function BookingDetailPage({
 
         <aside className="space-y-4">
           <div className="space-y-4 lg:sticky lg:top-20">
+            {booking.status === "pending" &&
+            booking.paymentStatus !== "approved" &&
+            booking.venueMpConnected &&
+            booking.priceTotal > 0 ? (
+              <Card className="border-accent/40 bg-accent-soft">
+                <CardHeader>
+                  <CardTitle>Completá el pago</CardTitle>
+                </CardHeader>
+                <CardContent className="gap-3">
+                  <p className="text-sm text-foreground-secondary">
+                    El turno queda reservado por 15 minutos hasta que se acredite el pago en Mercado Pago.
+                  </p>
+                  <RetryBookingPaymentButton bookingId={booking.id} />
+                </CardContent>
+              </Card>
+            ) : null}
             {isCaptain && isUpcoming ? (
               <Card className="border-accent/40 bg-accent-soft">
                 <CardHeader>

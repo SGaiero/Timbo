@@ -5,12 +5,16 @@ import { businessMessage } from "@/core/errors/business-errors";
 import type { Result } from "@/core/result/result";
 import { err, ok } from "@/core/result/result";
 import {
+  createBookingCheckoutPreference,
+} from "@/features/billing/booking-mercadopago";
+import {
   flushNotificationsSoon,
   notifyBookingCancelled,
   notifyBookingConfirmed,
   notifyBookingCreated,
 } from "@/features/notifications/service";
 import { formatManualBookingNotes } from "@/features/bookings/manual-notes";
+import { createAdminClient, getServiceRoleKey } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database.types";
 
@@ -75,14 +79,28 @@ export type CreateBookingInput = {
   notes?: string;
 };
 
+export type CreateBookingResult = {
+  booking: Booking;
+  checkoutUrl?: string;
+};
+
 export async function createBooking(
   input: CreateBookingInput,
-): Promise<Result<Booking>> {
+): Promise<Result<CreateBookingResult>> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return err("Iniciá sesión para reservar.");
+
+  const { data: courtInfo } = await supabase
+    .from("courts")
+    .select("name,venues(id,name,mp_connected)")
+    .eq("id", input.courtId)
+    .maybeSingle();
+
+  const venueInfo = courtInfo?.venues ?? null;
+  const requirePayment = Boolean(venueInfo?.mp_connected && getServiceRoleKey());
 
   const { data, error } = await supabase.rpc("create_booking", {
     p_court_id: input.courtId,
@@ -90,14 +108,111 @@ export async function createBooking(
     p_ends_at: input.endsAt,
     ...(input.teamId ? { p_team_id: input.teamId } : {}),
     ...(input.notes ? { p_notes: input.notes } : {}),
+    p_require_payment: requirePayment,
   });
 
   if (error) return err(businessMessage(error));
   if (!data) return err("No pudimos crear la reserva.");
 
+  if (requirePayment && venueInfo && data.price_total > 0) {
+    try {
+      const checkout = await createBookingCheckoutPreference({
+        bookingId: data.id,
+        venueId: venueInfo.id,
+        venueName: venueInfo.name,
+        courtName: courtInfo?.name ?? "Cancha",
+        amount: data.price_total,
+        payerEmail: user.email ?? null,
+      });
+
+      const admin = createAdminClient();
+      await admin
+        .from("bookings")
+        .update({ mp_preference_id: checkout.preferenceId })
+        .eq("id", data.id);
+
+      revalidateBookings();
+      return ok({ booking: data, checkoutUrl: checkout.checkoutUrl });
+    } catch (mpError) {
+      await supabase.rpc("cancel_booking", {
+        p_booking_id: data.id,
+        p_reason: "Error al iniciar Mercado Pago",
+      });
+      const message =
+        mpError instanceof Error
+          ? mpError.message
+          : "No pudimos iniciar el pago en Mercado Pago.";
+      return err(message);
+    }
+  }
+
   revalidateBookings();
   await queueNotifications(() => notifyBookingCreated(data.id));
-  return ok(data);
+  return ok({ booking: data });
+}
+
+export async function retryBookingPayment(
+  bookingId: string,
+): Promise<Result<{ checkoutUrl: string }>> {
+  if (!bookingId) return err("Reserva inválida.");
+  if (!getServiceRoleKey()) {
+    return err("Falta SUPABASE_SECRET_KEY en el servidor.");
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return err("Iniciá sesión para continuar.");
+
+  const { data: booking, error } = await supabase
+    .from("bookings")
+    .select(
+      "id,status,payment_status,price_total,profile_id,courts(name,venues(id,name,mp_connected))",
+    )
+    .eq("id", bookingId)
+    .maybeSingle();
+
+  if (error || !booking) return err("No encontramos esa reserva.");
+  if (booking.profile_id !== user.id) {
+    return err("Solo quien reservó puede pagar este turno.");
+  }
+  if (booking.status !== "pending" || booking.payment_status === "approved") {
+    return err("Esta reserva ya no tiene un pago pendiente.");
+  }
+  const venueInfo = booking.courts?.venues ?? null;
+  if (!venueInfo?.mp_connected) {
+    return err("El complejo no tiene Mercado Pago conectado.");
+  }
+  if (booking.price_total <= 0) {
+    return err("Esta reserva no tiene monto a cobrar.");
+  }
+
+  try {
+    const checkout = await createBookingCheckoutPreference({
+      bookingId: booking.id,
+      venueId: venueInfo.id,
+      venueName: venueInfo.name,
+      courtName: booking.courts?.name ?? "Cancha",
+      amount: booking.price_total,
+      payerEmail: user.email ?? null,
+    });
+
+    const admin = createAdminClient();
+    await admin
+      .from("bookings")
+      .update({ mp_preference_id: checkout.preferenceId })
+      .eq("id", booking.id);
+
+    revalidateBookings();
+    return ok({ checkoutUrl: checkout.checkoutUrl });
+  } catch (mpError) {
+    const message =
+      mpError instanceof Error
+        ? mpError.message
+        : "No pudimos iniciar el pago en Mercado Pago.";
+    return err(message);
+  }
 }
 
 export type CreateManualBookingInput = {

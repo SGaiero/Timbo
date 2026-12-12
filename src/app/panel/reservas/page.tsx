@@ -395,6 +395,12 @@ function BookingRow({ booking }: { booking: VenueBookingListItem }) {
               {booking.courtName}
             </span>
             <BookingStatusBadge status={booking.status} />
+            {booking.paymentStatus === "approved" ? (
+              <Badge tone="success">Pagado MP</Badge>
+            ) : booking.paymentStatus === "pending" &&
+              booking.status === "pending" ? (
+              <Badge tone="warning">Pago pendiente</Badge>
+            ) : null}
             {manual ? <Badge tone="neutral">Manual</Badge> : null}
           </div>
 
