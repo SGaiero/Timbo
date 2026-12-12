@@ -75,6 +75,11 @@ export default async function ChallengePage({
   const challengeDate = isoToArgentinaInput(challenge.windowStart).slice(0, 10);
   const courtSearchHref = `/canchas?city=${challenge.cityId}&date=${challengeDate}`;
   const isPrivate = challenge.visibility === "private";
+  const acceptedInvitationTeamIds = new Set(
+    challengeInvitations
+      .filter((invitation) => invitation.status === "accepted")
+      .map((invitation) => invitation.teamId),
+  );
 
   return (
     <div className="space-y-6">
@@ -145,9 +150,7 @@ export default async function ChallengePage({
           </CardHeader>
           <CardContent className="gap-4">
             <p className="text-sm text-muted">
-              ¿Ya sabés con quién querés jugar? Buscalo y mandale la invitación. Le va a
-              aparecer en “Buscar partido” para aceptar o rechazar. No necesitás pasarle
-              ningún link.
+              Buscá al rival y enviale la invitación. No hace falta pasarle un link.
             </p>
             <InviteTeamForm challengeId={challenge.id} />
 
@@ -212,9 +215,17 @@ export default async function ChallengePage({
         </Card>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Cancha del partido</CardTitle>
+      <Card id="cancha" className="scroll-mt-20">
+        <CardHeader className="flex-row items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2">
+            <MapPin className="size-4 text-accent" aria-hidden />
+            Cancha
+          </CardTitle>
+          {challenge.booking ? (
+            <Badge tone="success">Reservada</Badge>
+          ) : isHomeCaptain && isOpen ? (
+            <Badge tone="warning">Falta elegir</Badge>
+          ) : null}
         </CardHeader>
         <CardContent className="gap-3">
           {challenge.booking ? (
@@ -238,28 +249,11 @@ export default async function ChallengePage({
               ) : null}
             </div>
           ) : isHomeCaptain && isOpen ? (
-            <div className="space-y-3">
-              <p className="text-sm text-muted">
-                Para cerrar el partido necesitás una cancha reservada con el equipo y
-                dentro de la franja. Son dos pasos:
-              </p>
-              <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground-secondary">
-                <li>
-                  Reservá una cancha para {challenge.teamName} el{" "}
-                  {formatDate(challenge.windowStart)} entre{" "}
-                  {formatTime(challenge.windowStart)} y{" "}
-                  {formatTime(challenge.windowEnd)} (formato{" "}
-                  {challenge.teamFormat.toUpperCase()}).
-                </li>
-                <li>Volvé acá y vinculá esa reserva al desafío.</li>
-              </ol>
-              <Link
-                href={courtSearchHref}
-                className="inline-flex h-10 items-center rounded-md border border-line px-4 text-sm font-semibold transition-colors hover:bg-surface"
-              >
-                Buscar cancha en {challenge.cityName}
-              </Link>
-              {eligibleBookings.length > 0 ? (
+            eligibleBookings.length > 0 ? (
+              <div className="flex flex-col gap-3">
+                <p className="text-sm text-muted">
+                  Elegí la reserva que va con el partido.
+                </p>
                 <AttachBookingForm
                   challengeId={challenge.id}
                   bookings={eligibleBookings.map((booking) => ({
@@ -269,23 +263,34 @@ export default async function ChallengePage({
                     courtName: booking.courtName,
                   }))}
                 />
-              ) : (
-                <p className="rounded-sm bg-surface-sunken px-3 py-2 text-sm text-muted">
+                <Link
+                  href={courtSearchHref}
+                  className="w-fit text-sm font-medium text-accent hover:underline"
+                >
+                  Reservar otra cancha
+                </Link>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                <p className="text-sm text-muted">
                   {bookings.length > 0
-                    ? "Tenés reservas para este equipo, pero ninguna entra en la franja o no coincide con el formato."
-                    : "Todavía no tenés una reserva vigente para este equipo."}
+                    ? "Tus reservas no entran en esta franja o no son de este formato."
+                    : "Reservá una cancha para el partido."}
                 </p>
-              )}
-              <p className="text-xs text-muted">
-                Cuando la vincules, el rival aceptado va a ver el complejo, la cancha y
-                el horario.
-              </p>
-            </div>
+                <Link
+                  href={courtSearchHref}
+                  className="inline-flex h-11 w-fit items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
+                >
+                  <CalendarDays className="size-4" aria-hidden />
+                  Reservar cancha
+                </Link>
+              </div>
+            )
           ) : (
             <p className="text-sm text-muted">
               {challenge.hasBooking
-                ? "La cancha ya está reservada. Los detalles se muestran cuando el partido queda confirmado."
-                : "El equipo local todavía no reservó la cancha."}
+                ? "Cancha reservada. El detalle se muestra al confirmarse el partido."
+                : "El local todavía no eligió la cancha."}
             </p>
           )}
         </CardContent>
@@ -304,7 +309,9 @@ export default async function ChallengePage({
           <CardContent>
             {challenge.applications.length === 0 ? (
               <p className="text-sm text-muted">
-                Todavía no hay equipos postulados.
+                {challengeInvitations.length > 0
+                  ? "Todavía no respondieron los equipos invitados."
+                  : "Todavía no hay equipos postulados."}
               </p>
             ) : (
               <ul className="space-y-3">
@@ -336,14 +343,20 @@ export default async function ChallengePage({
                                 ? "success"
                                 : application.status === "rejected"
                                   ? "danger"
-                                  : "warning"
+                                  : acceptedInvitationTeamIds.has(
+                                        application.teamId,
+                                      )
+                                    ? "info"
+                                    : "warning"
                             }
                           >
                             {application.status === "accepted"
                               ? "Aceptada"
                               : application.status === "rejected"
                                 ? "Rechazada"
-                                : "Pendiente"}
+                                : acceptedInvitationTeamIds.has(application.teamId)
+                                  ? "Invitación aceptada"
+                                  : "Pendiente"}
                           </Badge>
                         </div>
                         <p className="text-xs text-muted">
@@ -389,8 +402,13 @@ export default async function ChallengePage({
                         />
                       ) : (
                         <p className="text-xs text-muted">
-                          Para aceptar esta postulación, primero vinculá la cancha
-                          arriba.
+                          Falta la cancha para cerrar.{" "}
+                          <Link
+                            href="#cancha"
+                            className="font-medium text-accent hover:underline"
+                          >
+                            Elegir cancha
+                          </Link>
                         </p>
                       )
                     ) : null}

@@ -60,6 +60,7 @@ export type PlayerSearchResult = {
   fullName: string;
   avatarUrl: string | null;
   cityName: string;
+  hasPendingInvitation: boolean;
 };
 
 export type TeamDetail = {
@@ -261,6 +262,7 @@ export async function searchPlayersForTeam(
       fullName: player.full_name,
       avatarUrl: player.avatar_url ?? null,
       cityName: player.city_name ?? "",
+      hasPendingInvitation: player.has_pending_invitation ?? false,
     }));
   } catch {
     return [];

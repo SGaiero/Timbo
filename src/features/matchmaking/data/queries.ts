@@ -76,6 +76,8 @@ export type TeamSearchResult = {
   cityName: string;
   memberCount: number;
   captainName: string | null;
+  hasPendingInvitation: boolean;
+  hasApplication: boolean;
 };
 
 export type ChallengeBooking = {
@@ -393,6 +395,8 @@ export async function searchTeamsForChallenge(
       cityName: team.city_name ?? "",
       memberCount: team.member_count ?? 0,
       captainName: team.captain_name ?? null,
+      hasPendingInvitation: team.has_pending_invitation ?? false,
+      hasApplication: team.has_application ?? false,
     }));
   } catch {
     return [];

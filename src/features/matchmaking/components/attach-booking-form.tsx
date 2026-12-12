@@ -2,7 +2,6 @@
 
 import { useActionState } from "react";
 import { FormAlert } from "@/components/ui/form-alert";
-import { Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialFormState } from "@/core/forms/form-state";
@@ -25,44 +24,36 @@ export function AttachBookingForm({
 }) {
   const [state, formAction] = useActionState(attachBooking, initialFormState);
 
-  if (bookings.length === 0) {
-    return (
-      <p className="rounded-sm bg-surface-sunken px-3 py-2 text-sm text-muted">
-        No tenés reservas vigentes para este equipo.{" "}
-        <a href="/canchas" className="font-medium text-accent hover:underline">
-          Reservá una cancha
-        </a>{" "}
-        y después vinculala acá.
-      </p>
-    );
-  }
-
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form action={formAction} className="flex flex-col gap-2">
       <input type="hidden" name="challengeId" value={challengeId} />
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`attach-${challengeId}`}>Reserva del equipo</Label>
-        <Select id={`attach-${challengeId}`} name="bookingId" required defaultValue="">
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Select
+          name="bookingId"
+          required
+          defaultValue=""
+          aria-label="Elegí la reserva"
+          className="flex-1"
+        >
           <option value="" disabled>
             Elegí una reserva
           </option>
           {bookings.map((booking) => (
             <option key={booking.id} value={booking.id}>
-              {formatDateTime(booking.startsAt)} · {booking.venueName} · {booking.courtName}
+              {formatDateTime(booking.startsAt)} · {booking.venueName} ·{" "}
+              {booking.courtName}
             </option>
           ))}
         </Select>
-        <p className="text-xs text-muted">
-          Solo aparecen reservas que entran en la franja y son del formato del equipo.
-        </p>
+        <SubmitButton
+          label="Vincular"
+          pendingLabel="Vinculando..."
+          size="md"
+          variant="secondary"
+          className="shrink-0 sm:w-auto"
+        />
       </div>
       <FormAlert status={state.status} message={state.message} />
-      <SubmitButton
-        label="Vincular reserva"
-        pendingLabel="Vinculando..."
-        size="sm"
-        variant="secondary"
-      />
     </form>
   );
 }

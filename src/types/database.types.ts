@@ -891,6 +891,25 @@ isOneToOne: false
 "expire_pending_bookings":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"internal_confirm_application":
+{ Args: { "p_application_id": string }; Returns: {
+              "away_score": number | null,
+"away_team_id": string,
+"booking_id": string,
+"challenge_id": string | null,
+"created_at": string,
+"home_score": number | null,
+"home_team_id": string,
+"id": string,
+"status": Database["public"]['Enums']["match_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "matches"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "invite_player_to_team":
 { Args: { "p_message"?: string,"p_profile_id": string,"p_team_id": string }; Returns: {
               "created_at": string,
@@ -1036,12 +1055,12 @@ isOneToOne: false
       } },
 "search_invitable_players":
 { Args: { "p_query": string,"p_team_id": string }; Returns: {
-              "avatar_url": string,"city_name": string,"full_name": string,"profile_id": string
+              "avatar_url": string,"city_name": string,"full_name": string,"has_pending_invitation": boolean,"profile_id": string
             }[]
                            },
 "search_invitable_teams":
 { Args: { "p_challenge_id": string,"p_query": string }; Returns: {
-              "captain_name": string,"city_name": string,"description": string,"format": Database["public"]['Enums']["football_format"],"logo_url": string,"member_count": number,"name": string,"team_id": string
+              "captain_name": string,"city_name": string,"description": string,"format": Database["public"]['Enums']["football_format"],"has_application": boolean,"has_pending_invitation": boolean,"logo_url": string,"member_count": number,"name": string,"team_id": string
             }[]
                            },
 "set_booking_outcome":

@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Search, UserPlus } from "lucide-react";
+import { Check, Loader2, Search, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -49,7 +49,11 @@ export function InvitePlayerForm({ teamId }: { teamId: string }) {
         return;
       }
       setResults((current) =>
-        current?.filter((item) => item.profileId !== player.profileId) ?? null,
+        current?.map((item) =>
+          item.profileId === player.profileId
+            ? { ...item, hasPendingInvitation: true }
+            : item,
+        ) ?? null,
       );
       setFeedback({
         status: "success",
@@ -124,15 +128,20 @@ export function InvitePlayerForm({ teamId }: { teamId: string }) {
                   type="button"
                   size="sm"
                   variant="secondary"
-                  disabled={invitingId === player.profileId}
+                  disabled={
+                    player.hasPendingInvitation ||
+                    invitingId === player.profileId
+                  }
                   onClick={() => handleInvite(player)}
                 >
-                  {invitingId === player.profileId ? (
+                  {player.hasPendingInvitation ? (
+                    <Check className="size-4" aria-hidden />
+                  ) : invitingId === player.profileId ? (
                     <Loader2 className="size-4 animate-spin" aria-hidden />
                   ) : (
                     <UserPlus className="size-4" aria-hidden />
                   )}
-                  Invitar
+                  {player.hasPendingInvitation ? "Invitado" : "Invitar"}
                 </Button>
               </li>
             ))}

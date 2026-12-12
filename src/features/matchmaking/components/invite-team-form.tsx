@@ -1,9 +1,10 @@
 "use client";
 
-import { Loader2, Search, Swords } from "lucide-react";
+import { Check, Loader2, Search, Swords } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { FormatBadge } from "@/components/domain/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input, Label } from "@/components/ui/input";
@@ -50,7 +51,11 @@ export function InviteTeamForm({ challengeId }: { challengeId: string }) {
         return;
       }
       setResults((current) =>
-        current?.filter((item) => item.teamId !== team.teamId) ?? null,
+        current?.map((item) =>
+          item.teamId === team.teamId
+            ? { ...item, hasPendingInvitation: true }
+            : item,
+        ) ?? null,
       );
       setFeedback({
         status: "success",
@@ -91,45 +96,62 @@ export function InviteTeamForm({ challengeId }: { challengeId: string }) {
       {results !== null ? (
         results.length === 0 ? (
           <p className="rounded-sm bg-surface-sunken px-3 py-2 text-sm text-muted">
-            No encontramos equipos con ese nombre, del mismo formato y que todavía no
-            estén invitados o postulados.
+            No encontramos equipos con ese nombre en tu formato. Probá con otro nombre.
           </p>
         ) : (
           <ul className="divide-y divide-line rounded-sm border border-line">
-            {results.map((team) => (
-              <li key={team.teamId} className="flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-sm font-semibold">{team.name}</p>
-                    <FormatBadge format={team.format} />
-                  </div>
-                  <p className="truncate text-xs text-muted">
-                    {team.cityName || "Sin ciudad"} · {team.memberCount} jugador
-                    {team.memberCount === 1 ? "" : "es"}
-                    {team.captainName ? ` · Capitán: ${team.captainName}` : ""}
-                  </p>
-                  {team.description ? (
-                    <p className="truncate text-xs text-foreground-secondary">
-                      {team.description}
-                    </p>
-                  ) : null}
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  disabled={invitingId === team.teamId}
-                  onClick={() => handleInvite(team)}
+            {results.map((team) => {
+              const unavailable =
+                team.hasPendingInvitation || team.hasApplication;
+              return (
+                <li
+                  key={team.teamId}
+                  className="flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  {invitingId === team.teamId ? (
-                    <Loader2 className="size-4 animate-spin" aria-hidden />
-                  ) : (
-                    <Swords className="size-4" aria-hidden />
-                  )}
-                  Invitar
-                </Button>
-              </li>
-            ))}
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-semibold">{team.name}</p>
+                      <FormatBadge format={team.format} />
+                      {team.hasApplication ? (
+                        <Badge tone="success">Ya postulado</Badge>
+                      ) : team.hasPendingInvitation ? (
+                        <Badge tone="info">Invitación enviada</Badge>
+                      ) : null}
+                    </div>
+                    <p className="truncate text-xs text-muted">
+                      {team.cityName || "Sin ciudad"} · {team.memberCount} jugador
+                      {team.memberCount === 1 ? "" : "es"}
+                      {team.captainName ? ` · Capitán: ${team.captainName}` : ""}
+                    </p>
+                    {team.description ? (
+                      <p className="truncate text-xs text-foreground-secondary">
+                        {team.description}
+                      </p>
+                    ) : null}
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    disabled={unavailable || invitingId === team.teamId}
+                    onClick={() => handleInvite(team)}
+                  >
+                    {team.hasPendingInvitation ? (
+                      <Check className="size-4" aria-hidden />
+                    ) : invitingId === team.teamId ? (
+                      <Loader2 className="size-4 animate-spin" aria-hidden />
+                    ) : (
+                      <Swords className="size-4" aria-hidden />
+                    )}
+                    {team.hasPendingInvitation
+                      ? "Invitado"
+                      : team.hasApplication
+                        ? "Postulado"
+                        : "Invitar"}
+                  </Button>
+                </li>
+              );
+            })}
           </ul>
         )
       ) : null}

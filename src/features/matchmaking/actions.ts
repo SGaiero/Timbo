@@ -113,7 +113,7 @@ export async function attachBooking(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("attach_booking_to_challenge", {
+  const { data, error } = await supabase.rpc("attach_booking_to_challenge", {
     p_challenge_id: challengeId,
     p_booking_id: bookingId,
   });
@@ -121,7 +121,13 @@ export async function attachBooking(
   if (error) return fail(error);
 
   revalidateChallenges(challengeId);
-  return { status: "success", message: "Reserva vinculada al desafío." };
+  return {
+    status: "success",
+    message:
+      data?.status === "matched"
+        ? "Reserva vinculada. ¡Partido cerrado!"
+        : "Reserva vinculada al desafío.",
+  };
 }
 
 export async function applyToChallenge(
@@ -208,7 +214,7 @@ export async function respondChallengeInvitation(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("respond_challenge_invitation", {
+  const { data, error } = await supabase.rpc("respond_challenge_invitation", {
     p_invitation_id: invitationId,
     p_accept: accept,
   });
@@ -218,9 +224,11 @@ export async function respondChallengeInvitation(
   revalidateChallenges();
   return {
     status: "success",
-    message: accept
-      ? "Invitación aceptada. Quedó como postulación para que el local confirme."
-      : "Invitación rechazada.",
+    message: !accept
+      ? "Invitación rechazada."
+      : data?.status === "accepted"
+        ? "Invitación aceptada. ¡Partido cerrado!"
+        : "Invitación aceptada. Falta que el local elija la cancha.",
   };
 }
 
