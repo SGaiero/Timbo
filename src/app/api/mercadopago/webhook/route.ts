@@ -19,7 +19,7 @@ function parseExternalReference(ref: string | null | undefined): {
   planId: string | null;
 } {
   if (!ref) return { venueId: null, planId: null };
-  const [venueId, planId] = ref.split(":");
+  const [venueId, planId] = ref.split(/[_:]/);
   return {
     venueId: venueId && UUID_REGEX.test(venueId) ? venueId : null,
     planId: planId ?? null,

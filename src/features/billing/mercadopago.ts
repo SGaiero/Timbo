@@ -62,7 +62,7 @@ export async function createSubscriptionOrder(input: {
     type: "online",
     processing_mode: "manual",
     total_amount: formattedAmount,
-    external_reference: `${input.venueId}:${plan.id}`,
+    external_reference: `${input.venueId}_${plan.id}`,
     description: `Habilitación ${plan.name.toLowerCase()} por ${plan.days} días en Timbo`,
     items: [
       {
