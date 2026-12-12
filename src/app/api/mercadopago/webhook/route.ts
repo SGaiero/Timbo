@@ -5,6 +5,7 @@ import {
   getMercadoPagoPayment,
   verifyMercadoPagoSignature,
 } from "@/features/billing/mercadopago";
+import { getSubscriptionPlan } from "@/features/billing/plans";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/types/database.types";
 
@@ -12,6 +13,18 @@ export const dynamic = "force-dynamic";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function parseExternalReference(ref: string | null | undefined): {
+  venueId: string | null;
+  planId: string | null;
+} {
+  if (!ref) return { venueId: null, planId: null };
+  const [venueId, planId] = ref.split(":");
+  return {
+    venueId: venueId && UUID_REGEX.test(venueId) ? venueId : null,
+    planId: planId ?? null,
+  };
+}
 
 export async function POST(request: Request) {
   const url = new URL(request.url);
@@ -39,7 +52,7 @@ export async function POST(request: Request) {
     return new NextResponse("Firma inválida", { status: 401 });
   }
 
-  const { days } = getMercadoPagoConfig();
+  const { priceArs, days } = getMercadoPagoConfig();
 
   // Flujo moderno: Orders API (type === "order" o action "order.*")
   if (topic === "order" || body?.action?.startsWith("order.")) {
@@ -58,11 +71,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, status: order.status });
     }
 
-    const venueId = order.external_reference ?? null;
-    if (!venueId || !UUID_REGEX.test(venueId)) {
+    const { venueId, planId } = parseExternalReference(order.external_reference);
+    if (!venueId) {
       return NextResponse.json({ ok: true, missingVenue: true });
     }
 
+    const plan = planId ? getSubscriptionPlan(planId, priceArs) : null;
+    const grantedDays = plan ? plan.days : days;
     const parsedAmount = Number(
       order.total_paid_amount ?? order.total_amount ?? 0,
     );
@@ -73,7 +88,7 @@ export async function POST(request: Request) {
       p_external_id: order.id,
       p_preference_id: order.id,
       p_amount: Number.isFinite(parsedAmount) ? parsedAmount : 0,
-      p_days: days,
+      p_days: grantedDays,
       p_raw_payload: order as unknown as NonNullable<Json>,
     });
 
@@ -82,7 +97,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true, applied: true, venueId });
+    return NextResponse.json({
+      ok: true,
+      applied: true,
+      venueId,
+      days: grantedDays,
+    });
   }
 
   // Fallback: notificaciones de tipo "payment"
@@ -99,15 +119,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, status: payment.status });
   }
 
+  const parsedRef = parseExternalReference(payment.external_reference);
   const venueId =
-    payment.external_reference ?? payment.metadata?.venue_id ?? null;
+    parsedRef.venueId ??
+    (payment.metadata?.venue_id && UUID_REGEX.test(payment.metadata.venue_id)
+      ? payment.metadata.venue_id
+      : null);
 
-  if (!venueId || !UUID_REGEX.test(venueId)) {
+  if (!venueId) {
     return NextResponse.json({ ok: true, missingVenue: true });
   }
 
-  const grantedDays =
-    typeof payment.metadata?.days === "number" && payment.metadata.days > 0
+  const plan = parsedRef.planId
+    ? getSubscriptionPlan(parsedRef.planId, priceArs)
+    : null;
+  const grantedDays = plan
+    ? plan.days
+    : typeof payment.metadata?.days === "number" && payment.metadata.days > 0
       ? Math.floor(payment.metadata.days)
       : days;
 
@@ -126,5 +154,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, applied: true, venueId });
+  return NextResponse.json({
+    ok: true,
+    applied: true,
+    venueId,
+    days: grantedDays,
+  });
 }

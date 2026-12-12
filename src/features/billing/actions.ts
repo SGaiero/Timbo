@@ -1,14 +1,27 @@
 "use server";
 
+import { headers } from "next/headers";
 import { err, ok, type Result } from "@/core/result/result";
 import {
   createSubscriptionOrder,
   isMercadoPagoConfigured,
 } from "@/features/billing/mercadopago";
+import type { SubscriptionPlanId } from "@/features/billing/plans";
 import { createClient } from "@/lib/supabase/server";
+
+async function resolveRequestSiteUrl(): Promise<string | undefined> {
+  const hdrs = await headers();
+  const host = hdrs.get("x-forwarded-host") ?? hdrs.get("host");
+  if (!host) return undefined;
+  const proto =
+    hdrs.get("x-forwarded-proto") ??
+    (host.includes("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
+}
 
 export async function createVenueSubscriptionCheckout(
   venueId: string,
+  planId: SubscriptionPlanId = "monthly",
 ): Promise<Result<{ checkoutUrl: string }>> {
   if (!venueId) return err("Complejo inválido.");
   if (!isMercadoPagoConfigured()) {
@@ -41,10 +54,13 @@ export async function createVenueSubscriptionCheckout(
   if (!venue) return err("No encontramos el complejo.");
 
   try {
+    const siteUrl = await resolveRequestSiteUrl();
     const order = await createSubscriptionOrder({
       venueId: venue.id,
       venueName: venue.name,
       payerEmail: user.email ?? null,
+      planId,
+      ...(siteUrl ? { siteUrl } : {}),
     });
     return ok({ checkoutUrl: order.checkout_url });
   } catch (error) {

@@ -33,32 +33,40 @@ export type MercadoPagoOrderCreateResponse = {
   checkout_url: string;
 };
 
+import {
+  getSubscriptionPlan,
+  type SubscriptionPlanId,
+} from "@/features/billing/plans";
+
 export async function createSubscriptionOrder(input: {
   venueId: string;
   venueName: string;
   payerEmail?: string | null;
+  planId?: SubscriptionPlanId;
+  siteUrl?: string;
 }): Promise<MercadoPagoOrderCreateResponse> {
-  const { accessToken, priceArs, days } = getMercadoPagoConfig();
+  const { accessToken, priceArs } = getMercadoPagoConfig();
   if (!accessToken) {
     throw new Error("Mercado Pago no está configurado (falta MP_ACCESS_TOKEN).");
   }
 
-  const siteUrl = env.siteUrl.replace(/\/$/, "");
+  const plan = getSubscriptionPlan(input.planId, priceArs);
+  const siteUrl = (input.siteUrl ?? env.siteUrl).replace(/\/$/, "");
   const isPublicSite =
     siteUrl.startsWith("https://") && !siteUrl.includes("localhost");
 
-  const formattedAmount = priceArs.toFixed(2);
-  const title = `Timbo · Abono mensual (${input.venueName})`.slice(0, 120);
+  const formattedAmount = plan.priceArs.toFixed(2);
+  const title = `Timbo · Abono ${plan.name} (${input.venueName})`.slice(0, 120);
 
   const body: Record<string, unknown> = {
     type: "online",
     processing_mode: "manual",
     total_amount: formattedAmount,
-    external_reference: input.venueId,
-    description: `Habilitación por ${days} días en Timbo`,
+    external_reference: `${input.venueId}:${plan.id}`,
+    description: `Habilitación ${plan.name.toLowerCase()} por ${plan.days} días en Timbo`,
     items: [
       {
-        external_code: `timbo-abono-${days}d`,
+        external_code: `timbo-${plan.id}-${plan.days}d`,
         title,
         unit_price: formattedAmount,
         quantity: 1,
@@ -69,9 +77,9 @@ export async function createSubscriptionOrder(input: {
       ? {
           config: {
             online: {
-              success_url: `${siteUrl}/panel/configuracion?pago=ok`,
-              pending_url: `${siteUrl}/panel/configuracion?pago=pendiente`,
-              failure_url: `${siteUrl}/panel/configuracion?pago=error`,
+              success_url: `${siteUrl}/panel/abono?pago=ok`,
+              pending_url: `${siteUrl}/panel/abono?pago=pendiente`,
+              failure_url: `${siteUrl}/panel/abono?pago=error`,
               auto_return: "approved",
             },
           },

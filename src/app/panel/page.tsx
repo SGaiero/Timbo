@@ -83,10 +83,10 @@ export default async function PanelPage() {
             Pagá el abono para publicarlo en el catálogo.
           </p>
           <Link
-            href="/panel/configuracion"
+            href="/panel/abono"
             className="inline-flex h-9 items-center rounded-md bg-accent px-3 text-xs font-semibold text-accent-contrast hover:bg-accent-hover"
           >
-            Ir a Configuración
+            Ver planes y abono
           </Link>
         </div>
       ) : null}
