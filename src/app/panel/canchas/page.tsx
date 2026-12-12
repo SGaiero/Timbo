@@ -1,22 +1,27 @@
-import { Clock, DollarSign, Plus } from "lucide-react";
+import { CalendarX2, Clock, DollarSign, Plus } from "lucide-react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { FormatBadge, VenueStatusBadge } from "@/components/domain/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { formatARS } from "@/core/utils/format";
-import { weekdayLabel } from "@/core/utils/datetime";
+import { formatDateTime } from "@/core/utils/format";
+import { argentinaLocalToIso, todayInArgentina } from "@/core/utils/datetime";
+import { RemoveBlackoutButton } from "@/features/bookings/components/remove-blackout-button";
+import {
+  listVenueBlackoutsBetween,
+  type VenueBlackout,
+} from "@/features/bookings/data/queries";
 import { AddAvailabilityForm } from "@/features/venues/components/add-availability-form";
 import { AddBlackoutForm } from "@/features/venues/components/add-blackout-form";
 import { AddRateForm } from "@/features/venues/components/add-rate-form";
 import { CreateCourtForm } from "@/features/venues/components/create-court-form";
+import { ToggleCourtButton } from "@/features/venues/components/court-admin-buttons";
+import { EditCourtForm } from "@/features/venues/components/edit-court-form";
 import {
-  DeleteAvailabilityButton,
-  DeleteRateButton,
-  ToggleCourtButton,
-} from "@/features/venues/components/court-admin-buttons";
+  EditableAvailabilityRow,
+  EditableRateRow,
+} from "@/features/venues/components/editable-court-rows";
 import { getVenueById, listMyVenues, type VenueDetail } from "@/features/venues/data/queries";
 
 export const metadata: Metadata = { title: "Canchas del complejo" };
@@ -28,11 +33,37 @@ const surfaceLabels: Record<string, string> = {
   hard: "Duro",
 };
 
+function addDays(date: string, days: number) {
+  const [year, month, day] = date.split("-").map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  return new Date(Date.UTC(year, month - 1, day + days))
+    .toISOString()
+    .slice(0, 10);
+}
+
 export default async function PanelCourtsPage() {
   const venues = await listMyVenues();
   const details = (
     await Promise.all(venues.map((venue) => getVenueById(venue.id)))
   ).filter((venue): venue is VenueDetail => venue !== null);
+
+  const today = todayInArgentina();
+  const fromIso = argentinaLocalToIso(`${today}T00:00`)!;
+  const toIso = argentinaLocalToIso(`${addDays(today, 90)}T00:00`)!;
+  const blackoutsByVenue = new Map<string, VenueBlackout[]>(
+    await Promise.all(
+      details.map(
+        async (venue) =>
+          [
+            venue.id,
+            await listVenueBlackoutsBetween(venue.id, fromIso, toIso),
+          ] as const,
+      ),
+    ),
+  );
 
   return (
     <div className="space-y-6">
@@ -82,6 +113,15 @@ export default async function PanelCourtsPage() {
                     </CardHeader>
 
                     <CardContent className="gap-4">
+                      <details className="text-xs">
+                        <summary className="cursor-pointer font-medium text-accent">
+                          Editar cancha
+                        </summary>
+                        <div className="mt-2 rounded-sm border border-line bg-surface-sunken p-3">
+                          <EditCourtForm court={court} />
+                        </div>
+                      </details>
+
                       <div>
                         <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
                           <DollarSign className="size-3.5" aria-hidden />
@@ -94,21 +134,7 @@ export default async function PanelCourtsPage() {
                         ) : (
                           <ul className="divide-y divide-line rounded-sm bg-surface-sunken px-2.5">
                             {court.rates.map((rate) => (
-                              <li
-                                key={rate.id}
-                                className="flex items-center justify-between gap-2 py-1.5 text-xs"
-                              >
-                                <span className="text-muted">
-                                  {weekdayLabel(rate.weekday)} · {rate.startsAt.slice(0, 5)}–
-                                  {rate.endsAt.slice(0, 5)}
-                                </span>
-                                <span className="flex items-center gap-2">
-                                  <span className="font-semibold text-foreground">
-                                    {formatARS(rate.pricePerHour)}/h
-                                  </span>
-                                  <DeleteRateButton rateId={rate.id} />
-                                </span>
-                              </li>
+                              <EditableRateRow key={rate.id} rate={rate} />
                             ))}
                           </ul>
                         )}
@@ -134,17 +160,7 @@ export default async function PanelCourtsPage() {
                         ) : (
                           <ul className="divide-y divide-line rounded-sm bg-surface-sunken px-2.5">
                             {court.availability.map((slot) => (
-                              <li
-                                key={slot.id}
-                                className="flex items-center justify-between gap-2 py-1.5 text-xs"
-                              >
-                                <span className="text-muted">
-                                  {weekdayLabel(slot.weekday)} ·{" "}
-                                  {slot.opensAt.slice(0, 5)}–{slot.closesAt.slice(0, 5)} ·{" "}
-                                  {slot.slotMinutes} min
-                                </span>
-                                <DeleteAvailabilityButton availabilityId={slot.id} />
-                              </li>
+                              <EditableAvailabilityRow key={slot.id} slot={slot} />
                             ))}
                           </ul>
                         )}
@@ -174,6 +190,59 @@ export default async function PanelCourtsPage() {
                 <CreateCourtForm venueId={venue.id} />
               </CardContent>
             </Card>
+
+            {(() => {
+              const venueBlackouts = blackoutsByVenue.get(venue.id) ?? [];
+              if (venue.courts.length === 0) return null;
+              return (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-sm">
+                      <CalendarX2 className="size-4 text-accent" aria-hidden />
+                      Bloqueos programados
+                      <span className="text-xs font-normal text-muted">
+                        próximos 90 días
+                      </span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {venueBlackouts.length === 0 ? (
+                      <p className="text-sm text-muted">
+                        No hay horarios bloqueados en los próximos 90 días.
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-line rounded-sm bg-surface-sunken px-2.5">
+                        {venueBlackouts.map((blackout) => {
+                          const court = venue.courts.find(
+                            (item) => item.id === blackout.courtId,
+                          );
+                          return (
+                            <li
+                              key={blackout.id}
+                              className="flex items-center justify-between gap-3 py-2 text-xs"
+                            >
+                              <div className="min-w-0">
+                                <p className="font-semibold text-foreground">
+                                  {court?.name ?? "Cancha"} ·{" "}
+                                  <span className="tabular-nums">
+                                    {formatDateTime(blackout.startsAt)} →{" "}
+                                    {formatDateTime(blackout.endsAt)}
+                                  </span>
+                                </p>
+                                <p className="truncate text-muted">
+                                  {blackout.reason ?? "Bloqueo manual"}
+                                </p>
+                              </div>
+                              <RemoveBlackoutButton blackoutId={blackout.id} />
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })()}
 
             {venue.courts.length > 0 ? (
               <Card>

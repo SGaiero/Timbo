@@ -17,7 +17,7 @@ export default async function OnboardingPage() {
   const [cities, supabase] = await Promise.all([listCities(), createClient()]);
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name,phone,city_id,avatar_url")
+    .select("full_name,phone,city_id,avatar_url,account_type")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -26,7 +26,7 @@ export default async function OnboardingPage() {
       <PageHeader
         eyebrow="Paso 1 de 1"
         title="Completá tu perfil"
-        description="Con esto podemos mostrarte canchas y equipos de tu zona."
+        description="Elegí cómo vas a usar Timbo y completá tus datos."
       />
 
       <Card>
@@ -40,7 +40,9 @@ export default async function OnboardingPage() {
             defaultPhone={profile?.phone ?? ""}
             defaultCityId={profile?.city_id ?? null}
             defaultAvatarUrl={profile?.avatar_url ?? null}
-            afterSaveRedirect="/inicio"
+            defaultAccountType={profile?.account_type ?? null}
+            showAccountType
+            redirectByAccountType
           />
         </CardContent>
       </Card>

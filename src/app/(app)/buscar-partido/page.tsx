@@ -463,27 +463,29 @@ export default async function MatchmakingPage({
               <ul className="space-y-2">
                 {matches.map((match) => (
                   <li key={match.id}>
-                    <Card className="p-3">
-                      <CardContent className="gap-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-semibold">
-                            {match.homeTeamName} vs {match.awayTeamName}
+                    <Link href={`/partidos/${match.id}`} className="block">
+                      <Card className="p-3 transition-colors hover:border-line-strong">
+                        <CardContent className="gap-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-sm font-semibold">
+                              {match.homeTeamName} vs {match.awayTeamName}
+                            </p>
+                            <MatchStatusBadge status={match.status} />
+                          </div>
+                          <p className="text-xs text-muted">
+                            {match.startsAt ? formatDate(match.startsAt) : "Sin fecha"}
+                            {match.courtName
+                              ? ` · ${match.venueName} · ${match.courtName}`
+                              : ""}
                           </p>
-                          <MatchStatusBadge status={match.status} />
-                        </div>
-                        <p className="text-xs text-muted">
-                          {match.startsAt ? formatDate(match.startsAt) : "Sin fecha"}
-                          {match.courtName
-                            ? ` · ${match.venueName} · ${match.courtName}`
-                            : ""}
-                        </p>
-                        {match.homeScore !== null ? (
-                          <p className="text-xs font-medium text-foreground-secondary">
-                            Resultado: {match.homeScore}–{match.awayScore}
-                          </p>
-                        ) : null}
-                      </CardContent>
-                    </Card>
+                          {match.homeScore !== null ? (
+                            <p className="text-xs font-medium text-foreground-secondary">
+                              Resultado: {match.homeScore}–{match.awayScore}
+                            </p>
+                          ) : null}
+                        </CardContent>
+                      </Card>
+                    </Link>
                   </li>
                 ))}
               </ul>

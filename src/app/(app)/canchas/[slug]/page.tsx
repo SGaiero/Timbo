@@ -41,6 +41,9 @@ export default async function VenuePage({
     date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : today;
   const isPublished = venue.status === "active";
   const activeCourts = venue.courts.filter((court) => court.isActive);
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    [venue.name, venue.address, venue.cityName].filter(Boolean).join(", "),
+  )}`;
 
   return (
     <div className="space-y-6">
@@ -59,10 +62,20 @@ export default async function VenuePage({
         </div>
 
         <div className="mt-2 flex flex-col gap-1.5 text-sm text-muted">
-          <p className="flex items-center gap-1.5">
-            <MapPin className="size-4 shrink-0 text-accent" aria-hidden />
-            {venue.address}
-            {venue.cityName ? ` · ${venue.cityName}` : ""}
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="size-4 shrink-0 text-accent" aria-hidden />
+              {venue.address}
+              {venue.cityName ? ` · ${venue.cityName}` : ""}
+            </span>
+            <Link
+              href={mapsUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-semibold text-accent hover:underline"
+            >
+              Ver en el mapa
+            </Link>
           </p>
           {venue.phone ? (
             <p className="flex items-center gap-1.5">

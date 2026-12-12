@@ -256,3 +256,82 @@ export async function listVenueBookings(
     return [];
   }
 }
+
+/** Reservas de un complejo que se solapan con un rango (para la agenda diaria). */
+export async function listVenueBookingsBetween(
+  venueId: string,
+  fromIso: string,
+  toIso: string,
+): Promise<VenueBookingListItem[]> {
+  if (!isSupabaseConfigured) return [];
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("bookings")
+      .select(
+        "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts!inner(name,format,venue_id,venues(name,slug,cancellation_hours))",
+      )
+      .eq("courts.venue_id", venueId)
+      .lt("starts_at", toIso)
+      .gt("ends_at", fromIso)
+      .order("starts_at", { ascending: true })
+      .limit(300);
+
+    if (error || !data) return [];
+
+    const bookings = (data as BookingRow[]).map(mapBooking);
+    const contacts = await getBookingContacts(
+      supabase,
+      bookings.map((booking) => booking.id),
+    );
+
+    return bookings.map((booking) => ({
+      ...booking,
+      playerName: contacts.get(booking.id)?.fullName ?? null,
+      playerPhone: contacts.get(booking.id)?.phone ?? null,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export type VenueBlackout = {
+  id: string;
+  courtId: string;
+  startsAt: string;
+  endsAt: string;
+  reason: string | null;
+};
+
+/** Bloqueos de agenda de un complejo en un rango. */
+export async function listVenueBlackoutsBetween(
+  venueId: string,
+  fromIso: string,
+  toIso: string,
+): Promise<VenueBlackout[]> {
+  if (!isSupabaseConfigured) return [];
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("court_blackouts")
+      .select("id,court_id,starts_at,ends_at,reason,courts!inner(venue_id)")
+      .eq("courts.venue_id", venueId)
+      .lt("starts_at", toIso)
+      .gt("ends_at", fromIso)
+      .order("starts_at", { ascending: true });
+
+    if (error || !data) return [];
+
+    return data.map((row) => ({
+      id: row.id,
+      courtId: row.court_id,
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+      reason: row.reason,
+    }));
+  } catch {
+    return [];
+  }
+}

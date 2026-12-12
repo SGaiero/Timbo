@@ -501,3 +501,141 @@ export async function listMyMatches(): Promise<MatchItem[]> {
     return [];
   }
 }
+
+export type MatchTeamInfo = {
+  id: string;
+  name: string;
+  format: FootballFormat;
+  logoUrl: string | null;
+  cityName: string;
+  captainName: string | null;
+  memberCount: number;
+  played: number;
+  wins: number;
+};
+
+export type MatchDetail = {
+  id: string;
+  status: MatchStatus;
+  homeScore: number | null;
+  awayScore: number | null;
+  challengeId: string | null;
+  splitCost: boolean;
+  notes: string | null;
+  homeTeam: MatchTeamInfo;
+  awayTeam: MatchTeamInfo;
+  booking: {
+    id: string;
+    teamId: string | null;
+    status: string;
+    startsAt: string;
+    endsAt: string;
+    priceTotal: number;
+    courtName: string;
+    venueName: string;
+    venueSlug: string;
+    venueAddress: string;
+    venueCity: string;
+    venuePhone: string | null;
+  } | null;
+};
+
+export async function getMatchById(id: string): Promise<MatchDetail | null> {
+  if (!isSupabaseConfigured) return null;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return null;
+  }
+
+  try {
+    const supabase = await createClient();
+    const { data: match, error } = await supabase
+      .from("matches")
+      .select(
+        "id,status,home_team_id,away_team_id,home_score,away_score,booking_id,challenge_id",
+      )
+      .eq("id", id)
+      .maybeSingle();
+
+    if (error || !match) return null;
+
+    const teamIds = [match.home_team_id, match.away_team_id];
+
+    const [teamsResult, summariesResult, bookingResult, challengeResult] =
+      await Promise.all([
+        supabase
+          .from("teams")
+          .select("id,name,format,logo_url,cities(name)")
+          .in("id", teamIds),
+        supabase.rpc("team_summaries", { p_team_ids: teamIds }),
+        supabase
+          .from("bookings")
+          .select(
+            "id,team_id,status,starts_at,ends_at,price_total,courts(name,venues(name,slug,address,phone,cities(name)))",
+          )
+          .eq("id", match.booking_id)
+          .maybeSingle(),
+        match.challenge_id
+          ? supabase
+              .from("challenges")
+              .select("split_cost,notes")
+              .eq("id", match.challenge_id)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+      ]);
+
+    const teamMap = new Map(
+      (teamsResult.data ?? []).map((team) => [team.id, team]),
+    );
+    const summaryMap = new Map(
+      (summariesResult.data ?? []).map((row) => [row.team_id, row]),
+    );
+
+    function buildTeamInfo(teamId: string): MatchTeamInfo {
+      const team = teamMap.get(teamId);
+      const summary = summaryMap.get(teamId);
+      return {
+        id: teamId,
+        name: team?.name ?? "Equipo",
+        format: team?.format ?? "f5",
+        logoUrl: team?.logo_url ?? null,
+        cityName: team?.cities?.name ?? "",
+        captainName: summary?.captain_name ?? null,
+        memberCount: summary?.member_count ?? 0,
+        played: summary?.played ?? 0,
+        wins: summary?.wins ?? 0,
+      };
+    }
+
+    const booking = bookingResult.data;
+
+    return {
+      id: match.id,
+      status: match.status,
+      homeScore: match.home_score,
+      awayScore: match.away_score,
+      challengeId: match.challenge_id,
+      splitCost: challengeResult.data?.split_cost ?? true,
+      notes: challengeResult.data?.notes ?? null,
+      homeTeam: buildTeamInfo(match.home_team_id),
+      awayTeam: buildTeamInfo(match.away_team_id),
+      booking: booking
+        ? {
+            id: booking.id,
+            teamId: booking.team_id,
+            status: booking.status,
+            startsAt: booking.starts_at,
+            endsAt: booking.ends_at,
+            priceTotal: booking.price_total,
+            courtName: booking.courts?.name ?? "Cancha",
+            venueName: booking.courts?.venues?.name ?? "Complejo",
+            venueSlug: booking.courts?.venues?.slug ?? "",
+            venueAddress: booking.courts?.venues?.address ?? "",
+            venueCity: booking.courts?.venues?.cities?.name ?? "",
+            venuePhone: booking.courts?.venues?.phone ?? null,
+          }
+        : null,
+    };
+  } catch {
+    return null;
+  }
+}

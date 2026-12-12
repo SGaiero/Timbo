@@ -20,6 +20,7 @@ const profileSchema = z.object({
     .optional()
     .or(z.literal("")),
   cityId: z.coerce.number().int().positive("Elegí una ciudad"),
+  accountType: z.enum(["player", "venue"]).optional(),
 });
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -37,6 +38,7 @@ export async function updateProfile(
     fullName: formData.get("fullName"),
     phone: formData.get("phone") ?? undefined,
     cityId: formData.get("cityId"),
+    accountType: formData.get("accountType") ?? undefined,
   });
 
   if (!parsed.success) {
@@ -105,6 +107,9 @@ export async function updateProfile(
       full_name: parsed.data.fullName,
       phone: parsed.data.phone ? parsed.data.phone : null,
       city_id: parsed.data.cityId,
+      ...(parsed.data.accountType
+        ? { account_type: parsed.data.accountType }
+        : {}),
       ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
     })
     .eq("id", user.id);
@@ -114,6 +119,7 @@ export async function updateProfile(
   revalidatePath("/inicio");
   revalidatePath("/perfil");
   revalidatePath("/equipos");
+  revalidatePath("/panel");
 
   const redirectTo = formData.get("redirectTo");
   if (

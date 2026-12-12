@@ -10,6 +10,7 @@ import {
   notifyBookingConfirmed,
   notifyBookingCreated,
 } from "@/features/notifications/service";
+import { formatManualBookingNotes } from "@/features/bookings/manual-notes";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database.types";
 
@@ -97,6 +98,72 @@ export async function createBooking(
   revalidateBookings();
   await queueNotifications(() => notifyBookingCreated(data.id));
   return ok(data);
+}
+
+export type CreateManualBookingInput = {
+  courtId: string;
+  startsAt: string;
+  endsAt: string;
+  customerName: string;
+  customerPhone?: string;
+  notes?: string;
+};
+
+/**
+ * Carga una reserva manual (WhatsApp, teléfono o mostrador) desde el panel del
+ * complejo y la deja confirmada al instante sin hold de 15 minutos.
+ */
+export async function createManualBooking(
+  input: CreateManualBookingInput,
+): Promise<Result<Booking>> {
+  const customerName = input.customerName.trim();
+  if (customerName.length < 2) {
+    return err("Ingresá el nombre del cliente o equipo.");
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return err("Iniciá sesión para cargar reservas.");
+
+  const formattedNotes = formatManualBookingNotes({
+    customerName,
+    ...(input.customerPhone ? { customerPhone: input.customerPhone } : {}),
+    ...(input.notes ? { notes: input.notes } : {}),
+  });
+
+  const { data: created, error: createError } = await supabase.rpc(
+    "create_booking",
+    {
+      p_court_id: input.courtId,
+      p_starts_at: input.startsAt,
+      p_ends_at: input.endsAt,
+      p_notes: formattedNotes,
+    },
+  );
+
+  if (createError) return err(businessMessage(createError));
+  if (!created) return err("No pudimos cargar la reserva.");
+
+  if (created.status === "pending") {
+    const { data: confirmed, error: confirmError } = await supabase.rpc(
+      "confirm_booking",
+      { p_booking_id: created.id },
+    );
+    if (confirmError) {
+      await supabase.rpc("cancel_booking", {
+        p_booking_id: created.id,
+        p_reason: "Error al confirmar reserva manual",
+      });
+      return err(businessMessage(confirmError));
+    }
+    revalidateBookings();
+    return ok(confirmed ?? created);
+  }
+
+  revalidateBookings();
+  return ok(created);
 }
 
 export async function cancelBooking(bookingId: string): Promise<Result<Booking>> {

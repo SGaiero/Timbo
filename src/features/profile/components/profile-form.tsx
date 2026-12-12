@@ -1,5 +1,6 @@
 "use client";
 
+import { Building2, Trophy } from "lucide-react";
 import { useActionState, useState, type ChangeEvent } from "react";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input, Label } from "@/components/ui/input";
@@ -26,6 +27,9 @@ export function ProfileForm({
   defaultCityId,
   defaultAvatarUrl,
   afterSaveRedirect,
+  defaultAccountType,
+  showAccountType,
+  redirectByAccountType,
 }: {
   cities: CityOption[];
   defaultName: string;
@@ -33,10 +37,16 @@ export function ProfileForm({
   defaultCityId: number | null;
   defaultAvatarUrl: string | null;
   afterSaveRedirect?: string;
+  defaultAccountType?: "player" | "venue" | null;
+  showAccountType?: boolean;
+  redirectByAccountType?: boolean;
 }) {
   const [state, formAction] = useActionState(updateProfile, initialFormState);
   const [preview, setPreview] = useState<string | null>(defaultAvatarUrl);
   const [fileError, setFileError] = useState("");
+  const [accountType, setAccountType] = useState<"player" | "venue">(
+    defaultAccountType ?? "player",
+  );
 
   function handleAvatar(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -68,6 +78,55 @@ export function ProfileForm({
     <form action={formAction} className="flex flex-col gap-4">
       {afterSaveRedirect ? (
         <input type="hidden" name="redirectTo" value={afterSaveRedirect} />
+      ) : null}
+      {!afterSaveRedirect && redirectByAccountType ? (
+        <input
+          type="hidden"
+          name="redirectTo"
+          value={accountType === "venue" ? "/panel" : "/inicio"}
+        />
+      ) : null}
+
+      {showAccountType ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-medium">¿Cómo vas a usar Timbo?</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line bg-surface p-3 transition-colors hover:bg-surface-raised has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+              <input
+                type="radio"
+                name="accountType"
+                value="player"
+                checked={accountType === "player"}
+                onChange={() => setAccountType("player")}
+                className="sr-only"
+              />
+              <Trophy className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+              <span>
+                <span className="block text-sm font-semibold">Soy jugador</span>
+                <span className="block text-xs text-muted">
+                  Reservo canchas y busco rival.
+                </span>
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line bg-surface p-3 transition-colors hover:bg-surface-raised has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+              <input
+                type="radio"
+                name="accountType"
+                value="venue"
+                checked={accountType === "venue"}
+                onChange={() => setAccountType("venue")}
+                className="sr-only"
+              />
+              <Building2 className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+              <span>
+                <span className="block text-sm font-semibold">Tengo un complejo</span>
+                <span className="block text-xs text-muted">
+                  Gestiono canchas y reservas.
+                </span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
       ) : null}
 
       <div className="flex items-center gap-3">

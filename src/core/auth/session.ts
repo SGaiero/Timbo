@@ -15,13 +15,21 @@ export async function getSessionUser(): Promise<User | null> {
   }
 }
 
+export type AccountType = "player" | "venue";
+
 export type CurrentProfile = {
   id: string;
   fullName: string;
   phone: string | null;
   cityId: number | null;
   avatarUrl: string | null;
+  accountType: AccountType | null;
 };
+
+/** Página inicial según el tipo de cuenta. */
+export function homeFor(accountType: AccountType | null): string {
+  return accountType === "venue" ? "/panel" : "/inicio";
+}
 
 export async function getCurrentProfile(): Promise<CurrentProfile | null> {
   if (!isSupabaseConfigured) return null;
@@ -34,7 +42,7 @@ export async function getCurrentProfile(): Promise<CurrentProfile | null> {
 
     const { data } = await supabase
       .from("profiles")
-      .select("id,full_name,phone,city_id,avatar_url")
+      .select("id,full_name,phone,city_id,avatar_url,account_type")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -45,6 +53,7 @@ export async function getCurrentProfile(): Promise<CurrentProfile | null> {
       phone: data.phone,
       cityId: data.city_id,
       avatarUrl: data.avatar_url,
+      accountType: data.account_type ?? null,
     };
   } catch {
     return null;

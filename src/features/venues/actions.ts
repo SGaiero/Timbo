@@ -19,6 +19,7 @@ function fail(error: unknown): FormState {
 function revalidateVenue() {
   revalidatePath("/panel");
   revalidatePath("/panel/canchas");
+  revalidatePath("/panel/reservas");
   revalidatePath("/panel/configuracion");
   revalidatePath("/canchas");
 }
@@ -227,6 +228,53 @@ export async function createCourt(
   return { status: "success", message: "Cancha agregada." };
 }
 
+const updateCourtSchema = z.object({
+  courtId: z.string().uuid(),
+  name: z.string().trim().min(2, "Ingresá el nombre de la cancha").max(40),
+  format: formatEnum,
+  surface: surfaceEnum,
+  isCovered: z.coerce.boolean(),
+  sortOrder: z.coerce.number().int().min(0).max(99),
+});
+
+export async function updateCourt(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parsed = updateCourtSchema.safeParse({
+    courtId: formData.get("courtId"),
+    name: formData.get("name"),
+    format: formData.get("format"),
+    surface: formData.get("surface"),
+    isCovered: formData.get("isCovered") === "on",
+    sortOrder: formData.get("sortOrder") ?? 0,
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Datos inválidos",
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("courts")
+    .update({
+      name: parsed.data.name,
+      format: parsed.data.format,
+      surface: parsed.data.surface,
+      is_covered: parsed.data.isCovered,
+      sort_order: parsed.data.sortOrder,
+    })
+    .eq("id", parsed.data.courtId);
+
+  if (error) return fail(error);
+
+  revalidateVenue();
+  return { status: "success", message: "Cancha actualizada." };
+}
+
 const rateSchema = z.object({
   courtId: z.string().uuid(),
   weekday: z.union([z.literal(""), z.coerce.number().int().min(0).max(6)]),
@@ -267,6 +315,50 @@ export async function addRate(
 
   revalidateVenue();
   return { status: "success", message: "Tarifa guardada." };
+}
+
+const updateRateSchema = z.object({
+  rateId: z.string().uuid(),
+  weekday: z.union([z.literal(""), z.coerce.number().int().min(0).max(6)]),
+  startsAt: z.string().regex(/^\d{2}:\d{2}$/, "Hora inválida"),
+  endsAt: z.string().regex(/^\d{2}:\d{2}$/, "Hora inválida"),
+  pricePerHour: z.coerce.number().min(0, "Precio inválido").max(10_000_000),
+});
+
+export async function updateRate(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parsed = updateRateSchema.safeParse({
+    rateId: formData.get("rateId"),
+    weekday: formData.get("weekday") ?? "",
+    startsAt: formData.get("startsAt"),
+    endsAt: formData.get("endsAt"),
+    pricePerHour: formData.get("pricePerHour"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Datos inválidos",
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("court_rates")
+    .update({
+      weekday: parsed.data.weekday === "" ? null : parsed.data.weekday,
+      starts_at: parsed.data.startsAt,
+      ends_at: parsed.data.endsAt,
+      price_per_hour: parsed.data.pricePerHour,
+    })
+    .eq("id", parsed.data.rateId);
+
+  if (error) return fail(error);
+
+  revalidateVenue();
+  return { status: "success", message: "Tarifa actualizada." };
 }
 
 const availabilitySchema = z.object({
@@ -311,6 +403,50 @@ export async function addAvailability(
   return { status: "success", message: "Franja de apertura agregada." };
 }
 
+const updateAvailabilitySchema = z.object({
+  availabilityId: z.string().uuid(),
+  weekday: z.coerce.number().int().min(0).max(6),
+  opensAt: z.string().regex(/^\d{2}:\d{2}$/, "Hora inválida"),
+  closesAt: z.string().regex(/^\d{2}:\d{2}$/, "Hora inválida"),
+  slotMinutes: z.coerce.number().int().min(30).max(180),
+});
+
+export async function updateAvailability(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parsed = updateAvailabilitySchema.safeParse({
+    availabilityId: formData.get("availabilityId"),
+    weekday: formData.get("weekday"),
+    opensAt: formData.get("opensAt"),
+    closesAt: formData.get("closesAt"),
+    slotMinutes: formData.get("slotMinutes") ?? 60,
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Datos inválidos",
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("court_availability")
+    .update({
+      weekday: parsed.data.weekday,
+      opens_at: parsed.data.opensAt,
+      closes_at: parsed.data.closesAt,
+      slot_minutes: parsed.data.slotMinutes,
+    })
+    .eq("id", parsed.data.availabilityId);
+
+  if (error) return fail(error);
+
+  revalidateVenue();
+  return { status: "success", message: "Franja actualizada." };
+}
+
 export async function toggleCourtActive(courtId: string): Promise<Result<null>> {
   if (!courtId) return err("Cancha inválida.");
 
@@ -353,6 +489,68 @@ export async function deleteAvailability(
     .delete()
     .eq("id", availabilityId);
   if (error) return err(businessMessage(error));
+  revalidateVenue();
+  return ok(null);
+}
+
+/* ------------------------------- Staff -------------------------------- */
+
+const addStaffSchema = z.object({
+  venueId: z.string().uuid(),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, "Ingresá un email válido"),
+  role: z.enum(["owner", "manager"]),
+});
+
+export async function addVenueStaff(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parsed = addStaffSchema.safeParse({
+    venueId: formData.get("venueId"),
+    email: formData.get("email"),
+    role: formData.get("role") === "owner" ? "owner" : "manager",
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Datos inválidos",
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_venue_staff", {
+    p_venue_id: parsed.data.venueId,
+    p_email: parsed.data.email,
+    p_role: parsed.data.role,
+  });
+
+  if (error) return fail(error);
+
+  revalidatePath("/panel/equipo");
+  revalidateVenue();
+  return { status: "success", message: "Persona sumada al equipo del complejo." };
+}
+
+export async function removeVenueStaff(
+  venueId: string,
+  profileId: string,
+): Promise<Result<null>> {
+  if (!venueId || !profileId) return err("Datos inválidos.");
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_venue_staff", {
+    p_venue_id: venueId,
+    p_profile_id: profileId,
+  });
+
+  if (error) return err(businessMessage(error));
+
+  revalidatePath("/panel/equipo");
   revalidateVenue();
   return ok(null);
 }
@@ -403,4 +601,16 @@ export async function addBlackout(
 
   revalidateVenue();
   return { status: "success", message: "Bloqueo agregado." };
+}
+
+export async function deleteBlackout(blackoutId: string): Promise<Result<null>> {
+  if (!blackoutId) return err("Bloqueo inválido.");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("court_blackouts")
+    .delete()
+    .eq("id", blackoutId);
+  if (error) return err(businessMessage(error));
+  revalidateVenue();
+  return ok(null);
 }

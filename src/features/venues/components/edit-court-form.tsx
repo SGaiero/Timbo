@@ -1,0 +1,102 @@
+"use client";
+
+import { useActionState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { FormAlert } from "@/components/ui/form-alert";
+import { Input, Label } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { initialFormState } from "@/core/forms/form-state";
+import { updateCourt } from "@/features/venues/actions";
+import type { VenueCourt } from "@/features/venues/data/queries";
+
+export function EditCourtForm({ court }: { court: VenueCourt }) {
+  const router = useRouter();
+  const [state, formAction] = useActionState(updateCourt, initialFormState);
+
+  useEffect(() => {
+    if (state.status === "success") {
+      router.refresh();
+    }
+  }, [state.status, router]);
+
+  return (
+    <form action={formAction} className="flex flex-col gap-3">
+      <input type="hidden" name="courtId" value={court.id} />
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`edit-court-name-${court.id}`}>Nombre</Label>
+          <Input
+            id={`edit-court-name-${court.id}`}
+            name="name"
+            defaultValue={court.name}
+            required
+            minLength={2}
+            maxLength={40}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`edit-court-format-${court.id}`}>Formato</Label>
+          <Select
+            id={`edit-court-format-${court.id}`}
+            name="format"
+            defaultValue={court.format}
+            required
+          >
+            <option value="f5">Fútbol 5</option>
+            <option value="f7">Fútbol 7</option>
+            <option value="f8">Fútbol 8</option>
+            <option value="f11">Fútbol 11</option>
+          </Select>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`edit-court-surface-${court.id}`}>Superficie</Label>
+          <Select
+            id={`edit-court-surface-${court.id}`}
+            name="surface"
+            defaultValue={court.surface}
+            required
+          >
+            <option value="synthetic">Sintético</option>
+            <option value="natural">Natural</option>
+            <option value="hybrid">Híbrido</option>
+            <option value="hard">Duro</option>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`edit-court-order-${court.id}`}>Orden</Label>
+          <Input
+            id={`edit-court-order-${court.id}`}
+            name="sortOrder"
+            type="number"
+            min={0}
+            max={99}
+            defaultValue={court.sortOrder}
+            inputMode="numeric"
+          />
+        </div>
+        <label className="flex items-end gap-2 pb-2 text-sm text-foreground-secondary">
+          <input
+            type="checkbox"
+            name="isCovered"
+            defaultChecked={court.isCovered}
+            className="size-4 accent-[var(--accent-primary)]"
+          />
+          Techada
+        </label>
+      </div>
+
+      <FormAlert status={state.status} message={state.message} />
+      <SubmitButton
+        label="Guardar cambios"
+        pendingLabel="Guardando..."
+        size="sm"
+        variant="secondary"
+      />
+    </form>
+  );
+}

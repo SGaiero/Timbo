@@ -13,6 +13,18 @@ export type VenueListItem = {
   address: string;
   cityName: string;
   status: VenueStatus;
+  formats: FootballFormat[];
+  minPrice: number | null;
+  hasCovered: boolean;
+};
+
+export type VenueFilters = {
+  query?: string;
+  cityId?: number;
+  format?: FootballFormat;
+  surface?: CourtSurface;
+  covered?: boolean;
+  maxPrice?: number;
 };
 
 export type CourtRate = {
@@ -38,6 +50,7 @@ export type VenueCourt = {
   surface: CourtSurface;
   isCovered: boolean;
   isActive: boolean;
+  sortOrder: number;
   rates: CourtRate[];
   availability: CourtAvailability[];
 };
@@ -68,35 +81,89 @@ export type MyVenue = {
   role: "owner" | "manager";
 };
 
+const FORMAT_ORDER: Record<FootballFormat, number> = {
+  f5: 1,
+  f7: 2,
+  f8: 3,
+  f11: 4,
+};
+
 export async function listActiveVenues(
-  query?: string,
-  cityId?: number,
+  filters: VenueFilters = {},
 ): Promise<VenueListItem[]> {
   if (!isSupabaseConfigured) return [];
   try {
     const supabase = await createClient();
     let request = supabase
       .from("venues")
-      .select("id,name,slug,address,status,city_id,cities(name)")
+      .select(
+        "id,name,slug,address,status,city_id,cities(name),courts(id,format,surface,is_covered,is_active,court_rates(price_per_hour))",
+      )
       .eq("status", "active")
       .order("name", { ascending: true })
       .limit(60);
 
-    const term = query?.trim();
+    const term = filters.query?.trim();
     if (term) request = request.ilike("name", `%${term}%`);
-    if (cityId && Number.isFinite(cityId)) request = request.eq("city_id", cityId);
+    if (filters.cityId && Number.isFinite(filters.cityId)) {
+      request = request.eq("city_id", filters.cityId);
+    }
 
     const { data, error } = await request;
     if (error || !data) return [];
 
-    return data.map((venue) => ({
-      id: venue.id,
-      name: venue.name,
-      slug: venue.slug,
-      address: venue.address,
-      cityName: venue.cities?.name ?? "",
-      status: venue.status,
-    }));
+    const hasCourtFilter = Boolean(
+      filters.format ||
+        filters.surface ||
+        filters.covered ||
+        (filters.maxPrice !== undefined && Number.isFinite(filters.maxPrice)),
+    );
+
+    const items: VenueListItem[] = [];
+
+    for (const venue of data) {
+      const activeCourts = (venue.courts ?? []).filter((court) => court.is_active);
+
+      if (hasCourtFilter) {
+        const matchingCourt = activeCourts.some((court) => {
+          if (filters.format && court.format !== filters.format) return false;
+          if (filters.surface && court.surface !== filters.surface) return false;
+          if (filters.covered && !court.is_covered) return false;
+          if (filters.maxPrice !== undefined && Number.isFinite(filters.maxPrice)) {
+            const prices = (court.court_rates ?? []).map((rate) => rate.price_per_hour);
+            if (prices.length === 0 || Math.min(...prices) > filters.maxPrice) {
+              return false;
+            }
+          }
+          return true;
+        });
+        if (!matchingCourt) continue;
+      }
+
+      const formats = Array.from(
+        new Set(activeCourts.map((court) => court.format)),
+      ).sort((a, b) => FORMAT_ORDER[a] - FORMAT_ORDER[b]);
+
+      const allPrices = activeCourts.flatMap((court) =>
+        (court.court_rates ?? []).map((rate) => rate.price_per_hour),
+      );
+      const minPrice = allPrices.length > 0 ? Math.min(...allPrices) : null;
+      const hasCovered = activeCourts.some((court) => court.is_covered);
+
+      items.push({
+        id: venue.id,
+        name: venue.name,
+        slug: venue.slug,
+        address: venue.address,
+        cityName: venue.cities?.name ?? "",
+        status: venue.status,
+        formats,
+        minPrice,
+        hasCovered,
+      });
+    }
+
+    return items;
   } catch {
     return [];
   }
@@ -217,6 +284,7 @@ async function withCourts(
       surface: court.surface,
       isCovered: court.is_covered,
       isActive: court.is_active,
+      sortOrder: court.sort_order,
       rates: (ratesResult.data ?? [])
         .filter((rate) => rate.court_id === court.id)
         .map((rate) => ({

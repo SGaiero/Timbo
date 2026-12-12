@@ -329,3 +329,41 @@ export async function cancelChallenge(challengeId: string): Promise<Result<null>
   revalidateChallenges(challengeId);
   return ok(null);
 }
+
+const recordScoreSchema = z.object({
+  matchId: z.string().uuid(),
+  homeScore: z.coerce.number().int().min(0, "Mínimo 0").max(99, "Máximo 99"),
+  awayScore: z.coerce.number().int().min(0, "Mínimo 0").max(99, "Máximo 99"),
+});
+
+export async function recordMatchScore(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parsed = recordScoreSchema.safeParse({
+    matchId: formData.get("matchId"),
+    homeScore: formData.get("homeScore"),
+    awayScore: formData.get("awayScore"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Marcador inválido.",
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("record_match_score", {
+    p_match_id: parsed.data.matchId,
+    p_home_score: parsed.data.homeScore,
+    p_away_score: parsed.data.awayScore,
+  });
+
+  if (error) return fail(error);
+
+  revalidatePath(`/partidos/${parsed.data.matchId}`);
+  revalidatePath("/buscar-partido");
+  revalidatePath("/equipos");
+  return { status: "success", message: "Resultado guardado." };
+}

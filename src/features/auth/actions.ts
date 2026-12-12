@@ -3,8 +3,10 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { homeFor } from "@/core/auth/session";
 import { isSupabaseConfigured } from "@/core/config/env";
 import { businessMessage } from "@/core/errors/business-errors";
+import { createAdminClient, getServiceRoleKey } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { AuthState } from "@/features/auth/types";
 
@@ -24,6 +26,8 @@ const loginSchema = z.object({
   password: z.string().min(1, "Ingresá tu contraseña"),
   next: z.string().nullish(),
 });
+
+const accountTypeSchema = z.enum(["player", "venue"]);
 
 const resetRequestSchema = z.object({
   email: emailSchema,
@@ -50,6 +54,7 @@ const registerSchema = z
     password: passwordSchema,
     confirmPassword: z.string(),
     next: z.string().nullish(),
+    accountType: accountTypeSchema.default("player"),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Las contraseñas no coinciden",
@@ -99,14 +104,25 @@ export async function signIn(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data: auth, error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
   });
 
   if (error) return { status: "error", message: businessMessage(error) };
 
-  redirect(safeNext(parsed.data.next, "/inicio"));
+  // Sin un destino explícito, cada cuenta aterriza en su propio panel.
+  let fallback = "/inicio";
+  if (auth.user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("account_type")
+      .eq("id", auth.user.id)
+      .maybeSingle();
+    fallback = homeFor(profile?.account_type ?? null);
+  }
+
+  redirect(safeNext(parsed.data.next, fallback));
 }
 
 export async function signUp(
@@ -121,6 +137,7 @@ export async function signUp(
     password: formData.get("password") ?? "",
     confirmPassword: formData.get("confirmPassword") ?? "",
     next: formData.get("next") ?? undefined,
+    accountType: formData.get("accountType") ?? "player",
   });
   if (!parsed.success) {
     return {
@@ -131,12 +148,17 @@ export async function signUp(
 
   const supabase = await createClient();
   const origin = await getOrigin();
-  const next = safeNext(parsed.data.next, "/onboarding");
+  const defaultNext =
+    parsed.data.accountType === "venue" ? "/panel" : "/onboarding";
+  const next = safeNext(parsed.data.next, defaultNext);
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      data: { full_name: parsed.data.fullName },
+      data: {
+        full_name: parsed.data.fullName,
+        account_type: parsed.data.accountType,
+      },
       emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
@@ -251,4 +273,38 @@ export async function updatePassword(
     status: "ok",
     message: "Contraseña actualizada. Ya podés usarla para entrar.",
   };
+}
+
+export async function deleteMyAccount(): Promise<{
+  ok: false;
+  error: string;
+} | never> {
+  if (!isSupabaseConfigured) {
+    return { ok: false, error: "Supabase no está configurado." };
+  }
+  if (!getServiceRoleKey()) {
+    return {
+      ok: false,
+      error:
+        "Falta SUPABASE_SERVICE_ROLE_KEY en el servidor para completar la baja.",
+    };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: "Iniciá sesión para eliminar tu cuenta." };
+  }
+
+  const admin = createAdminClient();
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+  if (error) {
+    return { ok: false, error: businessMessage(error) };
+  }
+
+  await supabase.auth.signOut();
+  redirect("/login");
 }

@@ -1,10 +1,15 @@
 "use client";
 
-import { Bell, X } from "lucide-react";
+import { Bell, CalendarCheck2, Check, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { formatDate, formatTime } from "@/core/utils/format";
 import { RespondChallengeInvitationButtons } from "@/features/matchmaking/components/respond-challenge-invitation-buttons";
+import {
+  markAllNotificationsRead,
+  markNotificationRead,
+} from "@/features/notifications/actions";
 import { RespondTeamInvitationButtons } from "@/features/teams/components/respond-team-invitation-buttons";
 
 export type BellTeamInvitation = {
@@ -27,16 +32,32 @@ export type BellChallengeInvitation = {
   message: string | null;
 };
 
+export type BellBookingNotification = {
+  id: string;
+  kind: string;
+  title: string;
+  body: string | null;
+  href: string | null;
+  createdAt: string;
+};
+
 export function InvitationsBell({
   teamInvitations,
   challengeInvitations,
+  bookingNotifications,
 }: {
   teamInvitations: BellTeamInvitation[];
   challengeInvitations: BellChallengeInvitation[];
+  bookingNotifications: BellBookingNotification[];
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [clearingAll, setClearingAll] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const count = teamInvitations.length + challengeInvitations.length;
+  const count =
+    teamInvitations.length +
+    challengeInvitations.length +
+    bookingNotifications.length;
 
   useEffect(() => {
     if (!open) return;
@@ -62,15 +83,25 @@ export function InvitationsBell({
     };
   }, [open]);
 
+  async function handleReadOne(id: string) {
+    await markNotificationRead(id);
+    router.refresh();
+  }
+
+  async function handleReadAll() {
+    setClearingAll(true);
+    await markAllNotificationsRead();
+    setClearingAll(false);
+    router.refresh();
+  }
+
   return (
     <div ref={containerRef} className="relative">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-label={
-          count > 0
-            ? `Invitaciones pendientes: ${count}`
-            : "Invitaciones pendientes"
+          count > 0 ? `Notificaciones pendientes: ${count}` : "Notificaciones"
         }
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -87,17 +118,17 @@ export function InvitationsBell({
       {open ? (
         <div
           role="dialog"
-          aria-label="Invitaciones pendientes"
+          aria-label="Notificaciones"
           className="absolute right-0 top-11 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-3 shadow-card"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-sm font-semibold tracking-tight">
-              Invitaciones{count > 0 ? ` (${count})` : ""}
+              Notificaciones{count > 0 ? ` (${count})` : ""}
             </p>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="Cerrar invitaciones"
+              aria-label="Cerrar notificaciones"
               className="grid size-7 place-items-center rounded-full text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
             >
               <X className="size-3.5" aria-hidden />
@@ -106,10 +137,71 @@ export function InvitationsBell({
 
           {count === 0 ? (
             <p className="rounded-sm bg-surface-sunken px-3 py-4 text-center text-sm text-muted">
-              No tenés invitaciones pendientes.
+              No tenés notificaciones pendientes.
             </p>
           ) : (
             <div className="max-h-[65vh] space-y-3 overflow-y-auto pr-0.5">
+              {bookingNotifications.length > 0 ? (
+                <section className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Reservas
+                    </p>
+                    <button
+                      type="button"
+                      disabled={clearingAll}
+                      onClick={handleReadAll}
+                      className="text-[11px] font-medium text-accent hover:underline disabled:opacity-50"
+                    >
+                      {clearingAll ? "Marcando..." : "Marcar leídas"}
+                    </button>
+                  </div>
+                  <ul className="space-y-2">
+                    {bookingNotifications.map((notification) => (
+                      <li
+                        key={notification.id}
+                        className="rounded-sm border border-line bg-surface-sunken p-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <Link
+                            href={notification.href ?? "/reservas"}
+                            onClick={() => {
+                              setOpen(false);
+                              void handleReadOne(notification.id);
+                            }}
+                            className="flex min-w-0 items-start gap-2 text-left hover:underline"
+                          >
+                            <CalendarCheck2
+                              className="mt-0.5 size-3.5 shrink-0 text-accent"
+                              aria-hidden
+                            />
+                            <span className="min-w-0">
+                              <span className="block text-sm font-semibold">
+                                {notification.title}
+                              </span>
+                              {notification.body ? (
+                                <span className="block text-xs text-muted">
+                                  {notification.body}
+                                </span>
+                              ) : null}
+                            </span>
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => void handleReadOne(notification.id)}
+                            aria-label="Marcar como leída"
+                            title="Marcar como leída"
+                            className="grid size-6 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface hover:text-foreground"
+                          >
+                            <Check className="size-3" aria-hidden />
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+
               {teamInvitations.length > 0 ? (
                 <section className="space-y-2">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
@@ -195,18 +287,25 @@ export function InvitationsBell({
 
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2">
             <Link
+              href="/reservas"
+              onClick={() => setOpen(false)}
+              className="text-xs font-medium text-accent hover:underline"
+            >
+              Mis reservas
+            </Link>
+            <Link
               href="/equipos"
               onClick={() => setOpen(false)}
               className="text-xs font-medium text-accent hover:underline"
             >
-              Ver equipos
+              Equipos
             </Link>
             <Link
               href="/buscar-partido"
               onClick={() => setOpen(false)}
               className="text-xs font-medium text-accent hover:underline"
             >
-              Ver partidos
+              Partidos
             </Link>
           </div>
         </div>

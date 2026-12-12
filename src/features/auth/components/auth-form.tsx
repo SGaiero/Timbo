@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Building2, Eye, EyeOff, Loader2, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -49,6 +49,45 @@ export function AuthForm({ mode, next }: AuthFormProps) {
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {next ? <input type="hidden" name="next" value={next} /> : null}
+
+      {isRegister ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-medium">¿Cómo vas a usar Timbo?</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line bg-surface p-3 transition-colors hover:bg-surface-raised has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+              <input
+                type="radio"
+                name="accountType"
+                value="player"
+                defaultChecked
+                className="sr-only"
+              />
+              <Trophy className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+              <span>
+                <span className="block text-sm font-semibold">Soy jugador</span>
+                <span className="block text-xs text-muted">
+                  Reservo canchas y busco rival.
+                </span>
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line bg-surface p-3 transition-colors hover:bg-surface-raised has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+              <input
+                type="radio"
+                name="accountType"
+                value="venue"
+                className="sr-only"
+              />
+              <Building2 className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+              <span>
+                <span className="block text-sm font-semibold">Tengo un complejo</span>
+                <span className="block text-xs text-muted">
+                  Gestiono canchas y reservas.
+                </span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+      ) : null}
 
       {isRegister ? (
         <div className="flex flex-col gap-1.5">

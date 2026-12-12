@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SetupNotice } from "@/components/layout/setup-notice";
 import { isSupabaseConfigured } from "@/core/config/env";
-import { getSessionUser } from "@/core/auth/session";
+import { getCurrentProfile, homeFor } from "@/core/auth/session";
 import { AuthForm } from "@/features/auth/components/auth-form";
 import { AuthScreen } from "@/features/auth/components/auth-screen";
 
@@ -13,9 +13,11 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
-  const user = await getSessionUser();
+  const profile = await getCurrentProfile();
   const { next, error } = await searchParams;
-  if (user) redirect(next?.startsWith("/") ? next : "/inicio");
+  if (profile) {
+    redirect(next?.startsWith("/") ? next : homeFor(profile.accountType));
+  }
 
   return (
     <AuthScreen
