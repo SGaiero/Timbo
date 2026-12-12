@@ -49,7 +49,7 @@ export default function PrivacyPage() {
             Tu teléfono nunca se publica en listados abiertos: solo se comparte
             con el complejo donde realizaste una reserva vigente para que puedan
             coordinar por WhatsApp o teléfono. Tu nombre y avatar son visibles
-            para tus compañeros de equipo y capitanes involucrados en un desafío.
+            para tus compañeros de equipo y capitanes involucrados en un partido.
           </p>
         </section>
 

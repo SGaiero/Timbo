@@ -6,7 +6,7 @@ import { Input, Label } from "@/components/ui/input";
 import { Select, Textarea } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialFormState } from "@/core/forms/form-state";
-import { isoToArgentinaInput } from "@/core/utils/datetime";
+import { isoToArgentinaInput, todayInArgentina } from "@/core/utils/datetime";
 import { formatDateTime } from "@/core/utils/format";
 import { createChallenge } from "@/features/matchmaking/actions";
 import type { CityOption } from "@/features/profile/data/queries";
@@ -23,6 +23,11 @@ type BookingOption = {
   endsAt: string;
 };
 
+function nextDay(date: string): string {
+  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
 export function CreateChallengeForm({
   teams,
   cities,
@@ -38,17 +43,25 @@ export function CreateChallengeForm({
   const initialBooking = bookings.find(
     (booking) => booking.id === initialBookingId,
   );
+  const today = todayInArgentina();
+
+  const initialStart = initialBooking
+    ? isoToArgentinaInput(initialBooking.startsAt)
+    : `${today}T20:00`;
+  const initialEnd = initialBooking
+    ? isoToArgentinaInput(initialBooking.endsAt)
+    : `${today}T21:00`;
+
   const [bookingId, setBookingId] = useState(initialBooking?.id ?? "");
-  const [teamId, setTeamId] = useState(initialBooking?.teamId ?? teams[0]?.id ?? "");
+  const [teamId, setTeamId] = useState(
+    initialBooking?.teamId ?? teams[0]?.id ?? "",
+  );
   const [cityId, setCityId] = useState(
     initialBooking?.venueCityId ? String(initialBooking.venueCityId) : "",
   );
-  const [windowStart, setWindowStart] = useState(
-    initialBooking ? isoToArgentinaInput(initialBooking.startsAt) : "",
-  );
-  const [windowEnd, setWindowEnd] = useState(
-    initialBooking ? isoToArgentinaInput(initialBooking.endsAt) : "",
-  );
+  const [date, setDate] = useState(initialStart.slice(0, 10));
+  const [startTime, setStartTime] = useState(initialStart.slice(11, 16));
+  const [endTime, setEndTime] = useState(initialEnd.slice(11, 16));
   const [visibility, setVisibility] = useState<"public" | "private">("public");
 
   function chooseBooking(id: string) {
@@ -57,9 +70,16 @@ export function CreateChallengeForm({
     if (!booking) return;
     setTeamId(booking.teamId);
     if (booking.venueCityId) setCityId(String(booking.venueCityId));
-    setWindowStart(isoToArgentinaInput(booking.startsAt));
-    setWindowEnd(isoToArgentinaInput(booking.endsAt));
+    const start = isoToArgentinaInput(booking.startsAt);
+    const end = isoToArgentinaInput(booking.endsAt);
+    setDate(start.slice(0, 10));
+    setStartTime(start.slice(11, 16));
+    setEndTime(end.slice(11, 16));
   }
+
+  const endDate = endTime <= startTime ? nextDay(date) : date;
+  const windowStart = date && startTime ? `${date}T${startTime}` : "";
+  const windowEnd = date && endTime ? `${endDate}T${endTime}` : "";
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -134,29 +154,42 @@ export function CreateChallengeForm({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <input type="hidden" name="windowStart" value={windowStart} />
+      <input type="hidden" name="windowEnd" value={windowEnd} />
+
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        <div className="col-span-2 flex flex-col gap-1.5 sm:col-span-1">
+          <Label htmlFor="challenge-date">Fecha</Label>
+          <Input
+            id="challenge-date"
+            type="date"
+            min={today}
+            required
+            value={date}
+            disabled={Boolean(bookingId)}
+            onChange={(event) => setDate(event.target.value)}
+          />
+        </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="challenge-start">Desde</Label>
           <Input
             id="challenge-start"
-            name="windowStart"
-            type="datetime-local"
+            type="time"
             required
-            value={windowStart}
-            readOnly={Boolean(bookingId)}
-            onChange={(event) => setWindowStart(event.target.value)}
+            value={startTime}
+            disabled={Boolean(bookingId)}
+            onChange={(event) => setStartTime(event.target.value)}
           />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="challenge-end">Hasta</Label>
           <Input
             id="challenge-end"
-            name="windowEnd"
-            type="datetime-local"
+            type="time"
             required
-            value={windowEnd}
-            readOnly={Boolean(bookingId)}
-            onChange={(event) => setWindowEnd(event.target.value)}
+            value={endTime}
+            disabled={Boolean(bookingId)}
+            onChange={(event) => setEndTime(event.target.value)}
           />
         </div>
       </div>
@@ -212,7 +245,7 @@ export function CreateChallengeForm({
 
       <FormAlert status={state.status} message={state.message} />
       <SubmitButton
-        label={bookingId ? "Publicar con esta cancha" : "Publicar desafío"}
+        label={bookingId ? "Publicar con esta cancha" : "Publicar partido"}
         pendingLabel="Publicando..."
       />
     </form>

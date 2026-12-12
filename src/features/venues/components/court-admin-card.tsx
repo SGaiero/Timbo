@@ -17,9 +17,9 @@ import type { VenueCourt } from "@/features/venues/data/queries";
 
 const surfaceLabels: Record<string, string> = {
   synthetic: "Sintético",
-  natural: "Natural",
-  hybrid: "Híbrido",
-  hard: "Duro",
+  natural: "Césped natural",
+  hybrid: "Parquet",
+  hard: "Cemento",
 };
 
 export function CourtAdminCard({ court }: { court: VenueCourt }) {

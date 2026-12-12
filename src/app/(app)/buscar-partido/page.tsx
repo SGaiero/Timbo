@@ -58,7 +58,7 @@ export default async function MatchmakingPage({
         <EmptyState
           icon={Swords}
           title="Entrá para buscar rival"
-          description="Publicá tu desafío o postulate al de otro equipo de tu zona."
+          description="Publicá tu partido o postulate al de otro equipo de tu zona."
           action={
             <Link
               href="/login?next=/buscar-partido"
@@ -222,7 +222,7 @@ export default async function MatchmakingPage({
         <section id="desafios" className="min-w-0 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-foreground">
-              Desafíos públicos
+              Partidos públicos
             </h2>
             <span className="text-xs text-muted">
               {openChallenges.length} disponible
@@ -235,8 +235,8 @@ export default async function MatchmakingPage({
               icon={Swords}
               title={
                 filtering
-                  ? "No hay desafíos con esos filtros"
-                  : "No hay desafíos públicos"
+                  ? "No hay partidos con esos filtros"
+                  : "No hay partidos públicos"
               }
               description={
                 filtering
@@ -293,7 +293,7 @@ export default async function MatchmakingPage({
                           {challenge.teamName}
                         </span>
                         <FormatBadge format={challenge.teamFormat} />
-                        {mine ? <Badge tone="accent">Tu desafío</Badge> : null}
+                        {mine ? <Badge tone="accent">Tu partido</Badge> : null}
                       </div>
 
                       <p className="flex items-center gap-1.5 text-xs text-muted">
@@ -313,7 +313,7 @@ export default async function MatchmakingPage({
                         href={`/buscar-partido/${challenge.id}`}
                         className="mt-auto inline-flex h-8 items-center justify-center rounded-sm bg-accent px-3 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
                       >
-                        {mine ? "Ver mi desafío" : "Postularme"}
+                        {mine ? "Ver mi partido" : "Postularme"}
                       </Link>
                     </Card>
                   </li>
@@ -369,7 +369,7 @@ export default async function MatchmakingPage({
             {myChallenges.length > 0 ? (
               <section className="space-y-2.5">
                 <h2 className="text-sm font-semibold text-foreground">
-                  Mis desafíos
+                  Partidos publicados
                 </h2>
                 <div className="overflow-hidden rounded-lg border border-line bg-surface">
                   <ul className="divide-y divide-line">

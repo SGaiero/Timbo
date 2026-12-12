@@ -46,7 +46,7 @@ export function CreateChallengeDrawer({
     <>
       <Button type="button" size="sm" onClick={() => setOpen(true)}>
         <Plus className="size-3.5" aria-hidden />
-        Publicar desafío
+        Publicar partido
       </Button>
 
       {open ? (
@@ -54,7 +54,7 @@ export function CreateChallengeDrawer({
           className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
-          aria-label="Publicar desafío"
+          aria-label="Publicar partido"
           onClick={(event) => {
             if (event.target === event.currentTarget) setOpen(false);
           }}
@@ -63,7 +63,7 @@ export function CreateChallengeDrawer({
             <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
               <div>
                 <h2 className="text-base font-semibold tracking-tight text-foreground">
-                  Publicar desafío
+                  Publicar partido
                 </h2>
                 <p className="text-xs text-muted">
                   Vinculá una reserva o proponé día y horario.

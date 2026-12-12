@@ -58,7 +58,7 @@ export default async function HomePage() {
     ["open", "negotiating", "matched"].includes(nextChallenge.status);
   const shareText = nextBooking
     ? nextChallenge
-      ? `Tengo partido en ${nextBooking.venueName} (${formatDateTime(nextBooking.startsAt)}). Entrá a ver el desafío: ${env.siteUrl}/buscar-partido/${nextChallenge.id}`
+      ? `Tengo partido en ${nextBooking.venueName} (${formatDateTime(nextBooking.startsAt)}). Entrá a ver el partido: ${env.siteUrl}/buscar-partido/${nextChallenge.id}`
       : `Tengo cancha en ${nextBooking.venueName} (${formatDateTime(nextBooking.startsAt)}). ¿Jugamos? ${env.siteUrl}/reservas/${nextBooking.id}`
     : "";
   const shareWhatsapp = nextBooking
@@ -128,7 +128,7 @@ export default async function HomePage() {
                   href={`/buscar-partido/${nextChallenge.id}`}
                   className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-accent px-3.5 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
                 >
-                  Ver desafío
+                  Ver partido
                   <ArrowRight className="size-3.5" aria-hidden />
                 </Link>
               ) : nextBooking.teamId &&

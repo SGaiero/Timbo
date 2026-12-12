@@ -31,7 +31,7 @@ import {
 } from "@/features/matchmaking/data/queries";
 import { listMyTeams } from "@/features/teams/data/queries";
 
-export const metadata: Metadata = { title: "Desafío" };
+export const metadata: Metadata = { title: "Partido" };
 
 export default async function ChallengePage({
   params,
@@ -385,7 +385,7 @@ export default async function ChallengePage({
                 <div className="border-t border-line pt-3">
                   <CopyLinkButton
                     path={`/buscar-partido/${challenge.id}`}
-                    label={isPrivate ? "Copiar link privado" : "Compartir desafío"}
+                    label={isPrivate ? "Copiar link privado" : "Compartir partido"}
                   />
                 </div>
               </CardContent>

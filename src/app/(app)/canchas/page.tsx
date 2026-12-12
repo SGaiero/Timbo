@@ -17,9 +17,9 @@ export const metadata: Metadata = { title: "Canchas" };
 const FORMATS = ["f5", "f7", "f8", "f11"] as const;
 const SURFACES = [
   { value: "synthetic", label: "Sintético" },
-  { value: "natural", label: "Natural" },
-  { value: "hybrid", label: "Híbrido" },
-  { value: "hard", label: "Duro" },
+  { value: "natural", label: "Césped natural" },
+  { value: "hybrid", label: "Parquet" },
+  { value: "hard", label: "Cemento" },
 ] as const;
 
 export default async function VenuesPage({

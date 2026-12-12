@@ -166,8 +166,8 @@ export async function createChallenge(
     status: "success",
     message:
       parsed.data.visibility === "private"
-        ? "Desafío privado creado. Invitá al rival desde la app o compartí el link."
-        : "Desafío publicado.",
+        ? "Partido privado creado. Invitá al rival desde la app o compartí el link."
+        : "Partido publicado.",
   };
 }
 
@@ -195,7 +195,7 @@ export async function attachBooking(
     message:
       data?.status === "matched"
         ? "Reserva vinculada. ¡Partido cerrado!"
-        : "Reserva vinculada al desafío.",
+        : "Reserva vinculada al partido.",
   };
 }
 
@@ -318,7 +318,7 @@ export async function cancelChallengeInvitation(
 }
 
 export async function cancelChallenge(challengeId: string): Promise<Result<null>> {
-  if (!challengeId) return err("Desafío inválido.");
+  if (!challengeId) return err("Partido inválido.");
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("cancel_challenge", {

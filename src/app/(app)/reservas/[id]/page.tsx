@@ -206,7 +206,7 @@ export default async function BookingDetailPage({
                         href={`/buscar-partido/${publishedChallenge.id}`}
                         className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
                       >
-                        Ver desafío
+                        Ver partido
                         <ArrowRight className="size-4" aria-hidden />
                       </Link>
                     </div>

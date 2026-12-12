@@ -243,7 +243,7 @@ export function InvitationsBell({
               {challengeInvitations.length > 0 ? (
                 <section className="space-y-2">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                    Para jugar un desafío
+                    Para jugar un partido
                   </p>
                   <ul className="space-y-2">
                     {challengeInvitations.map((invitation) => (

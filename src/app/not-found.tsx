@@ -11,7 +11,7 @@ export default function NotFound() {
         No encontramos esta página
       </h1>
       <p className="mt-2 text-sm text-muted">
-        Puede que el complejo, equipo o desafío ya no exista o no tengas permiso
+        Puede que el complejo, equipo o partido ya no exista o no tengas permiso
         para verlo.
       </p>
       <Link

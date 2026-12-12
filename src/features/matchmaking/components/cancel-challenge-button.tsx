@@ -11,7 +11,7 @@ export function CancelChallengeButton({ challengeId }: { challengeId: string }) 
   const [error, setError] = useState("");
 
   async function handleCancel() {
-    if (!window.confirm("¿Cancelar el desafío? Las postulaciones quedan sin efecto.")) {
+    if (!window.confirm("¿Cancelar el partido? Las postulaciones quedan sin efecto.")) {
       return;
     }
     setPending(true);
@@ -38,7 +38,7 @@ export function CancelChallengeButton({ challengeId }: { challengeId: string }) 
         ) : (
           <X className="size-4" aria-hidden />
         )}
-        {pending ? "Cancelando..." : "Cancelar desafío"}
+        {pending ? "Cancelando..." : "Cancelar partido"}
       </button>
       {error ? <p className="text-xs text-danger">{error}</p> : null}
     </div>

@@ -16,9 +16,9 @@ export const metadata: Metadata = { title: "Complejo" };
 
 const surfaceLabels: Record<string, string> = {
   synthetic: "Sintético",
-  natural: "Natural",
-  hybrid: "Híbrido",
-  hard: "Duro",
+  natural: "Césped natural",
+  hybrid: "Parquet",
+  hard: "Cemento",
 };
 
 export default async function VenuePage({

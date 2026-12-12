@@ -171,7 +171,7 @@ export default async function MatchDetailPage({
           {match.notes ? (
             <Card>
               <CardHeader>
-                <CardTitle>Notas del desafío</CardTitle>
+                <CardTitle>Notas del partido</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="rounded-sm bg-surface-sunken px-3 py-2 text-sm text-foreground-secondary">
@@ -297,7 +297,7 @@ export default async function MatchDetailPage({
                         className="inline-flex h-9 items-center justify-center gap-1.5 text-xs font-medium text-muted hover:text-foreground"
                       >
                         <Swords className="size-3.5" aria-hidden />
-                        Ver desafío original
+                        Ver publicación original
                       </Link>
                     ) : null}
                   </div>

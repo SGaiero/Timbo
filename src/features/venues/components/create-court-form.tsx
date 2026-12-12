@@ -51,9 +51,9 @@ export function CreateCourtForm({ venueId }: { venueId: string }) {
             required
           >
             <option value="synthetic">Sintético</option>
-            <option value="natural">Natural</option>
-            <option value="hybrid">Híbrido</option>
-            <option value="hard">Duro</option>
+            <option value="natural">Césped natural</option>
+            <option value="hybrid">Parquet</option>
+            <option value="hard">Cemento</option>
           </Select>
         </div>
       </div>
