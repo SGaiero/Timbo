@@ -119,7 +119,7 @@ function BookingSection({
   return (
     <section className="space-y-2">
       <h2 className="text-base font-semibold tracking-tight">{title}</h2>
-      <ul className="space-y-2">
+      <ul className="grid gap-3 md:grid-cols-2">
         {bookings.map((booking) => {
           const cancellable = showActions && canCancel(booking);
 

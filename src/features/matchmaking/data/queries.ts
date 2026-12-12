@@ -1,4 +1,5 @@
 import { isSupabaseConfigured } from "@/core/config/env";
+import { argentinaLocalToIso } from "@/core/utils/datetime";
 import type { Database } from "@/types/database.types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -23,6 +24,8 @@ export type ChallengeListItem = {
   bookingId: string | null;
   splitCost: boolean;
   notes: string | null;
+  bookingVenueName: string | null;
+  bookingCourtName: string | null;
 };
 
 export type ChallengeApplication = {
@@ -124,18 +127,37 @@ export type MatchItem = {
   venueName: string | null;
 };
 
-export async function listOpenChallenges(): Promise<ChallengeListItem[]> {
+export async function listOpenChallenges(filters?: {
+  cityId?: number;
+  date?: string;
+  format?: Database["public"]["Enums"]["football_format"];
+}): Promise<ChallengeListItem[]> {
   if (!isSupabaseConfigured) return [];
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase
+    let query = supabase
       .from("challenges")
       .select(
-        "id,team_id,city_id,window_start,window_end,status,visibility,booking_id,split_cost,notes,teams(name,format),cities(name)",
+        "id,team_id,city_id,window_start,window_end,status,visibility,booking_id,split_cost,notes,teams!inner(name,format),cities(name),bookings(starts_at,ends_at,courts(name,venues(name)))",
       )
       .in("status", ["open", "negotiating"])
       .eq("visibility", "public")
-      .gte("window_end", new Date().toISOString())
+      .gte("window_end", new Date().toISOString());
+
+    if (filters?.cityId) query = query.eq("city_id", filters.cityId);
+    if (filters?.format) query = query.eq("teams.format", filters.format);
+    if (filters?.date) {
+      const dayStart = argentinaLocalToIso(`${filters.date}T00:00`);
+      const next = new Date(`${filters.date}T12:00:00Z`);
+      next.setUTCDate(next.getUTCDate() + 1);
+      const nextDate = next.toISOString().slice(0, 10);
+      const dayEnd = argentinaLocalToIso(`${nextDate}T00:00`);
+      if (dayStart && dayEnd) {
+        query = query.lt("window_start", dayEnd).gt("window_end", dayStart);
+      }
+    }
+
+    const { data, error } = await query
       .order("window_start", { ascending: true })
       .limit(50);
 
@@ -155,6 +177,8 @@ export async function listOpenChallenges(): Promise<ChallengeListItem[]> {
       bookingId: challenge.booking_id,
       splitCost: challenge.split_cost,
       notes: challenge.notes,
+      bookingVenueName: challenge.bookings?.courts?.venues?.name ?? null,
+      bookingCourtName: challenge.bookings?.courts?.name ?? null,
     }));
   } catch {
     return [];
@@ -168,7 +192,7 @@ export async function listMyChallenges(teamIds: string[]): Promise<ChallengeList
     const { data, error } = await supabase
       .from("challenges")
       .select(
-        "id,team_id,city_id,window_start,window_end,status,visibility,booking_id,split_cost,notes,teams(name,format),cities(name)",
+        "id,team_id,city_id,window_start,window_end,status,visibility,booking_id,split_cost,notes,teams(name,format),cities(name),bookings(starts_at,ends_at,courts(name,venues(name)))",
       )
       .in("team_id", teamIds)
       .order("window_start", { ascending: false })
@@ -190,9 +214,30 @@ export async function listMyChallenges(teamIds: string[]): Promise<ChallengeList
       bookingId: challenge.booking_id,
       splitCost: challenge.split_cost,
       notes: challenge.notes,
+      bookingVenueName: challenge.bookings?.courts?.venues?.name ?? null,
+      bookingCourtName: challenge.bookings?.courts?.name ?? null,
     }));
   } catch {
     return [];
+  }
+}
+
+export async function getChallengeByBookingId(
+  bookingId: string,
+): Promise<{ id: string; status: ChallengeStatus; visibility: ChallengeVisibility } | null> {
+  if (!isSupabaseConfigured || !bookingId) return null;
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("challenges")
+      .select("id,status,visibility")
+      .eq("booking_id", bookingId)
+      .maybeSingle();
+
+    if (error || !data) return null;
+    return { id: data.id, status: data.status, visibility: data.visibility };
+  } catch {
+    return null;
   }
 }
 

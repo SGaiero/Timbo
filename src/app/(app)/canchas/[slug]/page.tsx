@@ -160,6 +160,7 @@ export default async function VenuePage({
                     <AvailabilityPicker
                       courtId={court.id}
                       courtName={court.name}
+                      venueName={venue.name}
                       venueSlug={venue.slug}
                       teams={compatibleTeams}
                       isAuthed={Boolean(user)}

@@ -12,6 +12,8 @@ export type BookingListItem = {
   courtFormat: FootballFormat;
   venueName: string;
   venueSlug: string;
+  venueCityId: number | null;
+  venueCityName: string;
   teamId: string | null;
   teamName: string | null;
   startsAt: string;
@@ -34,10 +36,10 @@ export type BookingDetail = BookingListItem & {
 };
 
 const BOOKING_SELECT =
-  "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts(name,format,venue_id,venues(name,slug,cancellation_hours))";
+  "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,teams(name),courts(name,format,venue_id,venues(name,slug,cancellation_hours,cities(id,name)))";
 
 const BOOKING_DETAIL_SELECT =
-  "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,hold_expires_at,created_at,cancelled_at,cancellation_reason,teams(name),courts(name,format,venue_id,venues(name,slug,address,phone,cancellation_hours,cities(name)))";
+  "id,court_id,team_id,starts_at,ends_at,status,price_total,notes,hold_expires_at,created_at,cancelled_at,cancellation_reason,teams(name),courts(name,format,venue_id,venues(name,slug,address,phone,cancellation_hours,cities(id,name)))";
 
 type BookingRow = {
   id: string;
@@ -57,6 +59,7 @@ type BookingRow = {
       name: string;
       slug: string;
       cancellation_hours: number;
+      cities: { id: number; name: string } | null;
     } | null;
   } | null;
 };
@@ -69,6 +72,8 @@ function mapBooking(row: BookingRow): BookingListItem {
     courtFormat: row.courts?.format ?? "f5",
     venueName: row.courts?.venues?.name ?? "Complejo",
     venueSlug: row.courts?.venues?.slug ?? "",
+    venueCityId: row.courts?.venues?.cities?.id ?? null,
+    venueCityName: row.courts?.venues?.cities?.name ?? "",
     teamId: row.team_id,
     teamName: row.teams?.name ?? null,
     startsAt: row.starts_at,
@@ -129,7 +134,7 @@ type BookingDetailRow = {
       address: string;
       phone: string | null;
       cancellation_hours: number;
-      cities: { name: string } | null;
+      cities: { id: number; name: string } | null;
     } | null;
   } | null;
 };

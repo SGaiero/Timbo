@@ -6,7 +6,6 @@ import { CopyLinkButton } from "@/components/domain/copy-link-button";
 import { FormatBadge, BookingStatusBadge } from "@/components/domain/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { getSessionUser } from "@/core/auth/session";
 import { formatARS, formatDateTime } from "@/core/utils/format";
 import { listTeamBookings } from "@/features/bookings/data/queries";
@@ -55,7 +54,9 @@ export default async function TeamPage({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-2xl font-bold tracking-tight">{team.name}</h1>
+            <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
+              {team.name}
+            </h1>
             <FormatBadge format={team.format} />
             {team.isCaptain ? <Badge tone="accent">Capitán</Badge> : null}
           </div>
@@ -92,230 +93,236 @@ export default async function TeamPage({
         }))}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="size-4 text-accent" aria-hidden />
-              Plantel
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-y divide-line">
-              {team.members.map((member) => (
-                <li
-                  key={member.profileId}
-                  className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-raised text-xs font-bold">
-                      {member.avatarUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={member.avatarUrl}
-                          alt=""
-                          className="size-full object-cover"
-                        />
-                      ) : (
-                        member.fullName.charAt(0).toUpperCase()
-                      )}
-                    </span>
-                    <div>
-                      <p className="text-sm font-medium">
-                        {member.fullName}
-                        {member.profileId === user.id ? " (vos)" : ""}
-                      </p>
-                      <p className="text-xs text-muted">
-                        {member.role === "captain" ? "Capitán" : "Jugador"}
-                        {member.jerseyNumber ? ` · #${member.jerseyNumber}` : ""}
-                        {member.status === "left" ? " · Salió" : ""}
-                      </p>
-                    </div>
-                  </div>
-                  {member.role === "captain" ? (
-                    <Trophy className="size-4 text-accent" aria-label="Capitán" />
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CalendarDays className="size-4 text-accent" aria-hidden />
-              Próximos turnos del equipo
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {bookings.length === 0 ? (
-              <p className="text-sm text-muted">
-                No hay reservas vigentes.{" "}
-                <Link href="/canchas" className="font-medium text-accent hover:underline">
-                  Reservar cancha
-                </Link>
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {bookings.slice(0, 3).map((booking) => (
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div className="min-w-0 space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="size-4 text-accent" aria-hidden />
+                Plantel
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="divide-y divide-line">
+                {team.members.map((member) => (
                   <li
-                    key={booking.id}
-                    className="flex items-start justify-between gap-2 rounded-sm bg-surface-sunken px-2.5 py-2"
+                    key={member.profileId}
+                    className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
                   >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">
-                        {booking.venueName} · {booking.courtName}
-                      </p>
-                      <p className="text-xs text-muted">
-                        {formatDateTime(booking.startsAt)} · {formatARS(booking.priceTotal)}
-                      </p>
+                    <div className="flex items-center gap-2">
+                      <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-raised text-xs font-bold">
+                        {member.avatarUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={member.avatarUrl}
+                            alt=""
+                            className="size-full object-cover"
+                          />
+                        ) : (
+                          member.fullName.charAt(0).toUpperCase()
+                        )}
+                      </span>
+                      <div>
+                        <p className="text-sm font-medium">
+                          {member.fullName}
+                          {member.profileId === user.id ? " (vos)" : ""}
+                        </p>
+                        <p className="text-xs text-muted">
+                          {member.role === "captain" ? "Capitán" : "Jugador"}
+                          {member.jerseyNumber ? ` · #${member.jerseyNumber}` : ""}
+                          {member.status === "left" ? " · Salió" : ""}
+                        </p>
+                      </div>
                     </div>
-                    <BookingStatusBadge status={booking.status} />
+                    {member.role === "captain" ? (
+                      <Trophy className="size-4 text-accent" aria-label="Capitán" />
+                    ) : null}
                   </li>
                 ))}
               </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
 
-      {team.isCaptain ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Card className="sm:col-span-2">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <UserPlus className="size-4 text-accent" aria-hidden />
-                Invitar jugadores
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="gap-5">
-              <InvitePlayerForm teamId={team.id} />
+          {team.isCaptain ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <UserPlus className="size-4 text-accent" aria-hidden />
+                  Invitar jugadores
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="gap-5">
+                <InvitePlayerForm teamId={team.id} />
 
-              {sentInvitations.length > 0 ? (
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                    Invitaciones enviadas
+                {sentInvitations.length > 0 ? (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                      Invitaciones enviadas
+                    </p>
+                    <ul className="divide-y divide-line rounded-sm border border-line">
+                      {sentInvitations.map((invitation) => (
+                        <li
+                          key={invitation.id}
+                          className="flex items-center justify-between gap-3 px-3 py-2"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-raised text-xs font-bold">
+                              {invitation.avatarUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={invitation.avatarUrl}
+                                  alt=""
+                                  className="size-full object-cover"
+                                />
+                              ) : (
+                                invitation.fullName.charAt(0).toUpperCase()
+                              )}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium">
+                                {invitation.fullName}
+                              </p>
+                              <p className="text-xs text-muted">
+                                Esperando respuesta
+                              </p>
+                            </div>
+                          </div>
+                          <CancelTeamInvitationButton
+                            invitationId={invitation.id}
+                            teamId={team.id}
+                            playerName={invitation.fullName}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                <div className="border-t border-line pt-4">
+                  <p className="mb-3 flex items-center gap-2 text-sm font-semibold">
+                    <Link2 className="size-4 text-accent" aria-hidden />
+                    O compartí un link
                   </p>
-                  <ul className="divide-y divide-line rounded-sm border border-line">
-                    {sentInvitations.map((invitation) => (
-                      <li
-                        key={invitation.id}
-                        className="flex items-center justify-between gap-3 px-3 py-2"
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-raised text-xs font-bold">
-                            {invitation.avatarUrl ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={invitation.avatarUrl}
-                                alt=""
-                                className="size-full object-cover"
-                              />
-                            ) : (
-                              invitation.fullName.charAt(0).toUpperCase()
-                            )}
-                          </span>
+                  <CreateInviteForm teamId={team.id} />
+
+                  {activeInvites.length > 0 ? (
+                    <ul className="mt-3 space-y-2">
+                      {activeInvites.map((invite) => (
+                        <li
+                          key={invite.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-surface-sunken px-2.5 py-2"
+                        >
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium">
-                              {invitation.fullName}
+                            <p className="truncate font-mono text-xs text-foreground-secondary">
+                              /unirse/{invite.token}
                             </p>
-                            <p className="text-xs text-muted">
-                              Esperando respuesta
+                            <p className="text-[11px] text-muted">
+                              {invite.maxUses
+                                ? `Hasta ${invite.maxUses} usos`
+                                : "Sin límite de usos"}
+                              {invite.expiresAt
+                                ? ` · vence ${new Date(invite.expiresAt).toLocaleDateString("es-AR")}`
+                                : ""}
                             </p>
                           </div>
-                        </div>
-                        <CancelTeamInvitationButton
-                          invitationId={invitation.id}
-                          teamId={team.id}
-                          playerName={invitation.fullName}
-                        />
-                      </li>
-                    ))}
-                  </ul>
+                          <div className="flex items-center gap-2">
+                            <CopyLinkButton path={`/unirse/${invite.token}`} />
+                            <RevokeInviteButton inviteId={invite.id} teamId={team.id} />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 text-xs text-muted">
+                      Generá un link y compartilo por WhatsApp. Quien lo abra se suma solo.
+                    </p>
+                  )}
                 </div>
-              ) : null}
+              </CardContent>
+            </Card>
+          ) : null}
 
-              <div className="border-t border-line pt-4">
-                <p className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                  <Link2 className="size-4 text-accent" aria-hidden />
-                  O compartí un link
-                </p>
-                <CreateInviteForm teamId={team.id} />
+          {team.isCaptain ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Dorsales</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <JerseyNumbersForm
+                  teamId={team.id}
+                  members={activeMembers.map((member) => ({
+                    profileId: member.profileId,
+                    fullName: member.fullName,
+                    jerseyNumber: member.jerseyNumber,
+                    role: member.role,
+                  }))}
+                />
+              </CardContent>
+            </Card>
+          ) : null}
+        </div>
 
-                {activeInvites.length > 0 ? (
-                  <ul className="mt-3 space-y-2">
-                    {activeInvites.map((invite) => (
+        <aside className="space-y-4">
+          <div className="space-y-4 lg:sticky lg:top-20">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CalendarDays className="size-4 text-accent" aria-hidden />
+                  Próximos turnos
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {bookings.length === 0 ? (
+                  <p className="text-sm text-muted">
+                    No hay reservas vigentes.{" "}
+                    <Link href="/canchas" className="font-medium text-accent hover:underline">
+                      Reservar cancha
+                    </Link>
+                  </p>
+                ) : (
+                  <ul className="space-y-2">
+                    {bookings.slice(0, 3).map((booking) => (
                       <li
-                        key={invite.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-surface-sunken px-2.5 py-2"
+                        key={booking.id}
+                        className="flex items-start justify-between gap-2 rounded-sm bg-surface-sunken px-2.5 py-2"
                       >
                         <div className="min-w-0">
-                          <p className="truncate font-mono text-xs text-foreground-secondary">
-                            /unirse/{invite.token}
+                          <p className="truncate text-sm font-medium">
+                            {booking.venueName} · {booking.courtName}
                           </p>
-                          <p className="text-[11px] text-muted">
-                            {invite.maxUses
-                              ? `Hasta ${invite.maxUses} usos`
-                              : "Sin límite de usos"}
-                            {invite.expiresAt
-                              ? ` · vence ${new Date(invite.expiresAt).toLocaleDateString("es-AR")}`
-                              : ""}
+                          <p className="text-xs text-muted">
+                            {formatDateTime(booking.startsAt)} · {formatARS(booking.priceTotal)}
                           </p>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <CopyLinkButton path={`/unirse/${invite.token}`} />
-                          <RevokeInviteButton inviteId={invite.id} teamId={team.id} />
-                        </div>
+                        <BookingStatusBadge status={booking.status} />
                       </li>
                     ))}
                   </ul>
-                ) : (
-                  <p className="mt-3 text-xs text-muted">
-                    Generá un link y compartilo por WhatsApp. Quien lo abra se suma solo.
-                  </p>
                 )}
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Editar equipo</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <EditTeamForm
-                teamId={team.id}
-                defaultName={team.name}
-                defaultDescription={team.description ?? ""}
-              />
-            </CardContent>
-          </Card>
-        </div>
-      ) : null}
+            {team.isCaptain ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Editar equipo</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <EditTeamForm
+                    teamId={team.id}
+                    defaultName={team.name}
+                    defaultDescription={team.description ?? ""}
+                  />
+                </CardContent>
+              </Card>
+            ) : null}
 
-      {team.isCaptain ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Dorsales</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <JerseyNumbersForm
-              teamId={team.id}
-              members={activeMembers.map((member) => ({
-                profileId: member.profileId,
-                fullName: member.fullName,
-                jerseyNumber: member.jerseyNumber,
-                role: member.role,
-              }))}
-            />
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {canLeave ? (
-        <LeaveTeamButton teamId={team.id} teamName={team.name} />
-      ) : null}
+            {canLeave ? (
+              <LeaveTeamButton teamId={team.id} teamName={team.name} />
+            ) : null}
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

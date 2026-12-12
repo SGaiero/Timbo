@@ -25,9 +25,13 @@ function revalidateChallenges(challengeId?: string) {
 
 const createChallengeSchema = z.object({
   teamId: z.string().uuid(),
-  cityId: z.coerce.number().int().positive("Elegí una ciudad"),
+  cityId: z.preprocess(
+    (value) => (value === "" || value === null ? undefined : value),
+    z.coerce.number().int().positive("Elegí una ciudad").optional(),
+  ),
   windowStart: z.string().min(10),
   windowEnd: z.string().min(10),
+  bookingId: z.string().uuid().optional(),
   splitCost: z.coerce.boolean(),
   visibility: z.enum(["public", "private"]),
   notes: z.string().trim().max(400).optional(),
@@ -42,6 +46,7 @@ export async function createChallenge(
     cityId: formData.get("cityId"),
     windowStart: formData.get("windowStart"),
     windowEnd: formData.get("windowEnd"),
+    bookingId: formData.get("bookingId") || undefined,
     splitCost: formData.get("splitCost") === "on",
     visibility: formData.get("visibility") === "private" ? "private" : "public",
     notes: formData.get("notes") ?? undefined,
@@ -54,27 +59,76 @@ export async function createChallenge(
     };
   }
 
-  const windowStart = argentinaLocalToIso(parsed.data.windowStart);
-  const windowEnd = argentinaLocalToIso(parsed.data.windowEnd);
-  if (!windowStart || !windowEnd) {
-    return { status: "error", message: "Fecha u hora inválida." };
-  }
-  if (new Date(windowEnd) <= new Date(windowStart)) {
-    return { status: "error", message: "La franja debe terminar después de empezar." };
-  }
-
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { status: "error", message: "Iniciá sesión para continuar." };
 
+  let windowStart: string | null = null;
+  let windowEnd: string | null = null;
+  let cityId = parsed.data.cityId;
+
+  if (parsed.data.bookingId) {
+    const [{ data: booking }, { data: team }] = await Promise.all([
+      supabase
+        .from("bookings")
+        .select("team_id,starts_at,ends_at,status,courts(format,venues(city_id))")
+        .eq("id", parsed.data.bookingId)
+        .maybeSingle(),
+      supabase
+        .from("teams")
+        .select("format")
+        .eq("id", parsed.data.teamId)
+        .maybeSingle(),
+    ]);
+
+    if (!booking) {
+      return { status: "error", message: "No encontramos esa reserva." };
+    }
+    if (booking.team_id !== parsed.data.teamId) {
+      return {
+        status: "error",
+        message: "La reserva elegida no pertenece a ese equipo.",
+      };
+    }
+    if (!["pending", "confirmed"].includes(booking.status)) {
+      return { status: "error", message: "Esa reserva ya no está vigente." };
+    }
+    if (booking.courts && team && booking.courts.format !== team.format) {
+      return {
+        status: "error",
+        message: "El formato de la cancha no coincide con el del equipo.",
+      };
+    }
+
+    windowStart = booking.starts_at;
+    windowEnd = booking.ends_at;
+    cityId = booking.courts?.venues?.city_id ?? cityId;
+  } else {
+    windowStart = argentinaLocalToIso(parsed.data.windowStart);
+    windowEnd = argentinaLocalToIso(parsed.data.windowEnd);
+    if (!windowStart || !windowEnd) {
+      return { status: "error", message: "Fecha u hora inválida." };
+    }
+    if (new Date(windowEnd) <= new Date(windowStart)) {
+      return {
+        status: "error",
+        message: "La franja debe terminar después de empezar.",
+      };
+    }
+  }
+
+  if (!cityId) {
+    return { status: "error", message: "Elegí la ciudad del partido." };
+  }
+
   const { data, error } = await supabase
     .from("challenges")
     .insert({
       team_id: parsed.data.teamId,
       created_by: user.id,
-      city_id: parsed.data.cityId,
+      city_id: cityId,
       window_start: windowStart,
       window_end: windowEnd,
       split_cost: parsed.data.splitCost,
@@ -86,11 +140,26 @@ export async function createChallenge(
 
   if (error) return fail(error);
 
+  if (parsed.data.bookingId && data) {
+    const { error: attachError } = await supabase.rpc(
+      "attach_booking_to_challenge",
+      {
+        p_challenge_id: data.id,
+        p_booking_id: parsed.data.bookingId,
+      },
+    );
+
+    if (attachError) {
+      await supabase.rpc("cancel_challenge", { p_challenge_id: data.id });
+      return fail(attachError);
+    }
+  }
+
   revalidateChallenges();
   if (data)
     redirect(
       `/buscar-partido/${data.id}${
-        parsed.data.visibility === "private" ? "#invitar" : ""
+        parsed.data.visibility === "private" ? "#invitar" : "#cancha"
       }`,
     );
   return {

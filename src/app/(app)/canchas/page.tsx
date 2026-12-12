@@ -95,25 +95,41 @@ export default async function VenuesPage({
           }
         />
       ) : (
-        <ul className="space-y-2">
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {venues.map((venue) => (
             <li key={venue.id}>
               <Link
                 href={`/canchas/${venue.slug}${dateParam ? `?date=${dateParam}` : ""}`}
-                className="block"
+                className="group block h-full"
               >
-                <Card className="transition-colors hover:bg-surface-raised">
-                  <CardContent className="gap-1">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="text-base font-semibold tracking-tight">
-                        {venue.name}
-                      </p>
-                      <MapPin className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-                    </div>
-                    <p className="text-sm text-muted">{venue.address}</p>
+                <Card className="flex h-full flex-col overflow-hidden transition-colors group-hover:border-line-strong">
+                  <div
+                    aria-hidden
+                    className="flex h-24 items-end justify-between bg-gradient-to-br from-accent/25 via-accent/10 to-transparent px-4 pb-3"
+                  >
+                    <span className="grid size-11 place-items-center rounded-xl bg-accent text-lg font-black text-accent-contrast shadow-card">
+                      {venue.name.charAt(0).toUpperCase()}
+                    </span>
+                    <span className="rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-secondary backdrop-blur">
+                      Reservar
+                    </span>
+                  </div>
+                  <CardContent className="flex flex-1 flex-col gap-1.5">
+                    <p className="text-base font-semibold tracking-tight">
+                      {venue.name}
+                    </p>
+                    <p className="flex items-center gap-1.5 text-sm text-muted">
+                      <MapPin className="size-3.5 shrink-0 text-accent" aria-hidden />
+                      {venue.address}
+                    </p>
                     {venue.cityName ? (
-                      <p className="text-xs text-muted">{venue.cityName}</p>
+                      <p className="text-xs uppercase tracking-wide text-muted">
+                        {venue.cityName}
+                      </p>
                     ) : null}
+                    <span className="mt-auto pt-3 text-sm font-semibold text-accent">
+                      Ver disponibilidad →
+                    </span>
                   </CardContent>
                 </Card>
               </Link>

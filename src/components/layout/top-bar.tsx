@@ -1,5 +1,6 @@
-import { LogIn, LogOut } from "lucide-react";
+import { Building2, LogIn, LogOut } from "lucide-react";
 import Link from "next/link";
+import { DesktopNav } from "@/components/layout/desktop-nav";
 import { InvitationsBell } from "@/components/layout/invitations-bell";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { getCurrentProfile } from "@/core/auth/session";
@@ -22,15 +23,24 @@ export async function TopBar() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-4">
-        <Link href="/inicio" className="flex items-center gap-2">
-          <span className="grid size-8 place-items-center rounded-full bg-accent text-sm font-black text-accent-contrast">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-6 px-4 md:px-6 lg:px-8">
+        <Link href="/inicio" className="flex shrink-0 items-center gap-2">
+          <span className="grid size-9 place-items-center rounded-full bg-accent text-sm font-black text-accent-contrast">
             T
           </span>
-          <span className="text-base font-semibold tracking-tight">Timbo</span>
+          <span className="text-lg font-bold tracking-tight">Timbo</span>
         </Link>
 
-        <div className="flex items-center gap-1.5">
+        <DesktopNav />
+
+        <div className="ml-auto flex items-center gap-1.5">
+          <Link
+            href="/panel"
+            className="hidden h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-foreground lg:inline-flex"
+          >
+            <Building2 className="size-4" aria-hidden />
+            Mi complejo
+          </Link>
           <ThemeToggle />
           {profile ? (
             <>
