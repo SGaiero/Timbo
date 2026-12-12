@@ -52,6 +52,12 @@ export default async function PanelPage() {
     .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
     .slice(0, 5);
   const publishedCount = venues.filter((venue) => venue.status === "active").length;
+  const needsSubscription = venues.some(
+    (venue) =>
+      venue.status === "suspended" ||
+      !venue.activeUntil ||
+      new Date(venue.activeUntil).getTime() <= now,
+  );
 
   return (
     <div className="space-y-6">
@@ -69,6 +75,21 @@ export default async function PanelPage() {
           </Link>
         }
       />
+
+      {venues.length > 0 && needsSubscription ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning-soft/40 px-4 py-3 text-sm">
+          <p className="text-foreground">
+            Tenés al menos un complejo sin abono mensual vigente o suspendido.
+            Pagá el abono para publicarlo en el catálogo.
+          </p>
+          <Link
+            href="/panel/configuracion"
+            className="inline-flex h-9 items-center rounded-md bg-accent px-3 text-xs font-semibold text-accent-contrast hover:bg-accent-hover"
+          >
+            Ir a Configuración
+          </Link>
+        </div>
+      ) : null}
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

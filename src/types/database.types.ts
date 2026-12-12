@@ -341,14 +341,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "account_type": Database["public"]['Enums']["account_type"] | null,"avatar_url": string | null,"city_id": number | null,"created_at": string,"full_name": string,"id": string,"phone": string | null,"updated_at": string
+                    "account_type": Database["public"]['Enums']["account_type"] | null,"avatar_url": string | null,"city_id": number | null,"created_at": string,"full_name": string,"id": string,"is_admin": boolean,"phone": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_type"?: Database["public"]['Enums']["account_type"] | null,"avatar_url"?: string | null,"city_id"?: number | null,"created_at"?: string,"full_name": string,"id": string,"phone"?: string | null,"updated_at"?: string
+                    "account_type"?: Database["public"]['Enums']["account_type"] | null,"avatar_url"?: string | null,"city_id"?: number | null,"created_at"?: string,"full_name": string,"id": string,"is_admin"?: boolean,"phone"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "account_type"?: Database["public"]['Enums']["account_type"] | null,"avatar_url"?: string | null,"city_id"?: number | null,"created_at"?: string,"full_name"?: string,"id"?: string,"phone"?: string | null,"updated_at"?: string
+                    "account_type"?: Database["public"]['Enums']["account_type"] | null,"avatar_url"?: string | null,"city_id"?: number | null,"created_at"?: string,"full_name"?: string,"id"?: string,"is_admin"?: boolean,"phone"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -603,16 +603,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"venues": {
+                },"venue_payments": {
                   Row: {
-                    "address": string,"auto_confirm": boolean,"cancellation_hours": number,"city_id": number,"cover_url": string | null,"created_at": string,"description": string | null,"id": string,"lat": number | null,"lng": number | null,"name": string,"phone": string | null,"slug": string,"status": Database["public"]['Enums']["venue_status"],"timezone": string,"updated_at": string
+                    "amount": number,"created_at": string,"created_by": string | null,"currency": string,"days_granted": number,"external_id": string | null,"id": string,"period_end": string | null,"period_start": string | null,"preference_id": string | null,"provider": string,"raw_payload": NonNullable<Json>,"status": string,"venue_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": string,"auto_confirm"?: boolean,"cancellation_hours"?: number,"city_id": number,"cover_url"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name": string,"phone"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["venue_status"],"timezone"?: string,"updated_at"?: string
+                    "amount": number,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"days_granted"?: number,"external_id"?: string | null,"id"?: string,"period_end"?: string | null,"period_start"?: string | null,"preference_id"?: string | null,"provider"?: string,"raw_payload"?: NonNullable<Json>,"status": string,"venue_id": string
                   }
                   Update: {
-                    "address"?: string,"auto_confirm"?: boolean,"cancellation_hours"?: number,"city_id"?: number,"cover_url"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name"?: string,"phone"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["venue_status"],"timezone"?: string,"updated_at"?: string
+                    "amount"?: number,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"days_granted"?: number,"external_id"?: string | null,"id"?: string,"period_end"?: string | null,"period_start"?: string | null,"preference_id"?: string | null,"provider"?: string,"raw_payload"?: NonNullable<Json>,"status"?: string,"venue_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "venue_payments_venue_id_fkey"
+      columns: ["venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"venues": {
+                  Row: {
+                    "active_until": string | null,"address": string,"auto_confirm": boolean,"cancellation_hours": number,"city_id": number,"cover_url": string | null,"created_at": string,"description": string | null,"id": string,"lat": number | null,"lng": number | null,"name": string,"phone": string | null,"slug": string,"status": Database["public"]['Enums']["venue_status"],"timezone": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active_until"?: string | null,"address": string,"auto_confirm"?: boolean,"cancellation_hours"?: number,"city_id": number,"cover_url"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name": string,"phone"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["venue_status"],"timezone"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "active_until"?: string | null,"address"?: string,"auto_confirm"?: boolean,"cancellation_hours"?: number,"city_id"?: number,"cover_url"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name"?: string,"phone"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["venue_status"],"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1158,6 +1178,113 @@ isOneToOne: false
               "avatar_url": string,"formation_slot": number,"full_name": string,"jersey_number": number,"joined_at": string,"member_role": Database["public"]['Enums']["team_member_role"],"profile_id": string,"status": Database["public"]['Enums']["team_member_status"]
             }[]
                            },
+"admin_grant_venue_days":
+{ Args: { "p_amount"?: number,"p_days"?: number,"p_venue_id": string }; Returns: {
+              "active_until": string | null,
+"address": string,
+"auto_confirm": boolean,
+"cancellation_hours": number,
+"city_id": number,
+"cover_url": string | null,
+"created_at": string,
+"description": string | null,
+"id": string,
+"lat": number | null,
+"lng": number | null,
+"name": string,
+"phone": string | null,
+"slug": string,
+"status": Database["public"]['Enums']["venue_status"],
+"timezone": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "venues"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"admin_set_venue_status":
+{ Args: { "p_status": Database["public"]['Enums']["venue_status"],"p_venue_id": string }; Returns: {
+              "active_until": string | null,
+"address": string,
+"auto_confirm": boolean,
+"cancellation_hours": number,
+"city_id": number,
+"cover_url": string | null,
+"created_at": string,
+"description": string | null,
+"id": string,
+"lat": number | null,
+"lng": number | null,
+"name": string,
+"phone": string | null,
+"slug": string,
+"status": Database["public"]['Enums']["venue_status"],
+"timezone": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "venues"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"apply_venue_subscription_payment":
+{ Args: { "p_amount": number,"p_days"?: number,"p_external_id": string,"p_preference_id": string,"p_raw_payload"?: NonNullable<Json>,"p_venue_id": string }; Returns: {
+              "active_until": string | null,
+"address": string,
+"auto_confirm": boolean,
+"cancellation_hours": number,
+"city_id": number,
+"cover_url": string | null,
+"created_at": string,
+"description": string | null,
+"id": string,
+"lat": number | null,
+"lng": number | null,
+"name": string,
+"phone": string | null,
+"slug": string,
+"status": Database["public"]['Enums']["venue_status"],
+"timezone": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "venues"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"expire_venue_subscriptions":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"set_venue_visibility":
+{ Args: { "p_publish": boolean,"p_venue_id": string }; Returns: {
+              "active_until": string | null,
+"address": string,
+"auto_confirm": boolean,
+"cancellation_hours": number,
+"city_id": number,
+"cover_url": string | null,
+"created_at": string,
+"description": string | null,
+"id": string,
+"lat": number | null,
+"lng": number | null,
+"name": string,
+"phone": string | null,
+"slug": string,
+"status": Database["public"]['Enums']["venue_status"],
+"timezone": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "venues"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "team_summaries":
 { Args: { "p_team_ids": (string)[] }; Returns: {
               "captain_name": string,"member_count": number,"played": number,"team_id": string,"wins": number

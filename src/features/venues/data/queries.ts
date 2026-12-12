@@ -65,6 +65,7 @@ export type VenueDetail = {
   cityId: number;
   cityName: string;
   status: VenueStatus;
+  activeUntil: string | null;
   autoConfirm: boolean;
   cancellationHours: number;
   courts: VenueCourt[];
@@ -75,6 +76,7 @@ export type MyVenue = {
   name: string;
   slug: string;
   status: VenueStatus;
+  activeUntil: string | null;
   address: string;
   cityId: number;
   autoConfirm: boolean;
@@ -176,7 +178,7 @@ export async function getVenueBySlug(slug: string): Promise<VenueDetail | null> 
     const { data: venue, error } = await supabase
       .from("venues")
       .select(
-        "id,name,slug,address,description,phone,city_id,status,auto_confirm,cancellation_hours,cities(name)",
+        "id,name,slug,address,description,phone,city_id,status,active_until,auto_confirm,cancellation_hours,cities(name)",
       )
       .eq("slug", slug)
       .maybeSingle();
@@ -195,7 +197,7 @@ export async function getVenueById(id: string): Promise<VenueDetail | null> {
     const { data: venue, error } = await supabase
       .from("venues")
       .select(
-        "id,name,slug,address,description,phone,city_id,status,auto_confirm,cancellation_hours,cities(name)",
+        "id,name,slug,address,description,phone,city_id,status,active_until,auto_confirm,cancellation_hours,cities(name)",
       )
       .eq("id", id)
       .maybeSingle();
@@ -216,6 +218,7 @@ type VenueRow = {
   phone: string | null;
   city_id: number;
   status: VenueStatus;
+  active_until: string | null;
   auto_confirm: boolean;
   cancellation_hours: number;
   cities: { name: string } | null;
@@ -245,6 +248,7 @@ async function withCourts(
       cityId: venue.city_id,
       cityName: venue.cities?.name ?? "",
       status: venue.status,
+      activeUntil: venue.active_until,
       autoConfirm: venue.auto_confirm,
       cancellationHours: venue.cancellation_hours,
       courts: [],
@@ -275,6 +279,7 @@ async function withCourts(
     cityId: venue.city_id,
     cityName: venue.cities?.name ?? "",
     status: venue.status,
+    activeUntil: venue.active_until,
     autoConfirm: venue.auto_confirm,
     cancellationHours: venue.cancellation_hours,
     courts: (courts ?? []).map((court) => ({
@@ -358,7 +363,7 @@ export async function listMyVenues(): Promise<MyVenue[]> {
 
     const { data, error } = await supabase
       .from("venue_staff")
-      .select("staff_role,venues(id,name,slug,status,address,city_id,auto_confirm)")
+      .select("staff_role,venues(id,name,slug,status,active_until,address,city_id,auto_confirm)")
       .eq("profile_id", user.id);
 
     if (error || !data) return [];
@@ -370,6 +375,7 @@ export async function listMyVenues(): Promise<MyVenue[]> {
         name: row.venues!.name,
         slug: row.venues!.slug,
         status: row.venues!.status,
+        activeUntil: row.venues!.active_until,
         address: row.venues!.address,
         cityId: row.venues!.city_id,
         autoConfirm: row.venues!.auto_confirm,

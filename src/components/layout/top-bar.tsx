@@ -1,4 +1,4 @@
-import { Building2, LogIn, LogOut } from "lucide-react";
+import { Building2, LogIn, LogOut, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { DesktopNav } from "@/components/layout/desktop-nav";
 import { InvitationsBell } from "@/components/layout/invitations-bell";
@@ -39,13 +39,24 @@ export async function TopBar() {
         <DesktopNav />
 
         <div className="ml-auto flex items-center gap-1.5">
-          <Link
-            href="/panel"
-            className="hidden h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-foreground lg:inline-flex"
-          >
-            <Building2 className="size-4" aria-hidden />
-            Mi complejo
-          </Link>
+          {profile?.accountType === "venue" ? (
+            <Link
+              href="/panel"
+              className="hidden h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-foreground lg:inline-flex"
+            >
+              <Building2 className="size-4" aria-hidden />
+              Mi complejo
+            </Link>
+          ) : null}
+          {profile?.isAdmin ? (
+            <Link
+              href="/admin"
+              className="hidden h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-foreground lg:inline-flex"
+            >
+              <ShieldCheck className="size-4" aria-hidden />
+              Admin
+            </Link>
+          ) : null}
           <ThemeToggle />
           {profile ? (
             <>

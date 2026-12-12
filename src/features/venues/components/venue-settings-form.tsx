@@ -3,7 +3,6 @@
 import { useActionState } from "react";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input, Label } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialFormState } from "@/core/forms/form-state";
 import { updateVenueSettings } from "@/features/venues/actions";
@@ -62,31 +61,17 @@ export function VenueSettingsForm({ venue }: { venue: VenueDetail }) {
         />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`cancellation-${venue.id}`}>Cancelación sin cargo (horas)</Label>
-          <Input
-            id={`cancellation-${venue.id}`}
-            name="cancellationHours"
-            type="number"
-            min={0}
-            max={168}
-            defaultValue={venue.cancellationHours}
-            inputMode="numeric"
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`status-${venue.id}`}>Estado</Label>
-          <Select
-            id={`status-${venue.id}`}
-            name="status"
-            defaultValue={venue.status}
-          >
-            <option value="draft">Borrador (no visible)</option>
-            <option value="active">Publicado (recibe reservas)</option>
-            <option value="suspended">Suspendido</option>
-          </Select>
-        </div>
+      <div className="flex flex-col gap-1.5 sm:max-w-xs">
+        <Label htmlFor={`cancellation-${venue.id}`}>Cancelación sin cargo (horas)</Label>
+        <Input
+          id={`cancellation-${venue.id}`}
+          name="cancellationHours"
+          type="number"
+          min={0}
+          max={168}
+          defaultValue={venue.cancellationHours}
+          inputMode="numeric"
+        />
       </div>
 
       <label className="flex items-start gap-2 text-sm text-foreground-secondary">

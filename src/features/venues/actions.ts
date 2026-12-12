@@ -79,7 +79,6 @@ const venueSettingsSchema = z.object({
   description: z.string().trim().max(600).optional(),
   autoConfirm: z.coerce.boolean(),
   cancellationHours: z.coerce.number().int().min(0).max(168),
-  status: venueStatusEnum,
 });
 
 /**
@@ -136,7 +135,6 @@ export async function updateVenueSettings(
     description: formData.get("description") ?? undefined,
     autoConfirm: formData.get("autoConfirm") === "on",
     cancellationHours: formData.get("cancellationHours"),
-    status: formData.get("status"),
   });
 
   if (!parsed.success) {
@@ -148,19 +146,6 @@ export async function updateVenueSettings(
 
   const supabase = await createClient();
 
-  if (parsed.data.status === "active") {
-    const { data: current } = await supabase
-      .from("venues")
-      .select("status")
-      .eq("id", parsed.data.venueId)
-      .maybeSingle();
-
-    if (current?.status !== "active") {
-      const readiness = await checkVenueReady(supabase, parsed.data.venueId);
-      if (readiness) return { status: "error", message: readiness };
-    }
-  }
-
   const { error } = await supabase
     .from("venues")
     .update({
@@ -170,15 +155,79 @@ export async function updateVenueSettings(
       description: parsed.data.description ? parsed.data.description : null,
       auto_confirm: parsed.data.autoConfirm,
       cancellation_hours: parsed.data.cancellationHours,
-      status: parsed.data.status,
     })
     .eq("id", parsed.data.venueId);
 
   if (error) return fail(error);
 
   revalidateVenue();
-  revalidatePath("/canchas");
   return { status: "success", message: "Complejo actualizado." };
+}
+
+export async function toggleVenuePublish(
+  venueId: string,
+  publish: boolean,
+): Promise<Result<null>> {
+  if (!venueId) return err("Complejo inválido.");
+
+  const supabase = await createClient();
+  if (publish) {
+    const readiness = await checkVenueReady(supabase, venueId);
+    if (readiness) return err(readiness);
+  }
+
+  const { error } = await supabase.rpc("set_venue_visibility", {
+    p_venue_id: venueId,
+    p_publish: publish,
+  });
+
+  if (error) return err(businessMessage(error));
+
+  revalidateVenue();
+  return ok(null);
+}
+
+export async function adminGrantVenueDays(
+  venueId: string,
+  days: number,
+  amount?: number,
+): Promise<Result<null>> {
+  if (!venueId || !Number.isFinite(days) || days <= 0) {
+    return err("Datos inválidos.");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_grant_venue_days", {
+    p_venue_id: venueId,
+    p_days: Math.floor(days),
+    ...(amount !== undefined ? { p_amount: amount } : {}),
+  });
+
+  if (error) return err(businessMessage(error));
+
+  revalidatePath("/admin");
+  revalidateVenue();
+  return ok(null);
+}
+
+export async function adminSetVenueStatus(
+  venueId: string,
+  status: z.infer<typeof venueStatusEnum>,
+): Promise<Result<null>> {
+  const parsedStatus = venueStatusEnum.safeParse(status);
+  if (!venueId || !parsedStatus.success) return err("Datos inválidos.");
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_venue_status", {
+    p_venue_id: venueId,
+    p_status: parsedStatus.data,
+  });
+
+  if (error) return err(businessMessage(error));
+
+  revalidatePath("/admin");
+  revalidateVenue();
+  return ok(null);
 }
 
 /* ------------------------------- Canchas ------------------------------ */

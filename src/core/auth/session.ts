@@ -24,6 +24,7 @@ export type CurrentProfile = {
   cityId: number | null;
   avatarUrl: string | null;
   accountType: AccountType | null;
+  isAdmin: boolean;
 };
 
 /** Página inicial según el tipo de cuenta. */
@@ -42,7 +43,7 @@ export async function getCurrentProfile(): Promise<CurrentProfile | null> {
 
     const { data } = await supabase
       .from("profiles")
-      .select("id,full_name,phone,city_id,avatar_url,account_type")
+      .select("id,full_name,phone,city_id,avatar_url,account_type,is_admin")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -54,6 +55,7 @@ export async function getCurrentProfile(): Promise<CurrentProfile | null> {
       cityId: data.city_id,
       avatarUrl: data.avatar_url,
       accountType: data.account_type ?? null,
+      isAdmin: data.is_admin,
     };
   } catch {
     return null;
