@@ -200,7 +200,7 @@
    Utilidades propias
    ============================================================ */
 @utility pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 @utility pt-safe {
@@ -210,4 +210,14 @@
 @utility min-touch {
   min-height: 2.75rem;
   min-width: 2.75rem;
+}
+
+/* iOS Safari / WKWebView hace zoom automático al enfocar cualquier campo con font-size < 16px.
+   Va fuera de @layer para ganar siempre sobre utilidades text-xs / text-sm en mobile. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }

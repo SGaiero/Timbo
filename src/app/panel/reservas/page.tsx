@@ -249,7 +249,7 @@ export default async function PanelBookingsPage({
                   name="date"
                   defaultValue={date}
                   aria-label="Ir a una fecha"
-                  className="h-8 rounded-sm border border-line bg-surface-sunken px-2 text-xs text-foreground"
+                  className="h-8 rounded-sm border border-line bg-surface-sunken px-2 text-base text-foreground md:text-xs"
                 />
                 <button
                   type="submit"
