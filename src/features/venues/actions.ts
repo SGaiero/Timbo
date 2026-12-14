@@ -24,6 +24,7 @@ function revalidateVenue() {
   revalidatePath("/panel/canchas");
   revalidatePath("/panel/reservas");
   revalidatePath("/panel/configuracion");
+  revalidatePath("/panel/abono");
   revalidatePath("/canchas");
 }
 
@@ -70,7 +71,8 @@ export async function createVenue(
   revalidateVenue();
   return {
     status: "success",
-    message: "Complejo creado en borrador. Configurá canchas y publicalo.",
+    message:
+      "Complejo creado. Agregá tu primera cancha y se publica solo.",
   };
 }
 
@@ -124,6 +126,29 @@ async function checkVenueReady(
   }
 
   return null;
+}
+
+async function maybeAutoPublishVenue(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  venueId: string,
+): Promise<boolean> {
+  const { data: venue } = await supabase
+    .from("venues")
+    .select("status")
+    .eq("id", venueId)
+    .maybeSingle();
+
+  if (!venue || venue.status !== "draft") return false;
+
+  const readiness = await checkVenueReady(supabase, venueId);
+  if (readiness) return false;
+
+  const { error } = await supabase.rpc("set_venue_visibility", {
+    p_venue_id: venueId,
+    p_publish: true,
+  });
+
+  return !error;
 }
 
 export async function updateVenueSettings(
@@ -416,6 +441,37 @@ export async function adminRejectVenueRequest(
   return ok(null);
 }
 
+export async function adminDeleteUser(userId: string): Promise<Result<null>> {
+  if (!userId) return err("Usuario inválido.");
+
+  const profile = await getCurrentProfile();
+  if (!profile?.isAdmin) return err("No autorizado.");
+  if (userId === profile.id) {
+    return err("No podés eliminar tu propia cuenta de administrador.");
+  }
+  if (!getServiceRoleKey()) {
+    return err("Falta SUPABASE_SERVICE_ROLE_KEY en el servidor.");
+  }
+
+  const admin = createAdminClient();
+  const { data: targetProfile } = await admin
+    .from("profiles")
+    .select("is_admin")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (targetProfile?.is_admin) {
+    return err("No podés eliminar otro administrador desde acá.");
+  }
+
+  const { error } = await admin.auth.admin.deleteUser(userId);
+  if (error) return err(businessMessage(error));
+
+  revalidatePath("/admin");
+  revalidateVenue();
+  return ok(null);
+}
+
 /* ------------------------------- Canchas ------------------------------ */
 
 const createCourtSchema = z.object({
@@ -425,6 +481,14 @@ const createCourtSchema = z.object({
   surface: surfaceEnum,
   isCovered: z.coerce.boolean(),
   sortOrder: z.coerce.number().int().min(0).max(99),
+  pricePerHour: z.coerce.number().min(0, "Precio inválido").max(10_000_000),
+  rateWeekday: z.union([z.literal(""), z.coerce.number().int().min(0).max(6)]),
+  rateStartsAt: z.string().regex(/^\d{2}:\d{2}$/, "Hora de tarifa inválida"),
+  rateEndsAt: z.string().regex(/^\d{2}:\d{2}$/, "Hora de tarifa inválida"),
+  availabilityWeekday: z.string().min(1, "Elegí los días de apertura"),
+  opensAt: z.string().regex(/^\d{2}:\d{2}$/, "Hora de apertura inválida"),
+  closesAt: z.string().regex(/^\d{2}:\d{2}$/, "Hora de cierre inválida"),
+  slotMinutes: z.coerce.number().int().min(30).max(180),
 });
 
 export async function createCourt(
@@ -438,6 +502,14 @@ export async function createCourt(
     surface: formData.get("surface"),
     isCovered: formData.get("isCovered") === "on",
     sortOrder: formData.get("sortOrder") ?? 0,
+    pricePerHour: formData.get("pricePerHour"),
+    rateWeekday: formData.get("rateWeekday") ?? "",
+    rateStartsAt: formData.get("rateStartsAt") ?? "00:00",
+    rateEndsAt: formData.get("rateEndsAt") ?? "24:00",
+    availabilityWeekday: formData.get("availabilityWeekday") ?? "all",
+    opensAt: formData.get("opensAt") ?? "09:00",
+    closesAt: formData.get("closesAt") ?? "23:00",
+    slotMinutes: formData.get("slotMinutes") ?? 60,
   });
 
   if (!parsed.success) {
@@ -447,20 +519,82 @@ export async function createCourt(
     };
   }
 
+  if (parsed.data.rateStartsAt >= parsed.data.rateEndsAt) {
+    return {
+      status: "error",
+      message: "La tarifa debe terminar después de empezar.",
+    };
+  }
+
+  if (parsed.data.opensAt >= parsed.data.closesAt) {
+    return {
+      status: "error",
+      message: "El horario de cierre debe ser posterior al de apertura.",
+    };
+  }
+
+  const weekdays = resolveWeekdays(parsed.data.availabilityWeekday);
+  if (!weekdays) {
+    return { status: "error", message: "Días de apertura inválidos." };
+  }
+
   const supabase = await createClient();
-  const { error } = await supabase.from("courts").insert({
-    venue_id: parsed.data.venueId,
-    name: parsed.data.name,
-    format: parsed.data.format,
-    surface: parsed.data.surface,
-    is_covered: parsed.data.isCovered,
-    sort_order: parsed.data.sortOrder,
+  const { data: createdCourt, error: courtError } = await supabase
+    .from("courts")
+    .insert({
+      venue_id: parsed.data.venueId,
+      name: parsed.data.name,
+      format: parsed.data.format,
+      surface: parsed.data.surface,
+      is_covered: parsed.data.isCovered,
+      sort_order: parsed.data.sortOrder,
+    })
+    .select("id")
+    .single();
+
+  if (courtError || !createdCourt) {
+    return fail(courtError);
+  }
+
+  const { error: rateError } = await supabase.from("court_rates").insert({
+    court_id: createdCourt.id,
+    weekday: parsed.data.rateWeekday === "" ? null : parsed.data.rateWeekday,
+    starts_at: parsed.data.rateStartsAt,
+    ends_at: parsed.data.rateEndsAt,
+    price_per_hour: parsed.data.pricePerHour,
   });
 
-  if (error) return fail(error);
+  if (rateError) {
+    await supabase.from("courts").delete().eq("id", createdCourt.id);
+    return fail(rateError);
+  }
+
+  const availabilityRows = weekdays.map((day) => ({
+    court_id: createdCourt.id,
+    weekday: day,
+    opens_at: parsed.data.opensAt,
+    closes_at: parsed.data.closesAt,
+    slot_minutes: parsed.data.slotMinutes,
+  }));
+
+  const { error: availabilityError } = await supabase
+    .from("court_availability")
+    .insert(availabilityRows);
+
+  if (availabilityError) {
+    await supabase.from("courts").delete().eq("id", createdCourt.id);
+    return fail(availabilityError);
+  }
+
+  const published = await maybeAutoPublishVenue(supabase, parsed.data.venueId);
 
   revalidateVenue();
-  return { status: "success", message: "Cancha agregada." };
+  return {
+    status: "success",
+    message: published
+      ? "Cancha creada y complejo publicado."
+      : "Cancha creada con tarifa y horarios.",
+  };
 }
 
 const updateCourtSchema = z.object({
@@ -547,6 +681,15 @@ export async function addRate(
   });
 
   if (error) return fail(error);
+
+  const { data: court } = await supabase
+    .from("courts")
+    .select("venue_id")
+    .eq("id", parsed.data.courtId)
+    .maybeSingle();
+  if (court?.venue_id) {
+    await maybeAutoPublishVenue(supabase, court.venue_id);
+  }
 
   revalidateVenue();
   return { status: "success", message: "Tarifa guardada." };
@@ -649,6 +792,15 @@ export async function addAvailability(
   const { error } = await supabase.from("court_availability").insert(rows);
 
   if (error) return fail(error);
+
+  const { data: court } = await supabase
+    .from("courts")
+    .select("venue_id")
+    .eq("id", parsed.data.courtId)
+    .maybeSingle();
+  if (court?.venue_id) {
+    await maybeAutoPublishVenue(supabase, court.venue_id);
+  }
 
   revalidateVenue();
   return {

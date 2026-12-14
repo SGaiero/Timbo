@@ -21,7 +21,13 @@ const items = [
   { href: "/panel/configuracion", label: "Mi complejo", icon: Building2 },
 ] as const;
 
-export function PanelNav({ variant = "bar" }: { variant?: "bar" | "sidebar" }) {
+export function PanelNav({
+  variant = "bar",
+  pendingBookingsCount = 0,
+}: {
+  variant?: "bar" | "sidebar";
+  pendingBookingsCount?: number;
+}) {
   const pathname = usePathname();
   const sidebar = variant === "sidebar";
 
@@ -52,13 +58,15 @@ export function PanelNav({ variant = "bar" }: { variant?: "bar" | "sidebar" }) {
               ? pathname === "/panel"
               : pathname.startsWith(item.href);
           const Icon = item.icon;
+          const showPending =
+            item.href === "/panel/reservas" && pendingBookingsCount > 0;
           return (
             <li key={item.href} className={sidebar ? "w-full" : undefined}>
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-center gap-2.5 whitespace-nowrap text-[13px] font-medium transition-colors",
+                  "inline-flex items-center gap-2 whitespace-nowrap text-[13px] font-medium transition-colors",
                   sidebar
                     ? "h-9 w-full rounded-lg px-2.5"
                     : "h-8 rounded-lg px-3",
@@ -74,7 +82,12 @@ export function PanelNav({ variant = "bar" }: { variant?: "bar" | "sidebar" }) {
                   )}
                   aria-hidden
                 />
-                {item.label}
+                <span>{item.label}</span>
+                {showPending ? (
+                  <span className="rounded-full bg-warning-soft px-1.5 py-0.5 text-[10px] font-semibold tabular-nums leading-none text-warning">
+                    {pendingBookingsCount > 99 ? "99+" : pendingBookingsCount}
+                  </span>
+                ) : null}
               </Link>
             </li>
           );

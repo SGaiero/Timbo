@@ -36,9 +36,11 @@ const venueItems = [
 export function SidebarNav({
   showVenueNav,
   isAdmin,
+  pendingBookingsCount = 0,
 }: {
   showVenueNav: boolean;
   isAdmin: boolean;
+  pendingBookingsCount?: number;
 }) {
   const pathname = usePathname();
 
@@ -89,6 +91,8 @@ export function SidebarNav({
                 ? pathname === "/panel"
                 : pathname.startsWith(item.href);
             const Icon = item.icon;
+            const showPending =
+              item.href === "/panel/reservas" && pendingBookingsCount > 0;
             return (
               <Link
                 key={item.href}
@@ -108,7 +112,12 @@ export function SidebarNav({
                   )}
                   aria-hidden
                 />
-                {item.label}
+                <span className="flex-1 truncate">{item.label}</span>
+                {showPending ? (
+                  <span className="rounded-full bg-warning-soft px-1.5 py-0.5 text-[10px] font-semibold tabular-nums leading-none text-warning">
+                    {pendingBookingsCount > 99 ? "99+" : pendingBookingsCount}
+                  </span>
+                ) : null}
               </Link>
             );
           })}

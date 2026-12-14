@@ -1,7 +1,6 @@
 import { ArrowUpRight, CreditCard } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { VenueStatusBadge } from "@/components/domain/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import {
@@ -18,7 +17,7 @@ import {
   type VenueMercadoPagoInfo,
 } from "@/features/venues/data/queries";
 
-export const metadata: Metadata = { title: "Cobros y comisión" };
+export const metadata: Metadata = { title: "Cobros" };
 
 export default async function PanelAbonoPage() {
   const venues = await listMyVenues();
@@ -41,7 +40,7 @@ export default async function PanelAbonoPage() {
     <div className="space-y-8">
       <PageHeader
         title="Cobros"
-        description="Publicá tu complejo gratis y cobrá las reservas online con comisión por turno."
+        description="Conectá Mercado Pago para recibir pagos online."
       />
 
       {details.length === 0 ? (
@@ -69,14 +68,11 @@ export default async function PanelAbonoPage() {
                   : "space-y-7"
               }
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3.5 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
                 <div className="space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-sm font-semibold text-foreground">
-                      {venue.name}
-                    </h2>
-                    <VenueStatusBadge status={venue.status} />
-                  </div>
+                  <h2 className="text-sm font-semibold text-foreground">
+                    {venue.name}
+                  </h2>
                   <p className="text-xs text-muted">
                     {venue.address}
                     {venue.cityName ? ` · ${venue.cityName}` : ""}

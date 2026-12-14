@@ -45,6 +45,7 @@ export async function PanelTopBar() {
           {profile ? (
             <>
               <InvitationsBell
+                mode="panel"
                 teamInvitations={teamInvitations.map((invitation) => ({
                   id: invitation.id,
                   teamId: invitation.teamId,

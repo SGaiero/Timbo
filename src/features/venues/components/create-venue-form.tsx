@@ -1,19 +1,29 @@
 "use client";
 
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useRef } from "react";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input, Label } from "@/components/ui/input";
 import { Select, Textarea } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialFormState } from "@/core/forms/form-state";
-import { createVenue } from "@/features/venues/actions";
 import type { CityOption } from "@/features/profile/data/queries";
+import { createVenue } from "@/features/venues/actions";
 
 export function CreateVenueForm({ cities }: { cities: CityOption[] }) {
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction] = useActionState(createVenue, initialFormState);
 
+  useEffect(() => {
+    if (state.status === "success") {
+      formRef.current?.reset();
+      router.refresh();
+    }
+  }, [state.status, router]);
+
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form ref={formRef} action={formAction} className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="venue-name">Nombre del complejo</Label>
@@ -77,7 +87,7 @@ export function CreateVenueForm({ cities }: { cities: CityOption[] }) {
       <FormAlert status={state.status} message={state.message} />
       <SubmitButton label="Crear complejo" pendingLabel="Creando..." />
       <p className="text-xs text-muted">
-        Se crea en borrador. Después cargás canchas, tarifas y lo publicás.
+        Después cargás tu primera cancha y el complejo se publica solo.
       </p>
     </form>
   );

@@ -45,10 +45,12 @@ export function InvitationsBell({
   teamInvitations,
   challengeInvitations,
   bookingNotifications,
+  mode = "app",
 }: {
   teamInvitations: BellTeamInvitation[];
   challengeInvitations: BellChallengeInvitation[];
   bookingNotifications: BellBookingNotification[];
+  mode?: "app" | "panel";
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -58,6 +60,18 @@ export function InvitationsBell({
     teamInvitations.length +
     challengeInvitations.length +
     bookingNotifications.length;
+
+  useEffect(() => {
+    if (mode !== "panel") return;
+
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        router.refresh();
+      }
+    }, 45_000);
+
+    return () => window.clearInterval(interval);
+  }, [mode, router]);
 
   useEffect(() => {
     if (!open) return;
@@ -286,27 +300,55 @@ export function InvitationsBell({
           )}
 
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2">
-            <Link
-              href="/reservas"
-              onClick={() => setOpen(false)}
-              className="text-xs font-medium text-accent hover:underline"
-            >
-              Mis reservas
-            </Link>
-            <Link
-              href="/equipos"
-              onClick={() => setOpen(false)}
-              className="text-xs font-medium text-accent hover:underline"
-            >
-              Equipos
-            </Link>
-            <Link
-              href="/buscar-partido"
-              onClick={() => setOpen(false)}
-              className="text-xs font-medium text-accent hover:underline"
-            >
-              Partidos
-            </Link>
+            {mode === "panel" ? (
+              <>
+                <Link
+                  href="/panel/reservas"
+                  onClick={() => setOpen(false)}
+                  className="text-xs font-medium text-accent hover:underline"
+                >
+                  Turnos
+                </Link>
+                <Link
+                  href="/panel"
+                  onClick={() => setOpen(false)}
+                  className="text-xs font-medium text-accent hover:underline"
+                >
+                  Agenda
+                </Link>
+                <Link
+                  href="/panel/canchas"
+                  onClick={() => setOpen(false)}
+                  className="text-xs font-medium text-accent hover:underline"
+                >
+                  Canchas
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/reservas"
+                  onClick={() => setOpen(false)}
+                  className="text-xs font-medium text-accent hover:underline"
+                >
+                  Mis reservas
+                </Link>
+                <Link
+                  href="/equipos"
+                  onClick={() => setOpen(false)}
+                  className="text-xs font-medium text-accent hover:underline"
+                >
+                  Equipos
+                </Link>
+                <Link
+                  href="/buscar-partido"
+                  onClick={() => setOpen(false)}
+                  className="text-xs font-medium text-accent hover:underline"
+                >
+                  Partidos
+                </Link>
+              </>
+            )}
           </div>
         </div>
       ) : null}

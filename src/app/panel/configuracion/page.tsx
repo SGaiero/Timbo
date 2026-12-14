@@ -1,4 +1,4 @@
-import { ArrowUpRight, Settings } from "lucide-react";
+import { ArrowUpRight, Plus, Settings } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { VenueStatusBadge } from "@/components/domain/status-badge";
@@ -8,6 +8,8 @@ import {
   getBookingCommissionPercent,
   isMercadoPagoOAuthConfigured,
 } from "@/features/billing/booking-mercadopago";
+import { listCities } from "@/features/profile/data/queries";
+import { CreateVenueForm } from "@/features/venues/components/create-venue-form";
 import { VenueMercadoPagoCard } from "@/features/venues/components/venue-mercadopago-card";
 import { VenueSettingsForm } from "@/features/venues/components/venue-settings-form";
 import {
@@ -26,7 +28,7 @@ export default async function PanelSettingsPage({
   searchParams: Promise<{ mp?: string; reason?: string }>;
 }) {
   const params = await searchParams;
-  const venues = await listMyVenues();
+  const [venues, cities] = await Promise.all([listMyVenues(), listCities()]);
   const details = (
     await Promise.all(venues.map((venue) => getVenueById(venue.id)))
   ).filter((venue): venue is VenueDetail => venue !== null);
@@ -45,7 +47,7 @@ export default async function PanelSettingsPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Mi complejo"
+        title={details.length > 1 ? "Mis complejos" : "Mi complejo"}
         description="Administrá la información pública, las reglas de reserva y tus cobros online."
       />
 
@@ -62,7 +64,7 @@ export default async function PanelSettingsPage({
           className="rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger"
         >
           No pudimos vincular Mercado Pago
-          {params.reason ? ` (${params.reason.replaceAll("_", " ")})` : ""}. Probá de nuevo o pegá tu Access Token.
+          {params.reason ? ` (${params.reason.replaceAll("_", " ")})` : ""}. Probá de nuevo.
         </p>
       ) : null}
 
@@ -128,6 +130,16 @@ export default async function PanelSettingsPage({
               </div>
             </div>
           ))}
+
+          <details className="border-t border-line pt-6">
+            <summary className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-foreground">
+              <Plus className="size-3.5" aria-hidden />
+              Agregar otro complejo
+            </summary>
+            <div className="mt-4 max-w-xl rounded-lg border border-line bg-surface p-4">
+              <CreateVenueForm cities={cities} />
+            </div>
+          </details>
         </div>
       )}
     </div>

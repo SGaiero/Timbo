@@ -392,7 +392,10 @@ export function CourtsWorkspace({
                   </button>
                 </div>
                 <div className="flex-1 overflow-y-auto px-6 py-5">
-                  <CreateCourtForm venueId={venueId} />
+                  <CreateCourtForm
+                    venueId={venueId}
+                    onSuccess={() => setCreatingCourt(false)}
+                  />
                 </div>
               </>
             ) : viewingBlackouts ? (

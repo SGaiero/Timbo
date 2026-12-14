@@ -334,6 +334,37 @@ export async function listVenueBookingsBetween(
   }
 }
 
+export async function countMyPendingVenueBookings(): Promise<number> {
+  if (!isSupabaseConfigured) return 0;
+
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return 0;
+
+    const { data: staffRows } = await supabase
+      .from("venue_staff")
+      .select("venue_id")
+      .eq("profile_id", user.id);
+
+    const venueIds = (staffRows ?? []).map((row) => row.venue_id);
+    if (venueIds.length === 0) return 0;
+
+    const { count, error } = await supabase
+      .from("bookings")
+      .select("id,courts!inner(venue_id)", { count: "exact", head: true })
+      .in("courts.venue_id", venueIds)
+      .eq("status", "pending");
+
+    if (error || count === null) return 0;
+    return count;
+  } catch {
+    return 0;
+  }
+}
+
 export type VenueBlackout = {
   id: string;
   courtId: string;

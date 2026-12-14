@@ -6,9 +6,13 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { getCurrentProfile } from "@/core/auth/session";
 import { signOut } from "@/features/auth/actions";
 
+import { countMyPendingVenueBookings } from "@/features/bookings/data/queries";
+
 export async function WorkspaceSidebar() {
   const profile = await getCurrentProfile();
   const initial = profile?.fullName.trim().charAt(0).toUpperCase() || "T";
+  const pendingBookingsCount =
+    profile?.accountType === "venue" ? await countMyPendingVenueBookings() : 0;
 
   return (
     <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line bg-surface md:flex">
@@ -22,6 +26,7 @@ export async function WorkspaceSidebar() {
       <SidebarNav
         showVenueNav={profile?.accountType === "venue"}
         isAdmin={Boolean(profile?.isAdmin)}
+        pendingBookingsCount={pendingBookingsCount}
       />
 
       <div className="border-t border-line p-2.5">

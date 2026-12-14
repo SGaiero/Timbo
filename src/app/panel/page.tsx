@@ -76,6 +76,26 @@ export default async function PanelPage() {
 
       {venues.length > 0 ? (
         <>
+          {pendingCount > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/30 bg-warning-soft/60 px-3.5 py-2.5 text-xs">
+              <span className="text-warning">
+                Tenés{" "}
+                <strong className="font-semibold tabular-nums">
+                  {pendingCount}
+                </strong>{" "}
+                {pendingCount === 1
+                  ? "reserva pendiente de confirmación."
+                  : "reservas pendientes de confirmación."}
+              </span>
+              <Link
+                href="/panel/reservas"
+                className="font-semibold text-warning underline-offset-2 hover:underline"
+              >
+                Revisar turnos
+              </Link>
+            </div>
+          ) : null}
+
           <div className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-lg border border-line bg-surface">
             <MetricCell label="Turnos hoy" value={todayCount} />
             <MetricCell
@@ -123,6 +143,7 @@ export default async function PanelPage() {
                           {booking.courtName}
                         </p>
                         <p className="truncate text-xs text-muted">
+                          {venues.length > 1 ? `${booking.venueName} · ` : ""}
                           {booking.teamName ?? booking.playerName ?? "Reserva"}
                         </p>
                       </div>

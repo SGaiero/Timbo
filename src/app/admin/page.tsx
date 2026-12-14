@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { VenueStatusBadge } from "@/components/domain/status-badge";
-import { Badge } from "@/components/ui/badge";
 import { FormAlert } from "@/components/ui/form-alert";
 import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentProfile } from "@/core/auth/session";
-import { formatARS, formatDate } from "@/core/utils/format";
-import { getMercadoPagoConfig } from "@/features/billing/mercadopago";
 import { listCities } from "@/features/profile/data/queries";
-import { AdminVenueControls } from "@/features/venues/components/admin-venue-controls";
-import { AdminVenueRequestControls } from "@/features/venues/components/admin-venue-requests";
+import {
+  AdminWorkspace,
+  type AdminRequestItem,
+  type AdminUserItem,
+  type AdminVenueItem,
+} from "@/features/venues/components/admin-workspace";
 import { createAdminClient, getServiceRoleKey } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -23,64 +23,120 @@ export default async function AdminPage() {
 
   const hasServiceKey = Boolean(getServiceRoleKey());
   const db = hasServiceKey ? createAdminClient() : await createClient();
-  const { priceArs } = getMercadoPagoConfig();
 
-  const [venuesRes, paymentsRes, courtsRes, cities, usersRes] = await Promise.all([
-    db
-      .from("venues")
-      .select(
-        "id,name,slug,address,phone,status,active_until,created_at,cities(name)",
-      )
-      .order("created_at", { ascending: false }),
-    db
-      .from("venue_payments")
-      .select("id,venue_id,provider,amount,days_granted,created_at")
-      .order("created_at", { ascending: false })
-      .limit(50),
-    db.from("courts").select("id,venue_id").eq("is_active", true),
-    listCities(),
-    hasServiceKey
-      ? createAdminClient().auth.admin.listUsers({ perPage: 200 })
-      : Promise.resolve({ data: { users: [] }, error: null }),
-  ]);
+  const [venuesRes, courtsRes, bookingsRes, profilesRes, cities, usersRes] =
+    await Promise.all([
+      db
+        .from("venues")
+        .select("id,name,slug,address,phone,status,mp_connected,created_at,cities(name)")
+        .order("created_at", { ascending: false }),
+      db.from("courts").select("id,venue_id").eq("is_active", true),
+      db.from("bookings").select("id,court_id,status"),
+      db
+        .from("profiles")
+        .select("id,full_name,account_type,is_admin,created_at,cities(name)")
+        .order("created_at", { ascending: false }),
+      listCities(),
+      hasServiceKey
+        ? createAdminClient().auth.admin.listUsers({ perPage: 200 })
+        : Promise.resolve({ data: { users: [] }, error: null }),
+    ]);
 
-  const venues = venuesRes.data ?? [];
-  const payments = paymentsRes.data ?? [];
-  const courts = courtsRes.data ?? [];
+  const venuesRaw = venuesRes.data ?? [];
+  const courtsRaw = courtsRes.data ?? [];
+  const bookingsRaw = bookingsRes.data ?? [];
+  const profilesRaw = profilesRes.data ?? [];
+  const authUsers = usersRes.data?.users ?? [];
   const cityById = new Map(cities.map((c) => [c.id, c.label]));
-  const pendingRequests = (usersRes.data?.users ?? []).filter(
-    (u) => u.user_metadata?.venue_approval === "pending",
-  );
 
   const courtsByVenue = new Map<string, number>();
-  for (const court of courts) {
+  const venueByCourt = new Map<string, string>();
+  for (const court of courtsRaw) {
     courtsByVenue.set(court.venue_id, (courtsByVenue.get(court.venue_id) ?? 0) + 1);
+    venueByCourt.set(court.id, court.venue_id);
   }
 
-  const lastPaymentByVenue = new Map<
-    string,
-    { amount: number; provider: string; createdAt: string }
-  >();
-  for (const payment of payments) {
-    if (!lastPaymentByVenue.has(payment.venue_id)) {
-      lastPaymentByVenue.set(payment.venue_id, {
-        amount: payment.amount,
-        provider: payment.provider,
-        createdAt: payment.created_at,
-      });
+  const bookingsByVenue = new Map<string, number>();
+  for (const booking of bookingsRaw) {
+    const venueId = venueByCourt.get(booking.court_id);
+    if (venueId) {
+      bookingsByVenue.set(venueId, (bookingsByVenue.get(venueId) ?? 0) + 1);
     }
   }
 
-  const now = Date.now();
+  const requests: AdminRequestItem[] = authUsers
+    .filter(
+      (u) =>
+        u.user_metadata?.venue_approval === "pending" ||
+        u.user_metadata?.venue_approval === "rejected",
+    )
+    .sort((a, b) => {
+      const aPending = a.user_metadata?.venue_approval === "pending" ? 0 : 1;
+      const bPending = b.user_metadata?.venue_approval === "pending" ? 0 : 1;
+      if (aPending !== bPending) return aPending - bPending;
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    })
+    .map((reqUser) => {
+      const meta = reqUser.user_metadata ?? {};
+      const reqVenue = meta.requested_venue as
+        | {
+            name?: string;
+            address?: string;
+            cityId?: number;
+            phone?: string;
+          }
+        | undefined;
+      return {
+        userId: reqUser.id,
+        email: reqUser.email ?? "",
+        fullName: String(meta.full_name ?? reqUser.email ?? "Usuario"),
+        approvalStatus:
+          meta.venue_approval === "rejected" ? "rejected" : "pending",
+        venueName: reqVenue?.name ?? "Complejo sin nombre",
+        address: reqVenue?.address ?? "Sin dirección",
+        cityLabel: reqVenue?.cityId ? (cityById.get(reqVenue.cityId) ?? null) : null,
+        phone: reqVenue?.phone ?? null,
+        createdAt: reqUser.created_at,
+      };
+    });
+
+  const venues: AdminVenueItem[] = venuesRaw.map((venue) => ({
+    id: venue.id,
+    name: venue.name,
+    slug: venue.slug,
+    address: venue.address,
+    cityName:
+      venue.cities && !Array.isArray(venue.cities) ? venue.cities.name : null,
+    phone: venue.phone,
+    status: venue.status,
+    mpConnected: venue.mp_connected,
+    courtCount: courtsByVenue.get(venue.id) ?? 0,
+    bookingCount: bookingsByVenue.get(venue.id) ?? 0,
+    createdAt: venue.created_at,
+  }));
+
+  const emailByUserId = new Map(authUsers.map((u) => [u.id, u.email ?? ""]));
+  const users: AdminUserItem[] = profilesRaw.map((p) => ({
+    id: p.id,
+    fullName: p.full_name,
+    email: emailByUserId.get(p.id) ?? "Sin email",
+    accountType: p.account_type,
+    isAdmin: p.is_admin,
+    cityName: p.cities && !Array.isArray(p.cities) ? p.cities.name : null,
+    createdAt: p.created_at,
+  }));
+
+  const pendingCount = requests.filter((r) => r.approvalStatus === "pending").length;
   const activeCount = venues.filter((v) => v.status === "active").length;
-  const suspendedCount = venues.filter((v) => v.status === "suspended").length;
-  const totalRevenue = payments.reduce((sum, p) => sum + (p.amount ?? 0), 0);
+  const confirmedBookings = bookingsRaw.filter((b) =>
+    ["confirmed", "completed"].includes(b.status),
+  ).length;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Complejos y solicitudes"
-        description="Aprobá nuevas cuentas de complejos y administrá los publicados."
+        title="Administración"
+        description="Aprobá solicitudes de complejos, moderá los publicados y gestioná usuarios."
       />
 
       {!hasServiceKey ? (
@@ -91,158 +147,26 @@ export default async function AdminPage() {
       ) : null}
 
       <section className="grid grid-cols-2 divide-x divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface sm:grid-cols-4 sm:divide-y-0">
-        <AdminStat label="Solicitudes" value={pendingRequests.length} />
-        <AdminStat label="Complejos" value={venues.length} />
-        <AdminStat label="Publicados" value={activeCount} />
-        <AdminStat label="Suspendidos" value={suspendedCount} />
+        <AdminStat label="Solicitudes" value={pendingCount} />
+        <AdminStat
+          label="Complejos"
+          value={`${activeCount}/${venues.length}`}
+          hint="publicados"
+        />
+        <AdminStat
+          label="Reservas"
+          value={bookingsRaw.length}
+          hint={`${confirmedBookings} confirmadas`}
+        />
+        <AdminStat label="Usuarios" value={users.length} />
       </section>
 
-      {pendingRequests.length > 0 ? (
-        <section className="overflow-hidden rounded-lg border border-warning/40 bg-surface">
-          <div className="flex items-center justify-between border-b border-line bg-warning-soft/50 px-3.5 py-2">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-warning">
-              Solicitudes pendientes de aprobación ({pendingRequests.length})
-            </span>
-          </div>
-          <ul className="divide-y divide-line">
-            {pendingRequests.map((reqUser) => {
-              const meta = reqUser.user_metadata ?? {};
-              const reqVenue = meta.requested_venue as
-                | {
-                    name?: string;
-                    address?: string;
-                    cityId?: number;
-                    phone?: string;
-                  }
-                | undefined;
-              const cityLabel = reqVenue?.cityId
-                ? cityById.get(reqVenue.cityId)
-                : null;
-
-              return (
-                <li
-                  key={reqUser.id}
-                  className="flex flex-col gap-3 px-3.5 py-3 lg:flex-row lg:items-center lg:justify-between"
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[13px] font-medium text-foreground">
-                        {reqVenue?.name ?? "Complejo sin nombre"}
-                      </span>
-                      <Badge tone="warning">Pendiente</Badge>
-                    </div>
-                    <p className="text-xs text-muted">
-                      {reqVenue?.address ?? "Sin dirección"}
-                      {cityLabel ? ` · ${cityLabel}` : ""}
-                      {reqVenue?.phone ? ` · ${reqVenue.phone}` : ""}
-                    </p>
-                    <p className="text-xs text-foreground-secondary">
-                      Solicitante: {String(meta.full_name ?? reqUser.email ?? "Usuario")} ·{" "}
-                      {reqUser.email}
-                    </p>
-                  </div>
-                  <div className="shrink-0">
-                    <AdminVenueRequestControls userId={reqUser.id} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
-
-      <section className="overflow-hidden rounded-lg border border-line bg-surface">
-        <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
-            Complejos registrados ({venues.length}) · Cobrado últ. 50:{" "}
-            {formatARS(totalRevenue)}
-          </span>
-        </div>
-
-        {venues.length === 0 ? (
-          <p className="py-10 text-center text-xs text-muted">
-            No hay complejos registrados todavía.
-          </p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {venues.map((venue) => {
-              const activeUntilMs = venue.active_until
-                ? new Date(venue.active_until).getTime()
-                : 0;
-              const isSubValid = activeUntilMs > now;
-              const cityName =
-                venue.cities && !Array.isArray(venue.cities)
-                  ? venue.cities.name
-                  : null;
-              const courtCount = courtsByVenue.get(venue.id) ?? 0;
-              const lastPayment = lastPaymentByVenue.get(venue.id);
-
-              return (
-                <li
-                  key={venue.id}
-                  className="flex flex-col gap-3 px-3.5 py-3 transition-colors hover:bg-surface-raised/60 lg:flex-row lg:items-center lg:justify-between"
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[13px] font-medium text-foreground">
-                        {venue.name}
-                      </span>
-                      <VenueStatusBadge status={venue.status} />
-                      <span className="text-xs text-muted">
-                        {courtCount} cancha{courtCount === 1 ? "" : "s"}
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-muted">
-                      {venue.address}
-                      {cityName ? ` · ${cityName}` : ""}
-                      {venue.phone ? ` · ${venue.phone}` : ""}
-                    </p>
-
-                    <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-foreground-secondary">
-                      <span>
-                        Abono:{" "}
-                        <strong
-                          className={isSubValid ? "text-accent" : "text-warning"}
-                        >
-                          {venue.active_until
-                            ? isSubValid
-                              ? `Vigente hasta ${formatDate(venue.active_until)}`
-                              : `Vencido (${formatDate(venue.active_until)})`
-                            : "Sin abono"}
-                        </strong>
-                      </span>
-                      {lastPayment ? (
-                        <span className="text-muted">
-                          Último:{" "}
-                          <strong className="text-foreground-secondary">
-                            {lastPayment.amount > 0
-                              ? formatARS(lastPayment.amount)
-                              : "Bonificado"}
-                          </strong>{" "}
-                          ({lastPayment.provider === "mercadopago" ? "MP" : "Manual"} ·{" "}
-                          {formatDate(lastPayment.createdAt)})
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <div className="shrink-0">
-                    <AdminVenueControls
-                      venueId={venue.id}
-                      status={venue.status}
-                      defaultAmount={priceArs}
-                      hasManualPayment={payments.some(
-                        (p) => p.venue_id === venue.id && p.provider === "manual",
-                      )}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      <AdminWorkspace
+        requests={requests}
+        venues={venues}
+        users={users}
+        currentUserId={profile.id}
+      />
     </div>
   );
 }
@@ -250,18 +174,23 @@ export default async function AdminPage() {
 function AdminStat({
   label,
   value,
+  hint,
 }: {
   label: string;
   value: string | number;
+  hint?: string;
 }) {
   return (
     <div className="px-4 py-3">
       <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
         {label}
       </p>
-      <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
-        {value}
-      </p>
+      <div className="mt-1 flex items-baseline gap-2">
+        <p className="text-xl font-semibold tabular-nums text-foreground">
+          {value}
+        </p>
+        {hint ? <span className="text-[11px] text-muted">{hint}</span> : null}
+      </div>
     </div>
   );
 }

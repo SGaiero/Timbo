@@ -195,11 +195,11 @@ export default async function PanelBookingsPage({
 
       {activeCourts.length > 0 && detail.status !== "active" ? (
         <p className="rounded-sm border border-warning/30 bg-warning-soft px-4 py-2.5 text-xs text-warning">
-          Publicá el complejo gratis desde{" "}
-          <Link href="/panel/abono" className="font-semibold underline">
-            Cobros
+          Completá tarifa y grilla horaria de al menos una cancha desde{" "}
+          <Link href="/panel/canchas" className="font-semibold underline">
+            Canchas
           </Link>{" "}
-          para habilitar la carga de reservas manuales.
+          para habilitar reservas manuales.
         </p>
       ) : null}
 

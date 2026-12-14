@@ -32,7 +32,7 @@ const applicationMap: Record<ApplicationStatus, { label: string; tone: BadgeTone
 };
 
 const venueMap: Record<VenueStatus, { label: string; tone: BadgeTone }> = {
-  draft: { label: "Borrador", tone: "warning" },
+  draft: { label: "Sin publicar", tone: "warning" },
   active: { label: "Publicado", tone: "success" },
   suspended: { label: "Suspendido", tone: "danger" },
 };
