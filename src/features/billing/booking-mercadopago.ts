@@ -446,6 +446,107 @@ export async function createMatchSplitCheckoutPreference(input: {
   };
 }
 
+export async function createChallengeSplitCheckoutPreference(input: {
+  challengeId: string;
+  teamId: string;
+  teamName: string;
+  side: "home" | "away";
+  venueId: string;
+  venueName: string;
+  courtName: string;
+  amount: number;
+  payerEmail?: string | null;
+  siteUrl?: string;
+}): Promise<BookingCheckoutResult> {
+  const creds = await getVenueMercadoPagoCredentials(input.venueId);
+  if (!creds) {
+    throw new Error("El complejo no tiene Mercado Pago conectado.");
+  }
+  const sellerToken = creds.accessToken;
+  const marketplaceFee =
+    creds.connectionType === "oauth"
+      ? calculateMarketplaceFee(input.amount)
+      : 0;
+
+  const siteUrl = (input.siteUrl ?? env.siteUrl).replace(/\/$/, "");
+  const isPublicSite =
+    siteUrl.startsWith("https://") && !siteUrl.includes("localhost");
+
+  const title =
+    `Mitad cancha ${input.courtName} · ${input.venueName} (${input.teamName})`.slice(
+      0,
+      120,
+    );
+  const backUrls = {
+    success: `${siteUrl}/buscar-partido/${input.challengeId}?pago=ok`,
+    pending: `${siteUrl}/buscar-partido/${input.challengeId}?pago=pendiente`,
+    failure: `${siteUrl}/buscar-partido/${input.challengeId}?pago=error`,
+  };
+
+  const body: Record<string, unknown> = {
+    items: [
+      {
+        id: `${input.challengeId}-${input.side}-${input.teamId}`,
+        title,
+        quantity: 1,
+        unit_price: Number(input.amount.toFixed(2)),
+        currency_id: "ARS",
+      },
+    ],
+    external_reference: `challengesplit:${input.challengeId}:${input.side}:${input.teamId}`,
+    statement_descriptor: "TIMBO PARTIDO",
+    back_urls: backUrls,
+    ...(marketplaceFee > 0 && marketplaceFee < input.amount
+      ? { marketplace_fee: marketplaceFee }
+      : {}),
+    ...(input.payerEmail ? { payer: { email: input.payerEmail } } : {}),
+    ...(isPublicSite
+      ? {
+          auto_return: "approved",
+          notification_url: `${siteUrl}/api/mercadopago/webhook?venue_id=${input.venueId}`,
+        }
+      : {}),
+  };
+
+  const response = await fetch(`${MP_API_BASE}/checkout/preferences`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${sellerToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    const text = await response.text().catch(() => "");
+    throw new Error(
+      `No pudimos iniciar el checkout de Mercado Pago (${response.status}): ${text}`,
+    );
+  }
+
+  const data = (await response.json()) as {
+    id: string;
+    init_point?: string;
+    sandbox_init_point?: string;
+  };
+
+  const isTestToken = sellerToken.startsWith("TEST-");
+  const checkoutUrl =
+    (isTestToken ? data.sandbox_init_point : data.init_point) ||
+    data.init_point ||
+    data.sandbox_init_point ||
+    "";
+
+  if (!checkoutUrl) {
+    throw new Error("Mercado Pago no devolvió una URL de pago.");
+  }
+
+  return {
+    preferenceId: data.id,
+    checkoutUrl,
+  };
+}
+
 type MercadoPagoSellerPayment = {
   id: number | string;
   status: string;
@@ -454,8 +555,31 @@ type MercadoPagoSellerPayment = {
   order?: { id?: number | string } | null;
 };
 
+async function refundSingleMercadoPagoPayment(
+  paymentId: string,
+  sellerToken: string,
+): Promise<boolean> {
+  try {
+    const response = await fetch(
+      `${MP_API_BASE}/v1/payments/${encodeURIComponent(paymentId)}/refunds`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${sellerToken}`,
+          "Content-Type": "application/json",
+        },
+        body: "{}",
+      },
+    );
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function applyMercadoPagoPaymentRecord(
   payment: MercadoPagoSellerPayment,
+  sellerToken?: string,
 ): Promise<{
   applied: boolean;
   bookingId?: string;
@@ -469,6 +593,49 @@ async function applyMercadoPagoPaymentRecord(
 
   const ref = payment.external_reference ?? "";
   const admin = createAdminClient();
+
+  if (ref.startsWith("challengesplit:")) {
+    const [, challengeId, side, teamId] = ref.split(":");
+    if (
+      !challengeId ||
+      !teamId ||
+      (side !== "home" && side !== "away") ||
+      !UUID_REGEX.test(challengeId) ||
+      !UUID_REGEX.test(teamId)
+    ) {
+      return { applied: false };
+    }
+
+    const { data, error } = await admin.rpc("apply_challenge_split_payment", {
+      p_challenge_id: challengeId,
+      p_team_id: teamId,
+      p_side: side,
+      p_external_id: String(payment.id),
+      p_preference_id: "",
+      p_amount: payment.transaction_amount ?? 0,
+      p_raw_payload: payment as unknown as NonNullable<Json>,
+    });
+
+    if (error) {
+      console.error(
+        "[mp-challengesplit-reconcile] Error aplicando pago:",
+        error.message,
+      );
+      return { applied: false, error: error.message };
+    }
+
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row?.already_matched && sellerToken) {
+      await refundSingleMercadoPagoPayment(String(payment.id), sellerToken);
+      return { applied: false, status: "refunded_duplicate" };
+    }
+
+    return {
+      applied: true,
+      ...(row?.booking_id ? { bookingId: row.booking_id } : {}),
+      ...(row?.match_id ? { matchId: row.match_id } : {}),
+    };
+  }
 
   if (ref.startsWith("matchsplit:")) {
     const [, matchId, teamId] = ref.split(":");
@@ -554,7 +721,7 @@ export async function reconcileBookingMercadoPagoPayment(
   }
 
   const payment = (await response.json()) as MercadoPagoSellerPayment;
-  return applyMercadoPagoPaymentRecord(payment);
+  return applyMercadoPagoPaymentRecord(payment, sellerToken);
 }
 
 /**
@@ -608,7 +775,7 @@ export async function reconcileBookingByExternalReference(
     return { applied: false };
   }
 
-  return applyMercadoPagoPaymentRecord(approved);
+  return applyMercadoPagoPaymentRecord(approved, sellerToken);
 }
 
 export async function refundBookingMercadoPagoPayments(
@@ -686,4 +853,78 @@ export async function refundBookingMercadoPagoPayments(
   }
 
   return { refundedCount, errors };
+}
+
+/**
+ * Vence reservas 50/50 que quedaron con un solo pago ('partial') al llegar
+ * al límite (hold_expires_at o 2 horas antes del turno), reembolsa la primera
+ * mitad vía Mercado Pago y libera la cancha.
+ */
+export async function expireAndRefundUnmatchedSplitBookings(): Promise<{
+  expiredCount: number;
+  refundedCount: number;
+  errors: string[];
+}> {
+  if (!getServiceRoleKey()) {
+    return { expiredCount: 0, refundedCount: 0, errors: [] };
+  }
+
+  const admin = createAdminClient();
+  const nowIso = new Date().toISOString();
+  const twoHoursFromNowIso = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+
+  const { data: candidates, error } = await admin
+    .from("bookings")
+    .select("id,starts_at,hold_expires_at,courts(venue_id)")
+    .eq("status", "pending")
+    .eq("payment_status", "partial")
+    .or(`hold_expires_at.lte.${nowIso},starts_at.lte.${twoHoursFromNowIso}`)
+    .limit(50);
+
+  if (error || !candidates || candidates.length === 0) {
+    return {
+      expiredCount: 0,
+      refundedCount: 0,
+      errors: error ? [error.message] : [],
+    };
+  }
+
+  let expiredCount = 0;
+  let refundedCount = 0;
+  const errors: string[] = [];
+
+  for (const booking of candidates) {
+    const venueId = booking.courts?.venue_id;
+    if (venueId) {
+      const res = await refundBookingMercadoPagoPayments(booking.id, venueId);
+      refundedCount += res.refundedCount;
+      errors.push(...res.errors);
+    }
+
+    const { error: expireError } = await admin
+      .from("bookings")
+      .update({
+        status: "expired",
+        cancellation_reason:
+          "Sin rival antes del límite (reembolso automático)",
+        hold_expires_at: null,
+      })
+      .eq("id", booking.id)
+      .eq("status", "pending");
+
+    if (expireError) {
+      errors.push(`Reserva ${booking.id}: ${expireError.message}`);
+      continue;
+    }
+
+    await admin
+      .from("challenges")
+      .update({ status: "expired" })
+      .eq("booking_id", booking.id)
+      .in("status", ["open", "negotiating"]);
+
+    expiredCount += 1;
+  }
+
+  return { expiredCount, refundedCount, errors };
 }

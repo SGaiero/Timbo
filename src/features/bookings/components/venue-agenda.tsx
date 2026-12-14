@@ -75,6 +75,7 @@ function availabilityRange(courts: VenueCourt[], weekday: number) {
 }
 
 const statusStyles: Record<string, string> = {
+  partial: "border-info/50 bg-info-soft text-info",
   pending: "border-warning/50 bg-warning-soft text-warning",
   confirmed: "border-accent/50 bg-accent-soft text-accent",
   completed: "border-line bg-surface-raised text-foreground-secondary",
@@ -82,6 +83,15 @@ const statusStyles: Record<string, string> = {
   no_show: "border-line bg-surface-raised text-muted line-through",
   expired: "border-line bg-surface-raised text-muted line-through",
 };
+
+function isWaitingRivalSplit(booking: VenueBookingListItem) {
+  return booking.status === "pending" && booking.paymentStatus === "partial";
+}
+
+function bookingStyle(booking: VenueBookingListItem) {
+  if (isWaitingRivalSplit(booking)) return statusStyles.partial;
+  return statusStyles[booking.status] ?? statusStyles.confirmed;
+}
 
 export function VenueAgenda({
   date,
@@ -300,19 +310,23 @@ export function VenueAgenda({
                         booking.teamName ??
                         booking.playerName ??
                         "Reserva";
+                      const waitingRival = isWaitingRivalSplit(booking);
                       return (
                         <a
                           key={booking.id}
                           href={`#reserva-${booking.id}`}
                           className={cn(
                             "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] leading-none transition-opacity hover:opacity-80",
-                            statusStyles[booking.status] ?? statusStyles.confirmed,
+                            bookingStyle(booking),
                           )}
                         >
                           <span className="font-semibold tabular-nums">
                             {formatTime(booking.startsAt)}–{formatTime(booking.endsAt)}
                           </span>
-                          <span className="max-w-32 truncate">{label}</span>
+                          <span className="max-w-32 truncate">
+                            {label}
+                            {waitingRival ? " · 50%" : ""}
+                          </span>
                         </a>
                       );
                     })}
@@ -436,6 +450,7 @@ export function VenueAgenda({
                   booking.teamName ??
                   booking.playerName ??
                   "Reserva personal";
+                const waitingRival = isWaitingRivalSplit(booking);
                 return (
                   <a
                     key={booking.id}
@@ -448,12 +463,13 @@ export function VenueAgenda({
                     }}
                     className={cn(
                       "m-0.5 flex min-h-0 flex-col overflow-hidden rounded-sm border px-1.5 py-0.5 text-[10px] leading-tight transition-opacity hover:opacity-80",
-                      statusStyles[booking.status] ?? statusStyles.confirmed,
+                      bookingStyle(booking),
                     )}
-                    title={`${label} · ${formatTime(booking.startsAt)}–${formatTime(booking.endsAt)}`}
+                    title={`${label}${waitingRival ? " · 50% pago (esperando rival)" : ""} · ${formatTime(booking.startsAt)}–${formatTime(booking.endsAt)}`}
                   >
                     <span className="font-semibold tabular-nums">
                       {formatTime(booking.startsAt)}–{formatTime(booking.endsAt)}
+                      {waitingRival ? " · 50%" : ""}
                     </span>
                     <span className="truncate">{label}</span>
                   </a>

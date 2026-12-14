@@ -7,6 +7,7 @@ type FootballFormat = Database["public"]["Enums"]["football_format"];
 export type BookingPaymentStatus =
   | "none"
   | "pending"
+  | "partial"
   | "approved"
   | "rejected"
   | "refunded";
@@ -83,6 +84,7 @@ type BookingRow = {
 function normalizePaymentStatus(value: string | null | undefined): BookingPaymentStatus {
   if (
     value === "pending" ||
+    value === "partial" ||
     value === "approved" ||
     value === "rejected" ||
     value === "refunded"

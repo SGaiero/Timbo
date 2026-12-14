@@ -2,6 +2,7 @@ import { ArrowUpRight, Building2, CalendarCheck, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookingStatusBadge, VenueStatusBadge } from "@/components/domain/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { isoToArgentinaInput, todayInArgentina } from "@/core/utils/datetime";
@@ -152,7 +153,12 @@ export default async function PanelPage() {
                       <span className="text-xs font-medium tabular-nums text-foreground-secondary">
                         {formatARS(booking.priceTotal)}
                       </span>
-                      <BookingStatusBadge status={booking.status} />
+                      {booking.status === "pending" &&
+                      booking.paymentStatus === "partial" ? (
+                        <Badge tone="info">50% · Rival</Badge>
+                      ) : (
+                        <BookingStatusBadge status={booking.status} />
+                      )}
                     </div>
                   </li>
                 ))}

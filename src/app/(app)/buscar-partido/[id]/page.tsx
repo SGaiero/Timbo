@@ -11,15 +11,21 @@ import { Badge } from "@/components/ui/badge";
 import { getSessionUser } from "@/core/auth/session";
 import { isoToArgentinaInput } from "@/core/utils/datetime";
 import { formatARS, formatDate, formatTime } from "@/core/utils/format";
+import {
+  reconcileBookingByExternalReference,
+  reconcileBookingMercadoPagoPayment,
+} from "@/features/billing/booking-mercadopago";
 import { listTeamBookings } from "@/features/bookings/data/queries";
 import { ApplyToChallengeForm } from "@/features/matchmaking/components/apply-to-challenge-form";
 import { AttachBookingForm } from "@/features/matchmaking/components/attach-booking-form";
 import { CancelChallengeButton } from "@/features/matchmaking/components/cancel-challenge-button";
 import { CancelChallengeInvitationButton } from "@/features/matchmaking/components/cancel-challenge-invitation-button";
+import { ChallengeSplitPaymentCard } from "@/features/matchmaking/components/challenge-split-payment-card";
 import { InviteTeamForm } from "@/features/matchmaking/components/invite-team-form";
 import { RespondApplicationForm } from "@/features/matchmaking/components/respond-application-form";
 import {
   getChallenge,
+  getMatchIdByChallengeId,
   listChallengeInvitations,
 } from "@/features/matchmaking/data/queries";
 import { listMyTeams } from "@/features/teams/data/queries";
@@ -28,17 +34,89 @@ export const metadata: Metadata = { title: "Partido" };
 
 export default async function ChallengePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{
+    pago?: string;
+    payment_id?: string;
+    collection_id?: string;
+    status?: string;
+    collection_status?: string;
+  }>;
 }) {
   const { id } = await params;
+  const sp = await searchParams;
   const user = await getSessionUser();
   if (!user) redirect(`/login?next=/buscar-partido/${id}`);
 
-  const challenge = await getChallenge(id);
+  let challenge = await getChallenge(id);
   if (!challenge) notFound();
 
   const teams = await listMyTeams();
+
+  const rawPaymentId = sp.payment_id ?? sp.collection_id ?? "";
+  const returnedPaymentId =
+    rawPaymentId && rawPaymentId !== "null" && rawPaymentId !== "undefined"
+      ? rawPaymentId
+      : "";
+  const returnedOkOrPending =
+    sp.pago === "ok" ||
+    sp.pago === "pendiente" ||
+    sp.status === "approved" ||
+    sp.collection_status === "approved";
+
+  if (returnedOkOrPending && challenge.booking?.venueId) {
+    let applied = false;
+    let matchedId: string | undefined;
+
+    if (returnedPaymentId) {
+      const res = await reconcileBookingMercadoPagoPayment(
+        returnedPaymentId,
+        challenge.booking.venueId,
+      );
+      applied = res.applied;
+      matchedId = res.matchId;
+    }
+
+    if (!applied && sp.pago === "ok") {
+      const captainIds = teams
+        .filter((team) => team.role === "captain")
+        .map((team) => team.id);
+      const refs: string[] = [];
+      if (captainIds.includes(challenge.teamId)) {
+        refs.push(`challengesplit:${challenge.id}:home:${challenge.teamId}`);
+      }
+      for (const teamId of captainIds) {
+        if (teamId !== challenge.teamId) {
+          refs.push(`challengesplit:${challenge.id}:away:${teamId}`);
+        }
+      }
+      for (const ref of refs) {
+        const res = await reconcileBookingByExternalReference(
+          ref,
+          challenge.booking.venueId,
+        );
+        if (res.applied) {
+          applied = true;
+          matchedId = res.matchId;
+          break;
+        }
+      }
+    }
+
+    if (matchedId) {
+      redirect(`/partidos/${matchedId}?pago=ok`);
+    }
+    if (applied) {
+      challenge = (await getChallenge(id)) ?? challenge;
+    }
+  }
+
+  if (challenge.status === "matched" && sp.pago === "ok") {
+    const matchId = await getMatchIdByChallengeId(challenge.id);
+    if (matchId) redirect(`/partidos/${matchId}?pago=ok`);
+  }
   const homeTeam = teams.find((team) => team.id === challenge.teamId);
   const isHomeCaptain = homeTeam?.role === "captain";
   const isMember = Boolean(homeTeam);
@@ -296,7 +374,13 @@ export default async function ChallengePage({
             </section>
           ) : null}
 
-          {!isMember && isOpen ? (
+          {!isMember &&
+          isOpen &&
+          !(
+            challenge.splitCost &&
+            challenge.booking?.venueMpConnected &&
+            challenge.booking.paymentStatus === "partial"
+          ) ? (
             <section className="overflow-hidden rounded-lg border border-line bg-surface">
               <div className="border-b border-line bg-surface-sunken/70 px-3.5 py-2">
                 <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
@@ -326,6 +410,33 @@ export default async function ChallengePage({
 
         <aside className="order-first space-y-4 lg:order-last">
           <div className="space-y-4 lg:sticky lg:top-16">
+            {challenge.splitCost &&
+            challenge.booking &&
+            challenge.booking.venueMpConnected &&
+            challenge.booking.priceTotal > 0 &&
+            isOpen ? (
+              <ChallengeSplitPaymentCard
+                challengeId={challenge.id}
+                homeTeamId={challenge.teamId}
+                homeTeamName={challenge.teamName}
+                priceTotal={challenge.booking.priceTotal}
+                paymentStatus={challenge.booking.paymentStatus}
+                holdExpiresAt={challenge.booking.holdExpiresAt}
+                isHomeCaptain={isHomeCaptain}
+                isMember={isMember}
+                eligibleRivalTeams={eligibleTeams.map((team) => ({
+                  id: team.id,
+                  name: team.name,
+                }))}
+                mpNotice={
+                  sp.pago === "ok" ||
+                  sp.pago === "pendiente" ||
+                  sp.pago === "error"
+                    ? sp.pago
+                    : null
+                }
+              />
+            ) : null}
             <section className="overflow-hidden rounded-lg border border-line bg-surface">
               <div className="border-b border-line bg-surface-sunken/70 px-3.5 py-2">
                 <span className="text-[11px] font-medium uppercase tracking-wider text-muted">

@@ -467,19 +467,19 @@ export function AvailabilityPicker({
                     <Check className="size-3.5" aria-hidden />
                   )}
                   {pending
-                    ? mpConnected && selected.price > 0 && !splitWithRival
+                    ? mpConnected && selected.price > 0
                       ? "Abriendo Mercado Pago..."
                       : "Reservando..."
                     : mpConnected && selected.price > 0
                       ? splitWithRival
-                        ? "Apartar 50/50"
+                        ? `Pagar 50% (${formatARS(Math.round((selected.price / 2) * 100) / 100)})`
                         : "Pagar y reservar"
                       : "Confirmar reserva"}
                 </Button>
                 {mpConnected && selected.price > 0 ? (
                   <p className="text-center text-[11px] text-muted">
                     {splitWithRival
-                      ? "Se confirma cuando ambos equipos paguen su mitad."
+                      ? "Publica el partido y confirma cuando otro equipo pague su 50%."
                       : "Pagás con Mercado Pago directo al complejo."}
                   </p>
                 ) : null}

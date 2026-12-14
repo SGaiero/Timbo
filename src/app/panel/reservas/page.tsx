@@ -299,6 +299,10 @@ export default async function PanelBookingsPage({
 
           <div className="flex flex-wrap items-center gap-4 text-[11px] text-muted">
             <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-info" />
+              50% · Esperando rival
+            </span>
+            <span className="inline-flex items-center gap-1.5">
               <span className="size-2 rounded-full bg-warning" />
               Pendiente
             </span>
@@ -397,6 +401,9 @@ function BookingRow({ booking }: { booking: VenueBookingListItem }) {
             <BookingStatusBadge status={booking.status} />
             {booking.paymentStatus === "approved" ? (
               <Badge tone="success">Pagado MP</Badge>
+            ) : booking.paymentStatus === "partial" &&
+              booking.status === "pending" ? (
+              <Badge tone="info">50% pago · Esperando rival</Badge>
             ) : booking.paymentStatus === "pending" &&
               booking.status === "pending" ? (
               <Badge tone="warning">Pago pendiente</Badge>

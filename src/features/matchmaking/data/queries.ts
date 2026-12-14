@@ -1,5 +1,6 @@
 import { isSupabaseConfigured } from "@/core/config/env";
 import { argentinaLocalToIso } from "@/core/utils/datetime";
+import { expireAndRefundUnmatchedSplitBookings } from "@/features/billing/booking-mercadopago";
 import type { Database } from "@/types/database.types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,6 +27,9 @@ export type ChallengeListItem = {
   notes: string | null;
   bookingVenueName: string | null;
   bookingCourtName: string | null;
+  bookingPaymentStatus: string | null;
+  bookingPriceTotal: number | null;
+  bookingMpConnected: boolean;
 };
 
 export type ChallengeApplication = {
@@ -86,12 +90,16 @@ export type TeamSearchResult = {
 export type ChallengeBooking = {
   id: string;
   status: string;
+  paymentStatus: string;
+  holdExpiresAt: string | null;
   startsAt: string;
   endsAt: string;
   priceTotal: number;
   courtName: string;
+  venueId: string;
   venueName: string;
   venueSlug: string;
+  venueMpConnected: boolean;
 };
 
 export type ChallengeDetail = {
@@ -150,11 +158,12 @@ export async function listOpenChallenges(filters?: {
 }): Promise<ChallengeListItem[]> {
   if (!isSupabaseConfigured) return [];
   try {
+    await expireAndRefundUnmatchedSplitBookings().catch(() => {});
     const supabase = await createClient();
     let query = supabase
       .from("challenges")
       .select(
-        "id,team_id,city_id,window_start,window_end,status,visibility,booking_id,split_cost,notes,teams!inner(name,format),cities(name),bookings(starts_at,ends_at,courts(name,venues(name)))",
+        "id,team_id,city_id,window_start,window_end,status,visibility,booking_id,split_cost,notes,teams!inner(name,format),cities(name),bookings(status,payment_status,price_total,starts_at,ends_at,courts(name,venues(name,mp_connected)))",
       )
       .in("status", ["open", "negotiating"])
       .eq("visibility", "public")
@@ -179,23 +188,40 @@ export async function listOpenChallenges(filters?: {
 
     if (error || !data) return [];
 
-    return data.map((challenge) => ({
-      id: challenge.id,
-      teamId: challenge.team_id,
-      teamName: challenge.teams?.name ?? "Equipo",
-      teamFormat: challenge.teams?.format ?? "f5",
-      cityId: challenge.city_id,
-      cityName: challenge.cities?.name ?? "",
-      windowStart: challenge.window_start,
-      windowEnd: challenge.window_end,
-      status: challenge.status,
-      visibility: challenge.visibility,
-      bookingId: challenge.booking_id,
-      splitCost: challenge.split_cost,
-      notes: challenge.notes,
-      bookingVenueName: challenge.bookings?.courts?.venues?.name ?? null,
-      bookingCourtName: challenge.bookings?.courts?.name ?? null,
-    }));
+    return data
+      .filter((challenge) => {
+        if (
+          challenge.split_cost &&
+          challenge.bookings &&
+          challenge.bookings.courts?.venues?.mp_connected &&
+          challenge.bookings.payment_status === "pending"
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .map((challenge) => ({
+        id: challenge.id,
+        teamId: challenge.team_id,
+        teamName: challenge.teams?.name ?? "Equipo",
+        teamFormat: challenge.teams?.format ?? "f5",
+        cityId: challenge.city_id,
+        cityName: challenge.cities?.name ?? "",
+        windowStart: challenge.window_start,
+        windowEnd: challenge.window_end,
+        status: challenge.status,
+        visibility: challenge.visibility,
+        bookingId: challenge.booking_id,
+        splitCost: challenge.split_cost,
+        notes: challenge.notes,
+        bookingVenueName: challenge.bookings?.courts?.venues?.name ?? null,
+        bookingCourtName: challenge.bookings?.courts?.name ?? null,
+        bookingPaymentStatus: challenge.bookings?.payment_status ?? null,
+        bookingPriceTotal: challenge.bookings?.price_total ?? null,
+        bookingMpConnected: Boolean(
+          challenge.bookings?.courts?.venues?.mp_connected,
+        ),
+      }));
   } catch {
     return [];
   }
@@ -208,7 +234,7 @@ export async function listMyChallenges(teamIds: string[]): Promise<ChallengeList
     const { data, error } = await supabase
       .from("challenges")
       .select(
-        "id,team_id,city_id,window_start,window_end,status,visibility,booking_id,split_cost,notes,teams(name,format),cities(name),bookings(starts_at,ends_at,courts(name,venues(name)))",
+        "id,team_id,city_id,window_start,window_end,status,visibility,booking_id,split_cost,notes,teams(name,format),cities(name),bookings(status,payment_status,price_total,starts_at,ends_at,courts(name,venues(name,mp_connected)))",
       )
       .in("team_id", teamIds)
       .order("window_start", { ascending: false })
@@ -232,6 +258,11 @@ export async function listMyChallenges(teamIds: string[]): Promise<ChallengeList
       notes: challenge.notes,
       bookingVenueName: challenge.bookings?.courts?.venues?.name ?? null,
       bookingCourtName: challenge.bookings?.courts?.name ?? null,
+      bookingPaymentStatus: challenge.bookings?.payment_status ?? null,
+      bookingPriceTotal: challenge.bookings?.price_total ?? null,
+      bookingMpConnected: Boolean(
+        challenge.bookings?.courts?.venues?.mp_connected,
+      ),
     }));
   } catch {
     return [];
@@ -295,6 +326,23 @@ export async function getChallengeByBookingId(
   }
 }
 
+export async function getMatchIdByChallengeId(
+  challengeId: string,
+): Promise<string | null> {
+  if (!isSupabaseConfigured || !challengeId) return null;
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("matches")
+      .select("id")
+      .eq("challenge_id", challengeId)
+      .maybeSingle();
+    return data?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getChallenge(id: string): Promise<ChallengeDetail | null> {
   if (!isSupabaseConfigured) return null;
   try {
@@ -321,7 +369,7 @@ export async function getChallenge(id: string): Promise<ChallengeDetail | null> 
         ? supabase
             .from("bookings")
             .select(
-              "id,status,starts_at,ends_at,price_total,courts(name,venues(name,slug))",
+              "id,status,payment_status,hold_expires_at,starts_at,ends_at,price_total,courts(name,venues(id,name,slug,mp_connected))",
             )
             .eq("id", challenge.booking_id)
             .maybeSingle()
@@ -365,12 +413,16 @@ export async function getChallenge(id: string): Promise<ChallengeDetail | null> 
         ? {
             id: booking.id,
             status: booking.status,
+            paymentStatus: booking.payment_status,
+            holdExpiresAt: booking.hold_expires_at,
             startsAt: booking.starts_at,
             endsAt: booking.ends_at,
             priceTotal: booking.price_total,
             courtName: booking.courts?.name ?? "Cancha",
+            venueId: booking.courts?.venues?.id ?? "",
             venueName: booking.courts?.venues?.name ?? "Complejo",
             venueSlug: booking.courts?.venues?.slug ?? "",
+            venueMpConnected: Boolean(booking.courts?.venues?.mp_connected),
           }
         : null,
       applications: applicationRows.map((application) => {

@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { getSessionUser } from "@/core/auth/session";
-import { formatDate, formatTime } from "@/core/utils/format";
+import { formatARS, formatDate, formatTime } from "@/core/utils/format";
 import { listMyBookings } from "@/features/bookings/data/queries";
 import { CreateChallengeDrawer } from "@/features/matchmaking/components/create-challenge-drawer";
 import { RespondChallengeInvitationButtons } from "@/features/matchmaking/components/respond-challenge-invitation-buttons";
@@ -264,6 +264,14 @@ export default async function MatchmakingPage({
               {openChallenges.map((challenge) => {
                 const mine = teams.some((team) => team.id === challenge.teamId);
                 const applied = appliedChallengeIds.has(challenge.id);
+                const isHalfPaid =
+                  challenge.splitCost &&
+                  challenge.bookingPaymentStatus === "partial" &&
+                  challenge.bookingMpConnected &&
+                  (challenge.bookingPriceTotal ?? 0) > 0;
+                const halfAmount = isHalfPaid
+                  ? Math.round(((challenge.bookingPriceTotal ?? 0) / 2) * 100) / 100
+                  : null;
                 const venueLabel = challenge.bookingVenueName
                   ? `${challenge.bookingVenueName}${
                       challenge.bookingCourtName
@@ -284,7 +292,11 @@ export default async function MatchmakingPage({
                             {challenge.teamName}
                           </span>
                           <FormatBadge format={challenge.teamFormat} />
-                          <ChallengeStatusBadge status={challenge.status} />
+                          {isHalfPaid ? (
+                            <Badge tone="info">50% pago</Badge>
+                          ) : (
+                            <ChallengeStatusBadge status={challenge.status} />
+                          )}
                           {mine ? <Badge tone="accent">Tu partido</Badge> : null}
                           {!mine && applied ? (
                             <Badge tone="info">Postulado</Badge>
@@ -299,12 +311,15 @@ export default async function MatchmakingPage({
                           {" · "}
                           {venueLabel} · {challenge.cityName}
                         </p>
-                        <p className="text-[11px] text-muted">
-                          {challenge.splitCost
-                            ? "Gastos compartidos"
-                            : "Costo a cargo del local"}
-                          {challenge.notes ? ` · ${challenge.notes}` : ""}
-                        </p>
+                        {challenge.notes ? (
+                          <p className="text-[11px] text-muted">{challenge.notes}</p>
+                        ) : !isHalfPaid ? (
+                          <p className="text-[11px] text-muted">
+                            {challenge.splitCost
+                              ? "Gastos compartidos"
+                              : "Costo a cargo del local"}
+                          </p>
+                        ) : null}
                       </div>
 
                       <div className="flex shrink-0 items-center gap-2">
@@ -319,7 +334,9 @@ export default async function MatchmakingPage({
                             ? "Ver mi partido"
                             : applied
                               ? "Ver postulación"
-                              : "Postularme"}
+                              : halfAmount !== null
+                                ? `Jugar · ${formatARS(halfAmount)}`
+                                : "Postularme"}
                           <ChevronRight className="size-3" aria-hidden />
                         </span>
                       </div>

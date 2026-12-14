@@ -7,6 +7,7 @@ import type { Result } from "@/core/result/result";
 import { err, ok } from "@/core/result/result";
 import {
   createBookingCheckoutPreference,
+  createChallengeSplitCheckoutPreference,
   refundBookingMercadoPagoPayments,
 } from "@/features/billing/booking-mercadopago";
 import {
@@ -85,6 +86,7 @@ export type CreateBookingInput = {
 export type CreateBookingResult = {
   booking: Booking;
   checkoutUrl?: string;
+  challengeId?: string;
 };
 
 export async function createBooking(
@@ -98,12 +100,36 @@ export async function createBooking(
 
   const { data: courtInfo } = await supabase
     .from("courts")
-    .select("name,venues(id,name,mp_connected)")
+    .select("name,format,venues(id,name,city_id,mp_connected)")
     .eq("id", input.courtId)
     .maybeSingle();
 
   const venueInfo = courtInfo?.venues ?? null;
   const requirePayment = Boolean(venueInfo?.mp_connected && getServiceRoleKey());
+  const isSplitChallenge = Boolean(
+    input.splitWithRival && input.teamId && requirePayment && venueInfo,
+  );
+
+  let teamName = "Equipo";
+  if (isSplitChallenge && input.teamId) {
+    const { data: team } = await supabase
+      .from("teams")
+      .select("name,format")
+      .eq("id", input.teamId)
+      .maybeSingle();
+    if (!team) return err("No encontramos tu equipo.");
+    if (courtInfo && team.format !== courtInfo.format) {
+      return err("El formato de tu equipo no coincide con esta cancha.");
+    }
+    teamName = team.name;
+
+    const startsMs = new Date(input.startsAt).getTime();
+    if (startsMs - Date.now() < 2 * 60 * 60 * 1000) {
+      return err(
+        "Para dividir 50/50 con rival el turno debe ser al menos 2 horas antes.",
+      );
+    }
+  }
 
   const { data, error } = await supabase.rpc("create_booking", {
     p_court_id: input.courtId,
@@ -117,12 +143,91 @@ export async function createBooking(
   if (error) return err(businessMessage(error));
   if (!data) return err("No pudimos crear la reserva.");
 
-  if (
-    requirePayment &&
-    venueInfo &&
-    data.price_total > 0 &&
-    !(input.splitWithRival && input.teamId)
-  ) {
+  if (isSplitChallenge && input.teamId && venueInfo && data.price_total > 0) {
+    let createdChallengeId: string | null = null;
+    try {
+      const { data: challenge, error: challengeError } = await supabase
+        .from("challenges")
+        .insert({
+          team_id: input.teamId,
+          created_by: user.id,
+          city_id: venueInfo.city_id,
+          window_start: data.starts_at,
+          window_end: data.ends_at,
+          split_cost: true,
+          visibility: "public",
+          ...(input.notes ? { notes: input.notes } : {}),
+        })
+        .select("id")
+        .single();
+
+      if (challengeError || !challenge) {
+        throw new Error(
+          challengeError
+            ? businessMessage(challengeError)
+            : "No pudimos publicar el partido.",
+        );
+      }
+      createdChallengeId = challenge.id;
+
+      const { error: attachError } = await supabase.rpc(
+        "attach_booking_to_challenge",
+        {
+          p_challenge_id: challenge.id,
+          p_booking_id: data.id,
+        },
+      );
+      if (attachError) {
+        throw new Error(businessMessage(attachError));
+      }
+
+      const halfAmount = Math.round((data.price_total / 2) * 100) / 100;
+      const siteUrl = await getRequestSiteUrl();
+      const checkout = await createChallengeSplitCheckoutPreference({
+        challengeId: challenge.id,
+        teamId: input.teamId,
+        teamName,
+        side: "home",
+        venueId: venueInfo.id,
+        venueName: venueInfo.name,
+        courtName: courtInfo?.name ?? "Cancha",
+        amount: halfAmount,
+        payerEmail: user.email ?? null,
+        siteUrl,
+      });
+
+      const admin = createAdminClient();
+      await admin
+        .from("bookings")
+        .update({ mp_preference_id: checkout.preferenceId })
+        .eq("id", data.id);
+
+      revalidateBookings();
+      revalidatePath("/buscar-partido");
+      return ok({
+        booking: data,
+        checkoutUrl: checkout.checkoutUrl,
+        challengeId: challenge.id,
+      });
+    } catch (splitError) {
+      if (createdChallengeId) {
+        await supabase.rpc("cancel_challenge", {
+          p_challenge_id: createdChallengeId,
+        });
+      }
+      await supabase.rpc("cancel_booking", {
+        p_booking_id: data.id,
+        p_reason: "Error al iniciar pago 50/50",
+      });
+      const message =
+        splitError instanceof Error
+          ? splitError.message
+          : "No pudimos iniciar el pago en Mercado Pago.";
+      return err(message);
+    }
+  }
+
+  if (requirePayment && venueInfo && data.price_total > 0) {
     try {
       const siteUrl = await getRequestSiteUrl();
       const checkout = await createBookingCheckoutPreference({

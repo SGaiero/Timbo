@@ -1306,6 +1306,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"apply_challenge_split_payment":
+{ Args: { "p_amount": number,"p_challenge_id": string,"p_external_id": string,"p_preference_id": string,"p_raw_payload"?: NonNullable<Json>,"p_side": string,"p_team_id": string }; Returns: {
+              "already_matched": boolean,"booking_id": string,"match_id": string | null
+            }[]
+                           },
 "apply_match_split_payment":
 { Args: { "p_amount": number,"p_external_id": string,"p_match_id": string,"p_preference_id": string,"p_raw_payload"?: NonNullable<Json>,"p_team_id": string }; Returns: {
               "cancellation_reason": string | null,
