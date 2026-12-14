@@ -454,9 +454,8 @@ type MercadoPagoSellerPayment = {
   order?: { id?: number | string } | null;
 };
 
-export async function reconcileBookingMercadoPagoPayment(
-  paymentId: string,
-  venueId: string,
+async function applyMercadoPagoPaymentRecord(
+  payment: MercadoPagoSellerPayment,
 ): Promise<{
   applied: boolean;
   bookingId?: string;
@@ -464,28 +463,6 @@ export async function reconcileBookingMercadoPagoPayment(
   status?: string;
   error?: string;
 }> {
-  if (!getServiceRoleKey()) {
-    return { applied: false, error: "Falta SUPABASE_SECRET_KEY" };
-  }
-
-  const sellerToken = await getVenueMercadoPagoAccessToken(venueId);
-  if (!sellerToken) {
-    return { applied: false, error: "Complejo sin Mercado Pago conectado" };
-  }
-
-  const response = await fetch(
-    `${MP_API_BASE}/v1/payments/${encodeURIComponent(paymentId)}`,
-    {
-      headers: { Authorization: `Bearer ${sellerToken}` },
-      cache: "no-store",
-    },
-  );
-
-  if (!response.ok) {
-    return { applied: false };
-  }
-
-  const payment = (await response.json()) as MercadoPagoSellerPayment;
   if (payment.status !== "approved") {
     return { applied: false, status: payment.status };
   }
@@ -543,6 +520,95 @@ export async function reconcileBookingMercadoPagoPayment(
   }
 
   return { applied: true, bookingId };
+}
+
+export async function reconcileBookingMercadoPagoPayment(
+  paymentId: string,
+  venueId: string,
+): Promise<{
+  applied: boolean;
+  bookingId?: string;
+  matchId?: string;
+  status?: string;
+  error?: string;
+}> {
+  if (!getServiceRoleKey()) {
+    return { applied: false, error: "Falta SUPABASE_SECRET_KEY" };
+  }
+
+  const sellerToken = await getVenueMercadoPagoAccessToken(venueId);
+  if (!sellerToken) {
+    return { applied: false, error: "Complejo sin Mercado Pago conectado" };
+  }
+
+  const response = await fetch(
+    `${MP_API_BASE}/v1/payments/${encodeURIComponent(paymentId)}`,
+    {
+      headers: { Authorization: `Bearer ${sellerToken}` },
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) {
+    return { applied: false };
+  }
+
+  const payment = (await response.json()) as MercadoPagoSellerPayment;
+  return applyMercadoPagoPaymentRecord(payment);
+}
+
+/**
+ * Fallback cuando Mercado Pago redirige sin `payment_id` en la URL: busca el
+ * pago aprobado más reciente por `external_reference`.
+ */
+export async function reconcileBookingByExternalReference(
+  externalReference: string,
+  venueId: string,
+): Promise<{
+  applied: boolean;
+  bookingId?: string;
+  matchId?: string;
+  status?: string;
+  error?: string;
+}> {
+  if (!getServiceRoleKey()) {
+    return { applied: false, error: "Falta SUPABASE_SECRET_KEY" };
+  }
+
+  const sellerToken = await getVenueMercadoPagoAccessToken(venueId);
+  if (!sellerToken) {
+    return { applied: false, error: "Complejo sin Mercado Pago conectado" };
+  }
+
+  const params = new URLSearchParams({
+    external_reference: externalReference,
+    status: "approved",
+    sort: "date_created",
+    criteria: "desc",
+    limit: "5",
+  });
+
+  const response = await fetch(
+    `${MP_API_BASE}/v1/payments/search?${params.toString()}`,
+    {
+      headers: { Authorization: `Bearer ${sellerToken}` },
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) {
+    return { applied: false };
+  }
+
+  const data = (await response.json()) as {
+    results?: MercadoPagoSellerPayment[];
+  };
+  const approved = data.results?.find((item) => item.status === "approved");
+  if (!approved) {
+    return { applied: false };
+  }
+
+  return applyMercadoPagoPaymentRecord(approved);
 }
 
 export async function refundBookingMercadoPagoPayments(

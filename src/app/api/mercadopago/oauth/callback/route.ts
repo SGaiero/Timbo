@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getRequestSiteUrl } from "@/core/config/site-url";
 import {
   exchangeMercadoPagoOAuthCode,
   getOAuthRedirectUri,
@@ -12,13 +13,14 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  const origin = await getRequestSiteUrl();
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   const errorParam = url.searchParams.get("error");
 
   const failRedirect = (reason: string) =>
     NextResponse.redirect(
-      new URL(`/panel/configuracion?mp=error&reason=${reason}`, url.origin),
+      new URL(`/panel/configuracion?mp=error&reason=${reason}`, origin),
     );
 
   if (errorParam || !code || !state) {
@@ -41,7 +43,7 @@ export async function GET(request: Request) {
 
   if (!user) {
     return NextResponse.redirect(
-      new URL("/login?next=/panel/configuracion", url.origin),
+      new URL("/login?next=/panel/configuracion", origin),
     );
   }
 
@@ -59,7 +61,7 @@ export async function GET(request: Request) {
   try {
     const tokenData = await exchangeMercadoPagoOAuthCode(
       code,
-      getOAuthRedirectUri(url.origin),
+      getOAuthRedirectUri(origin),
     );
 
     const mpUser = await verifyMercadoPagoAccessToken(tokenData.access_token);
@@ -100,7 +102,7 @@ export async function GET(request: Request) {
       .eq("id", venueId);
 
     return NextResponse.redirect(
-      new URL("/panel/configuracion?mp=ok", url.origin),
+      new URL("/panel/configuracion?mp=ok", origin),
     );
   } catch (error) {
     console.error("[mp-oauth-callback] error:", error);

@@ -1,21 +1,13 @@
-import {
-  Banknote,
-  CalendarDays,
-  MapPin,
-  Search,
-  Swords,
-  Trophy,
-  X,
-} from "lucide-react";
+import { ChevronRight, Search, Swords, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  ApplicationStatusBadge,
   ChallengeStatusBadge,
   FormatBadge,
   MatchStatusBadge,
 } from "@/components/domain/status-badge";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
@@ -26,6 +18,7 @@ import { listMyBookings } from "@/features/bookings/data/queries";
 import { CreateChallengeDrawer } from "@/features/matchmaking/components/create-challenge-drawer";
 import { RespondChallengeInvitationButtons } from "@/features/matchmaking/components/respond-challenge-invitation-buttons";
 import {
+  listMyAppliedChallenges,
   listMyChallengeInvitations,
   listMyChallenges,
   listMyMatches,
@@ -62,7 +55,7 @@ export default async function MatchmakingPage({
           action={
             <Link
               href="/login?next=/buscar-partido"
-              className="inline-flex h-9 items-center rounded-sm bg-accent px-4 text-xs font-semibold text-accent-contrast"
+              className="inline-flex h-8 items-center rounded-md bg-accent px-3.5 text-xs font-semibold text-accent-contrast"
             >
               Entrar
             </Link>
@@ -90,17 +83,26 @@ export default async function MatchmakingPage({
   ]);
   const captainTeams = teams.filter((team) => team.role === "captain");
   const captainTeamIds = new Set(captainTeams.map((team) => team.id));
-  const [openChallenges, myChallenges, matches, challengeInvitations] =
-    await Promise.all([
-      listOpenChallenges({
-        ...(cityId !== undefined && Number.isFinite(cityId) ? { cityId } : {}),
-        ...(dateParam ? { date: dateParam } : {}),
-        ...(formatParam ? { format: formatParam } : {}),
-      }),
-      listMyChallenges(teams.map((team) => team.id)),
-      listMyMatches(),
-      listMyChallengeInvitations(captainTeams.map((team) => team.id)),
-    ]);
+  const [
+    openChallenges,
+    myChallenges,
+    appliedChallenges,
+    matches,
+    challengeInvitations,
+  ] = await Promise.all([
+    listOpenChallenges({
+      ...(cityId !== undefined && Number.isFinite(cityId) ? { cityId } : {}),
+      ...(dateParam ? { date: dateParam } : {}),
+      ...(formatParam ? { format: formatParam } : {}),
+    }),
+    listMyChallenges(teams.map((team) => team.id)),
+    listMyAppliedChallenges(teams.map((team) => team.id)),
+    listMyMatches(),
+    listMyChallengeInvitations(captainTeams.map((team) => team.id)),
+  ]);
+  const appliedChallengeIds = new Set(
+    appliedChallenges.map((item) => item.challengeId),
+  );
 
   const now = Date.now();
   const bookableForChallenge = bookings
@@ -124,13 +126,15 @@ export default async function MatchmakingPage({
 
   const hasSidebar =
     challengeInvitations.length > 0 ||
+    appliedChallenges.length > 0 ||
     myChallenges.length > 0 ||
     matches.length > 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
         title="Buscar partido"
+        description="Publicá un partido abierto o postulate para enfrentar a otro equipo."
         action={
           captainTeams.length > 0 ? (
             <CreateChallengeDrawer
@@ -147,7 +151,7 @@ export default async function MatchmakingPage({
           ) : (
             <Link
               href="/equipos"
-              className="inline-flex h-8 items-center rounded-sm border border-line px-3 text-xs font-medium text-muted hover:text-foreground"
+              className="inline-flex h-8 items-center rounded-md border border-line bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:border-line-strong hover:bg-surface-raised"
             >
               Crear equipo para publicar
             </Link>
@@ -157,13 +161,13 @@ export default async function MatchmakingPage({
 
       <form
         action="/buscar-partido"
-        className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-2.5 sm:flex-row sm:items-center"
+        className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-2 sm:flex-row sm:items-center"
       >
         <Select
           name="city"
           defaultValue={params.city ?? ""}
           aria-label="Filtrar por ciudad"
-          className="sm:w-52"
+          className="h-8 text-xs sm:w-48"
         >
           <option value="">Todas las ciudades</option>
           {cities.map((city) => (
@@ -177,13 +181,13 @@ export default async function MatchmakingPage({
           type="date"
           defaultValue={dateParam ?? ""}
           aria-label="Filtrar por fecha"
-          className="sm:w-44"
+          className="h-8 text-xs sm:w-40"
         />
         <Select
           name="format"
           defaultValue={formatParam ?? ""}
           aria-label="Filtrar por modalidad"
-          className="sm:w-40"
+          className="h-8 text-xs sm:w-36"
         >
           <option value="">Toda modalidad</option>
           {FORMATS.map((format) => (
@@ -195,7 +199,7 @@ export default async function MatchmakingPage({
         <div className="flex items-center gap-2 sm:ml-auto">
           <button
             type="submit"
-            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-sm bg-accent px-4 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover sm:flex-none"
+            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover sm:flex-none"
           >
             <Search className="size-3.5" aria-hidden />
             Filtrar
@@ -203,7 +207,7 @@ export default async function MatchmakingPage({
           {filtering ? (
             <Link
               href="/buscar-partido"
-              className="inline-flex h-10 items-center gap-1 rounded-sm px-2 text-xs font-medium text-muted hover:text-foreground"
+              className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted hover:text-foreground"
             >
               <X className="size-3.5" aria-hidden />
               Limpiar
@@ -215,107 +219,111 @@ export default async function MatchmakingPage({
       <div
         className={
           hasSidebar
-            ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"
+            ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]"
             : "space-y-4"
         }
       >
-        <section id="desafios" className="min-w-0 space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold text-foreground">
-              Partidos públicos
-            </h2>
-            <span className="text-xs text-muted">
-              {openChallenges.length} disponible
-              {openChallenges.length === 1 ? "" : "s"}
+        <section
+          id="desafios"
+          className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface"
+        >
+          <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+              Partidos públicos ({openChallenges.length})
             </span>
           </div>
 
           {openChallenges.length === 0 ? (
-            <EmptyState
-              icon={Swords}
-              title={
-                filtering
-                  ? "No hay partidos con esos filtros"
-                  : "No hay partidos públicos"
-              }
-              description={
-                filtering
-                  ? "Probá con otra ciudad, fecha o modalidad."
-                  : "Publicá el tuyo o creá uno privado desde el botón superior."
-              }
-              action={
-                filtering ? (
-                  <Link
-                    href="/buscar-partido"
-                    className="text-xs font-medium text-accent hover:underline"
-                  >
-                    Ver todos
-                  </Link>
-                ) : null
-              }
-            />
+            <div className="p-6">
+              <EmptyState
+                icon={Swords}
+                title={
+                  filtering
+                    ? "No hay partidos con esos filtros"
+                    : "No hay partidos públicos"
+                }
+                description={
+                  filtering
+                    ? "Probá con otra ciudad, fecha o modalidad."
+                    : "Publicá el tuyo o creá uno privado desde el botón superior."
+                }
+                action={
+                  filtering ? (
+                    <Link
+                      href="/buscar-partido"
+                      className="text-xs font-medium text-accent hover:underline"
+                    >
+                      Ver todos
+                    </Link>
+                  ) : null
+                }
+              />
+            </div>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="divide-y divide-line">
               {openChallenges.map((challenge) => {
                 const mine = teams.some((team) => team.id === challenge.teamId);
+                const applied = appliedChallengeIds.has(challenge.id);
+                const venueLabel = challenge.bookingVenueName
+                  ? `${challenge.bookingVenueName}${
+                      challenge.bookingCourtName
+                        ? ` · ${challenge.bookingCourtName}`
+                        : ""
+                    }`
+                  : "Cancha a definir";
+
                 return (
                   <li key={challenge.id}>
-                    <Card className="flex h-full flex-col gap-3 transition-colors hover:border-line-strong">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-base font-bold tracking-tight tabular-nums">
+                    <Link
+                      href={`/buscar-partido/${challenge.id}`}
+                      className="flex flex-col gap-2 px-3.5 py-3 transition-colors hover:bg-surface-raised/60 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[13px] font-medium text-foreground">
+                            {challenge.teamName}
+                          </span>
+                          <FormatBadge format={challenge.teamFormat} />
+                          <ChallengeStatusBadge status={challenge.status} />
+                          {mine ? <Badge tone="accent">Tu partido</Badge> : null}
+                          {!mine && applied ? (
+                            <Badge tone="info">Postulado</Badge>
+                          ) : null}
+                        </div>
+                        <p className="text-xs text-muted">
+                          <span className="tabular-nums">
+                            {formatDate(challenge.windowStart)} ·{" "}
                             {formatTime(challenge.windowStart)}–
                             {formatTime(challenge.windowEnd)}
-                          </p>
-                          <p className="text-xs text-muted">
-                            {formatDate(challenge.windowStart)}
-                          </p>
-                        </div>
-                        <ChallengeStatusBadge status={challenge.status} />
-                      </div>
-
-                      <div className="space-y-1">
-                        <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                          <MapPin className="size-3.5 shrink-0 text-accent" aria-hidden />
-                          {challenge.bookingVenueName
-                            ? `${challenge.bookingVenueName}${
-                                challenge.bookingCourtName
-                                  ? ` · ${challenge.bookingCourtName}`
-                                  : ""
-                              }`
-                            : "Cancha a definir"}
+                          </span>
+                          {" · "}
+                          {venueLabel} · {challenge.cityName}
                         </p>
-                        <p className="text-xs text-muted">{challenge.cityName}</p>
+                        <p className="text-[11px] text-muted">
+                          {challenge.splitCost
+                            ? "Gastos compartidos"
+                            : "Costo a cargo del local"}
+                          {challenge.notes ? ` · ${challenge.notes}` : ""}
+                        </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-medium text-foreground-secondary">
-                          {challenge.teamName}
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span
+                          className={
+                            mine || applied
+                              ? "inline-flex h-7 items-center gap-1 rounded-md border border-line px-2.5 text-xs font-medium text-foreground"
+                              : "inline-flex h-7 items-center gap-1 rounded-md bg-accent px-2.5 text-xs font-semibold text-accent-contrast"
+                          }
+                        >
+                          {mine
+                            ? "Ver mi partido"
+                            : applied
+                              ? "Ver postulación"
+                              : "Postularme"}
+                          <ChevronRight className="size-3" aria-hidden />
                         </span>
-                        <FormatBadge format={challenge.teamFormat} />
-                        {mine ? <Badge tone="accent">Tu partido</Badge> : null}
                       </div>
-
-                      <p className="flex items-center gap-1.5 text-xs text-muted">
-                        <Banknote className="size-3.5 shrink-0" aria-hidden />
-                        {challenge.splitCost
-                          ? "Gastos compartidos"
-                          : "Costo a cargo del local"}
-                      </p>
-
-                      {challenge.notes ? (
-                        <p className="line-clamp-2 text-xs text-muted">
-                          {challenge.notes}
-                        </p>
-                      ) : null}
-
-                      <Link
-                        href={`/buscar-partido/${challenge.id}`}
-                        className="mt-auto inline-flex h-8 items-center justify-center rounded-sm bg-accent px-3 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
-                      >
-                        {mine ? "Ver mi partido" : "Postularme"}
-                      </Link>
-                    </Card>
+                    </Link>
                   </li>
                 );
               })}
@@ -324,111 +332,154 @@ export default async function MatchmakingPage({
         </section>
 
         {hasSidebar ? (
-          <aside className="space-y-5">
+          <aside className="space-y-4">
             {challengeInvitations.length > 0 ? (
-              <section className="space-y-2.5">
-                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                  <CalendarDays className="size-4 text-accent" aria-hidden />
-                  Invitaciones
-                </h2>
-                <ul className="space-y-2">
+              <section className="overflow-hidden rounded-lg border border-line bg-surface">
+                <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                    Invitaciones ({challengeInvitations.length})
+                  </span>
+                </div>
+                <ul className="divide-y divide-line">
                   {challengeInvitations.map((invitation) => (
-                    <li key={invitation.id}>
-                      <Card className="p-3.5">
-                        <CardContent className="gap-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Link
-                              href={`/buscar-partido/${invitation.challengeId}`}
-                              className="text-sm font-semibold hover:underline"
-                            >
-                              {invitation.homeTeamName}
-                            </Link>
-                            <FormatBadge format={invitation.homeTeamFormat} />
-                          </div>
-                          <p className="text-xs text-muted">
-                            {formatDate(invitation.windowStart)} ·{" "}
-                            {formatTime(invitation.windowStart)}–
-                            {formatTime(invitation.windowEnd)} · {invitation.cityName}
-                          </p>
-                          {invitation.message ? (
-                            <p className="text-xs italic text-foreground-secondary">
-                              “{invitation.message}”
-                            </p>
-                          ) : null}
-                          <RespondChallengeInvitationButtons
-                            invitationId={invitation.id}
-                          />
-                        </CardContent>
-                      </Card>
+                    <li key={invitation.id} className="space-y-2 px-3.5 py-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/buscar-partido/${invitation.challengeId}`}
+                          className="text-[13px] font-medium text-foreground hover:text-accent"
+                        >
+                          {invitation.homeTeamName}
+                        </Link>
+                        <FormatBadge format={invitation.homeTeamFormat} />
+                      </div>
+                      <p className="text-xs tabular-nums text-muted">
+                        {formatDate(invitation.windowStart)} ·{" "}
+                        {formatTime(invitation.windowStart)}–
+                        {formatTime(invitation.windowEnd)} · {invitation.cityName}
+                      </p>
+                      {invitation.message ? (
+                        <p className="text-xs italic text-foreground-secondary">
+                          “{invitation.message}”
+                        </p>
+                      ) : null}
+                      <RespondChallengeInvitationButtons
+                        invitationId={invitation.id}
+                      />
                     </li>
                   ))}
                 </ul>
               </section>
             ) : null}
 
-            {myChallenges.length > 0 ? (
-              <section className="space-y-2.5">
-                <h2 className="text-sm font-semibold text-foreground">
-                  Partidos publicados
-                </h2>
-                <div className="overflow-hidden rounded-lg border border-line bg-surface">
-                  <ul className="divide-y divide-line">
-                    {myChallenges.map((challenge) => (
-                      <li key={challenge.id} className="p-3.5">
+            {appliedChallenges.length > 0 ? (
+              <section className="overflow-hidden rounded-lg border border-line bg-surface">
+                <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                    Mis postulaciones ({appliedChallenges.length})
+                  </span>
+                </div>
+                <ul className="divide-y divide-line">
+                  {appliedChallenges.map((item) => {
+                    const venueLabel = item.bookingVenueName
+                      ? `${item.bookingVenueName}${
+                          item.bookingCourtName ? ` · ${item.bookingCourtName}` : ""
+                        }`
+                      : item.cityName;
+
+                    return (
+                      <li key={item.applicationId}>
                         <Link
-                          href={`/buscar-partido/${challenge.id}`}
-                          className="flex flex-col gap-1"
+                          href={`/buscar-partido/${item.challengeId}`}
+                          className="flex flex-col gap-1 px-3.5 py-2.5 transition-colors hover:bg-surface-raised/60"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-medium text-foreground">
-                              {challenge.teamName}
-                            </span>
-                            <ChallengeStatusBadge status={challenge.status} />
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <span className="truncate text-[13px] font-medium text-foreground">
+                                {item.homeTeamName}
+                              </span>
+                              <FormatBadge format={item.homeTeamFormat} />
+                            </div>
+                            <ApplicationStatusBadge status={item.applicationStatus} />
                           </div>
-                          <p className="text-xs text-muted">
-                            {formatDate(challenge.windowStart)} ·{" "}
-                            {formatTime(challenge.windowStart)}–
-                            {formatTime(challenge.windowEnd)}
+                          <p className="text-xs tabular-nums text-muted">
+                            {formatDate(item.windowStart)} ·{" "}
+                            {formatTime(item.windowStart)}–
+                            {formatTime(item.windowEnd)}
+                          </p>
+                          <p className="truncate text-[11px] text-muted">
+                            {venueLabel ? `${venueLabel} · ` : ""}Con{" "}
+                            {item.applicantTeamName}
                           </p>
                         </Link>
                       </li>
-                    ))}
-                  </ul>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
+
+            {myChallenges.length > 0 ? (
+              <section className="overflow-hidden rounded-lg border border-line bg-surface">
+                <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                    Partidos publicados ({myChallenges.length})
+                  </span>
                 </div>
+                <ul className="divide-y divide-line">
+                  {myChallenges.map((challenge) => (
+                    <li key={challenge.id}>
+                      <Link
+                        href={`/buscar-partido/${challenge.id}`}
+                        className="flex flex-col gap-1 px-3.5 py-2.5 transition-colors hover:bg-surface-raised/60"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-medium text-foreground">
+                            {challenge.teamName}
+                          </span>
+                          <ChallengeStatusBadge status={challenge.status} />
+                        </div>
+                        <p className="text-xs tabular-nums text-muted">
+                          {formatDate(challenge.windowStart)} ·{" "}
+                          {formatTime(challenge.windowStart)}–
+                          {formatTime(challenge.windowEnd)}
+                        </p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </section>
             ) : null}
 
             {matches.length > 0 ? (
-              <section className="space-y-2.5">
-                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                  <Trophy className="size-4 text-accent" aria-hidden />
-                  Mis partidos
-                </h2>
-                <div className="overflow-hidden rounded-lg border border-line bg-surface">
-                  <ul className="divide-y divide-line">
-                    {matches.map((match) => (
-                      <li key={match.id}>
-                        <Link
-                          href={`/partidos/${match.id}`}
-                          className="block p-3.5 transition-colors hover:bg-surface-raised/40"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <p className="text-sm font-medium">
-                              {match.homeTeamName} vs {match.awayTeamName}
-                            </p>
-                            <MatchStatusBadge status={match.status} />
-                          </div>
-                          <p className="mt-0.5 text-xs text-muted">
-                            {match.startsAt ? formatDate(match.startsAt) : "Sin fecha"}
-                            {match.courtName
-                              ? ` · ${match.venueName} · ${match.courtName}`
-                              : ""}
-                          </p>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+              <section className="overflow-hidden rounded-lg border border-line bg-surface">
+                <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                    Mis partidos ({matches.length})
+                  </span>
                 </div>
+                <ul className="divide-y divide-line">
+                  {matches.map((match) => (
+                    <li key={match.id}>
+                      <Link
+                        href={`/partidos/${match.id}`}
+                        className="block px-3.5 py-2.5 transition-colors hover:bg-surface-raised/60"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-[13px] font-medium text-foreground">
+                            {match.homeTeamName} vs {match.awayTeamName}
+                          </p>
+                          <MatchStatusBadge status={match.status} />
+                        </div>
+                        <p className="mt-0.5 text-xs text-muted">
+                          {match.startsAt ? formatDate(match.startsAt) : "Sin fecha"}
+                          {match.courtName
+                            ? ` · ${match.venueName} · ${match.courtName}`
+                            : ""}
+                        </p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </section>
             ) : null}
           </aside>

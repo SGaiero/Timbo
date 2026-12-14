@@ -1,13 +1,14 @@
 "use client";
 
-import { Building2, Camera, Trophy } from "lucide-react";
-import { useActionState, useState, type ChangeEvent } from "react";
+import { Building2, Camera, Crop, Trophy } from "lucide-react";
+import { useActionState, useRef, useState, type ChangeEvent } from "react";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialFormState } from "@/core/forms/form-state";
 import { updateProfile } from "@/features/profile/actions";
+import { AvatarCropper } from "@/features/profile/components/avatar-cropper";
 import type { CityOption } from "@/features/profile/data/queries";
 
 function initials(name: string) {
@@ -42,7 +43,11 @@ export function ProfileForm({
   redirectByAccountType?: boolean;
 }) {
   const [state, formAction] = useActionState(updateProfile, initialFormState);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [preview, setPreview] = useState<string | null>(defaultAvatarUrl);
+  const [rawImage, setRawImage] = useState<{ src: string; name: string } | null>(null);
+  const [isCropping, setIsCropping] = useState(false);
+  const [hasPendingCrop, setHasPendingCrop] = useState(false);
   const [fileError, setFileError] = useState("");
   const [accountType, setAccountType] = useState<"player" | "venue">(
     defaultAccountType ?? "player",
@@ -54,24 +59,53 @@ export function ProfileForm({
 
     if (!file) {
       setPreview(defaultAvatarUrl);
+      setRawImage(null);
+      setIsCropping(false);
+      setHasPendingCrop(false);
       return;
     }
 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setFileError("La foto tiene que ser JPG, PNG o WebP.");
       event.target.value = "";
-      setPreview(defaultAvatarUrl);
       return;
     }
 
-    if (file.size > 2 * 1024 * 1024) {
-      setFileError("La foto no puede superar los 2 MB.");
+    if (file.size > 10 * 1024 * 1024) {
+      setFileError("La foto original no puede superar los 10 MB.");
       event.target.value = "";
-      setPreview(defaultAvatarUrl);
       return;
     }
 
-    setPreview(URL.createObjectURL(file));
+    const objectUrl = URL.createObjectURL(file);
+    setRawImage({ src: objectUrl, name: file.name });
+    setIsCropping(true);
+  }
+
+  function handleCropConfirm(croppedFile: File, croppedPreviewUrl: string) {
+    if (croppedFile.size > 2 * 1024 * 1024) {
+      setFileError("La imagen recortada superó los 2 MB. Probá con otra foto.");
+      return;
+    }
+
+    if (fileInputRef.current) {
+      const dt = new DataTransfer();
+      dt.items.add(croppedFile);
+      fileInputRef.current.files = dt.files;
+    }
+
+    setPreview(croppedPreviewUrl);
+    setIsCropping(false);
+    setHasPendingCrop(true);
+    setFileError("");
+  }
+
+  function handleCropCancel() {
+    setIsCropping(false);
+    if (!hasPendingCrop && fileInputRef.current) {
+      fileInputRef.current.value = "";
+      setRawImage(null);
+    }
   }
 
   return (
@@ -87,41 +121,65 @@ export function ProfileForm({
         />
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface-sunken/40 p-4">
-        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface-raised text-lg font-black ring-2 ring-line/60 ring-offset-2 ring-offset-surface">
-          {preview ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="" className="size-full object-cover" />
-          ) : (
-            initials(defaultName || "Timbo")
-          )}
-        </span>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface-sunken/40 p-4">
+          <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface-raised text-lg font-black ring-2 ring-line/60 ring-offset-2 ring-offset-surface">
+            {preview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={preview} alt="" className="size-full object-cover" />
+            ) : (
+              initials(defaultName || "Timbo")
+            )}
+          </span>
 
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div>
-            <p className="text-sm font-semibold text-foreground">
-              {defaultName || "Tu foto de perfil"}
-            </p>
-            <p className="text-[11px] text-muted">JPG, PNG o WebP · hasta 2 MB</p>
-          </div>
-          <div>
-            <input
-              id="avatar"
-              name="avatar"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handleAvatar}
-              className="sr-only"
-            />
-            <label
-              htmlFor="avatar"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-line-strong hover:bg-surface-raised"
-            >
-              <Camera className="size-3.5 text-muted" aria-hidden />
-              Cambiar foto
-            </label>
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                {defaultName || "Tu foto de perfil"}
+              </p>
+              <p className="text-[11px] text-muted">
+                JPG, PNG o WebP · podés encuadrarla antes de guardar
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInputRef}
+                id="avatar"
+                name="avatar"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleAvatar}
+                className="sr-only"
+              />
+              <label
+                htmlFor="avatar"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-line-strong hover:bg-surface-raised"
+              >
+                <Camera className="size-3.5 text-muted" aria-hidden />
+                Cambiar foto
+              </label>
+              {rawImage && !isCropping ? (
+                <button
+                  type="button"
+                  onClick={() => setIsCropping(true)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground-secondary transition-colors hover:border-line-strong hover:text-foreground"
+                >
+                  <Crop className="size-3.5 text-muted" aria-hidden />
+                  Reencuadrar
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
+
+        {isCropping && rawImage ? (
+          <AvatarCropper
+            src={rawImage.src}
+            fileName={rawImage.name}
+            onCancel={handleCropCancel}
+            onConfirm={handleCropConfirm}
+          />
+        ) : null}
       </div>
 
       {fileError ? (

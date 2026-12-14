@@ -1,14 +1,15 @@
-import { Building2, CreditCard, ShieldAlert, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { VenueStatusBadge } from "@/components/domain/status-badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { FormAlert } from "@/components/ui/form-alert";
 import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentProfile } from "@/core/auth/session";
 import { formatARS, formatDate } from "@/core/utils/format";
 import { getMercadoPagoConfig } from "@/features/billing/mercadopago";
+import { listCities } from "@/features/profile/data/queries";
 import { AdminVenueControls } from "@/features/venues/components/admin-venue-controls";
+import { AdminVenueRequestControls } from "@/features/venues/components/admin-venue-requests";
 import { createAdminClient, getServiceRoleKey } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,7 +25,7 @@ export default async function AdminPage() {
   const db = hasServiceKey ? createAdminClient() : await createClient();
   const { priceArs } = getMercadoPagoConfig();
 
-  const [venuesRes, paymentsRes, courtsRes] = await Promise.all([
+  const [venuesRes, paymentsRes, courtsRes, cities, usersRes] = await Promise.all([
     db
       .from("venues")
       .select(
@@ -37,11 +38,19 @@ export default async function AdminPage() {
       .order("created_at", { ascending: false })
       .limit(50),
     db.from("courts").select("id,venue_id").eq("is_active", true),
+    listCities(),
+    hasServiceKey
+      ? createAdminClient().auth.admin.listUsers({ perPage: 200 })
+      : Promise.resolve({ data: { users: [] }, error: null }),
   ]);
 
   const venues = venuesRes.data ?? [];
   const payments = paymentsRes.data ?? [];
   const courts = courtsRes.data ?? [];
+  const cityById = new Map(cities.map((c) => [c.id, c.label]));
+  const pendingRequests = (usersRes.data?.users ?? []).filter(
+    (u) => u.user_metadata?.venue_approval === "pending",
+  );
 
   const courtsByVenue = new Map<string, number>();
   for (const court of courts) {
@@ -68,8 +77,11 @@ export default async function AdminPage() {
   const totalRevenue = payments.reduce((sum, p) => sum + (p.amount ?? 0), 0);
 
   return (
-    <div className="space-y-5">
-      <PageHeader title="Complejos y abonos" />
+    <div className="space-y-6">
+      <PageHeader
+        title="Complejos y solicitudes"
+        description="Aprobá nuevas cuentas de complejos y administrá los publicados."
+      />
 
       {!hasServiceKey ? (
         <FormAlert
@@ -78,36 +90,81 @@ export default async function AdminPage() {
         />
       ) : null}
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <AdminStat
-          label="Complejos totales"
-          value={venues.length}
-          icon={Building2}
-        />
-        <AdminStat
-          label="Publicados"
-          value={activeCount}
-          icon={ShieldCheck}
-        />
-        <AdminStat
-          label="Suspendidos"
-          value={suspendedCount}
-          icon={ShieldAlert}
-        />
-        <AdminStat
-          label="Cobrado (últ. 50)"
-          value={formatARS(totalRevenue)}
-          icon={CreditCard}
-        />
+      <section className="grid grid-cols-2 divide-x divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface sm:grid-cols-4 sm:divide-y-0">
+        <AdminStat label="Solicitudes" value={pendingRequests.length} />
+        <AdminStat label="Complejos" value={venues.length} />
+        <AdminStat label="Publicados" value={activeCount} />
+        <AdminStat label="Suspendidos" value={suspendedCount} />
       </section>
 
-      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+      {pendingRequests.length > 0 ? (
+        <section className="overflow-hidden rounded-lg border border-warning/40 bg-surface">
+          <div className="flex items-center justify-between border-b border-line bg-warning-soft/50 px-3.5 py-2">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-warning">
+              Solicitudes pendientes de aprobación ({pendingRequests.length})
+            </span>
+          </div>
+          <ul className="divide-y divide-line">
+            {pendingRequests.map((reqUser) => {
+              const meta = reqUser.user_metadata ?? {};
+              const reqVenue = meta.requested_venue as
+                | {
+                    name?: string;
+                    address?: string;
+                    cityId?: number;
+                    phone?: string;
+                  }
+                | undefined;
+              const cityLabel = reqVenue?.cityId
+                ? cityById.get(reqVenue.cityId)
+                : null;
+
+              return (
+                <li
+                  key={reqUser.id}
+                  className="flex flex-col gap-3 px-3.5 py-3 lg:flex-row lg:items-center lg:justify-between"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[13px] font-medium text-foreground">
+                        {reqVenue?.name ?? "Complejo sin nombre"}
+                      </span>
+                      <Badge tone="warning">Pendiente</Badge>
+                    </div>
+                    <p className="text-xs text-muted">
+                      {reqVenue?.address ?? "Sin dirección"}
+                      {cityLabel ? ` · ${cityLabel}` : ""}
+                      {reqVenue?.phone ? ` · ${reqVenue.phone}` : ""}
+                    </p>
+                    <p className="text-xs text-foreground-secondary">
+                      Solicitante: {String(meta.full_name ?? reqUser.email ?? "Usuario")} ·{" "}
+                      {reqUser.email}
+                    </p>
+                  </div>
+                  <div className="shrink-0">
+                    <AdminVenueRequestControls userId={reqUser.id} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      <section className="overflow-hidden rounded-lg border border-line bg-surface">
+        <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+            Complejos registrados ({venues.length}) · Cobrado últ. 50:{" "}
+            {formatARS(totalRevenue)}
+          </span>
+        </div>
+
         {venues.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted">
+          <p className="py-10 text-center text-xs text-muted">
             No hay complejos registrados todavía.
           </p>
         ) : (
-          <div className="divide-y divide-line">
+          <ul className="divide-y divide-line">
             {venues.map((venue) => {
               const activeUntilMs = venue.active_until
                 ? new Date(venue.active_until).getTime()
@@ -121,13 +178,13 @@ export default async function AdminPage() {
               const lastPayment = lastPaymentByVenue.get(venue.id);
 
               return (
-                <div
+                <li
                   key={venue.id}
-                  className="flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-surface-raised/30 lg:flex-row lg:items-center lg:justify-between"
+                  className="flex flex-col gap-3 px-3.5 py-3 transition-colors hover:bg-surface-raised/60 lg:flex-row lg:items-center lg:justify-between"
                 >
-                  <div className="min-w-0 space-y-1">
+                  <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-foreground">
+                      <span className="text-[13px] font-medium text-foreground">
                         {venue.name}
                       </span>
                       <VenueStatusBadge status={venue.status} />
@@ -142,7 +199,7 @@ export default async function AdminPage() {
                       {venue.phone ? ` · ${venue.phone}` : ""}
                     </p>
 
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground-secondary">
+                    <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-foreground-secondary">
                       <span>
                         Abono:{" "}
                         <strong
@@ -180,12 +237,12 @@ export default async function AdminPage() {
                       )}
                     />
                   </div>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
     </div>
   );
 }
@@ -193,25 +250,18 @@ export default async function AdminPage() {
 function AdminStat({
   label,
   value,
-  icon: Icon,
 }: {
   label: string;
   value: string | number;
-  icon: typeof Building2;
 }) {
   return (
-    <Card className="p-4">
-      <CardContent className="gap-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-            {label}
-          </span>
-          <Icon className="size-4 text-accent" aria-hidden />
-        </div>
-        <p className="font-display text-2xl font-bold tracking-tight tabular-nums">
-          {value}
-        </p>
-      </CardContent>
-    </Card>
+    <div className="px-4 py-3">
+      <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
+        {label}
+      </p>
+      <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+        {value}
+      </p>
+    </div>
   );
 }

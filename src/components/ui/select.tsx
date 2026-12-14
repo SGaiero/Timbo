@@ -5,9 +5,9 @@ export function Select({ className, children, ...props }: React.ComponentProps<"
   return (
     <select
       className={cn(
-        "h-10 w-full appearance-none rounded-sm border border-line bg-surface-sunken px-3 text-sm text-foreground transition-colors",
+        "h-9 w-full appearance-none rounded-md border border-line bg-surface px-3 text-[13px] text-foreground transition-colors",
         "hover:border-line-strong",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "focus-visible:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         "disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
@@ -22,9 +22,9 @@ export function Textarea({ className, ...props }: React.ComponentProps<"textarea
   return (
     <textarea
       className={cn(
-        "min-h-24 w-full resize-y rounded-sm border border-line bg-surface-sunken px-3 py-2 text-sm text-foreground transition-colors",
-        "placeholder:text-muted hover:border-line-strong",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "min-h-20 w-full resize-y rounded-md border border-line bg-surface px-3 py-2 text-[13px] text-foreground transition-colors",
+        "placeholder:text-muted/80 hover:border-line-strong",
+        "focus-visible:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         "disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}

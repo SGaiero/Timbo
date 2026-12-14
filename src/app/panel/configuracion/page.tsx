@@ -2,7 +2,6 @@ import { ArrowUpRight, Settings } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { VenueStatusBadge } from "@/components/domain/status-badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import {
@@ -44,9 +43,8 @@ export default async function PanelSettingsPage({
   const commissionPercent = getBookingCommissionPercent();
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        eyebrow="Panel"
         title="Mi complejo"
         description="Administrá la información pública, las reglas de reserva y tus cobros online."
       />
@@ -54,14 +52,14 @@ export default async function PanelSettingsPage({
       {params.mp === "ok" ? (
         <p
           role="status"
-          className="rounded-lg border border-success/30 bg-success-soft px-4 py-3 text-sm font-medium text-success"
+          className="rounded-lg border border-success/30 bg-success-soft px-3.5 py-2.5 text-xs font-medium text-success"
         >
           ¡Mercado Pago conectado! Los pagos de las reservas online van directo a tu cuenta.
         </p>
       ) : params.mp === "error" ? (
         <p
           role="alert"
-          className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm font-medium text-danger"
+          className="rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger"
         >
           No pudimos vincular Mercado Pago
           {params.reason ? ` (${params.reason.replaceAll("_", " ")})` : ""}. Probá de nuevo o pegá tu Access Token.
@@ -76,39 +74,46 @@ export default async function PanelSettingsPage({
           action={
             <Link
               href="/panel"
-              className="inline-flex h-9 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast"
+              className="inline-flex h-8 items-center rounded-md bg-accent px-3.5 text-xs font-semibold text-accent-contrast"
             >
               Ir a Agenda
             </Link>
           }
         />
       ) : (
-        <div className="space-y-6">
-          {details.map((venue) => (
-            <Card key={venue.id} className="overflow-hidden p-0 md:p-0">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface-sunken/50 px-5 py-4 md:px-6">
+        <div className="space-y-12">
+          {details.map((venue, index) => (
+            <div
+              key={venue.id}
+              className={
+                index > 0
+                  ? "space-y-8 border-t border-line-strong pt-10"
+                  : "space-y-8"
+              }
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3.5 py-3">
                 <div className="min-w-0 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h2 className="font-display text-lg font-bold tracking-tight text-foreground">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm font-semibold text-foreground">
                       {venue.name}
                     </h2>
                     <VenueStatusBadge status={venue.status} />
                   </div>
-                  <p className="truncate text-xs text-muted">{venue.address}</p>
+                  <p className="text-xs text-muted">{venue.address}</p>
                 </div>
 
                 {venue.status === "active" ? (
                   <Link
                     href={`/canchas/${venue.slug}`}
-                    className="inline-flex items-center gap-1 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-line-strong hover:bg-surface-raised"
+                    className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2.5 text-xs font-medium text-muted transition-colors hover:border-line-strong hover:text-foreground"
                   >
                     Ver publicación
-                    <ArrowUpRight className="size-3.5 text-muted" aria-hidden />
+                    <ArrowUpRight className="size-3.5" aria-hidden />
                   </Link>
                 ) : null}
               </div>
 
-              <CardContent className="space-y-8 p-5 md:p-6">
+              <div className="border-t border-line pt-7">
                 <VenueMercadoPagoCard
                   venueId={venue.id}
                   mpConnected={venue.mpConnected}
@@ -116,11 +121,12 @@ export default async function PanelSettingsPage({
                   oauthEnabled={oauthEnabled}
                   commissionPercent={commissionPercent}
                 />
-                <div className="border-t border-line pt-6">
-                  <VenueSettingsForm venue={venue} />
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+
+              <div className="border-t border-line pt-7">
+                <VenueSettingsForm venue={venue} />
+              </div>
+            </div>
           ))}
         </div>
       )}

@@ -292,6 +292,130 @@ export async function adminRevokeLastManualPayment(
   return ok(null);
 }
 
+function slugifyVenueName(name: string): string {
+  const base = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  const suffix = Math.random().toString(36).slice(2, 6);
+  return `${base || "complejo"}-${suffix}`;
+}
+
+export async function adminApproveVenueRequest(
+  userId: string,
+): Promise<Result<null>> {
+  if (!userId) return err("Usuario inválido.");
+
+  const profile = await getCurrentProfile();
+  if (!profile?.isAdmin) return err("No autorizado.");
+  if (!getServiceRoleKey()) {
+    return err("Falta SUPABASE_SERVICE_ROLE_KEY en el servidor.");
+  }
+
+  const admin = createAdminClient();
+  const { data: userData, error: userError } =
+    await admin.auth.admin.getUserById(userId);
+  if (userError || !userData.user) {
+    return err("No encontramos esa solicitud.");
+  }
+
+  const currentMeta = userData.user.user_metadata ?? {};
+  const requestedVenue = currentMeta.requested_venue as
+    | {
+        name?: string;
+        address?: string;
+        cityId?: number;
+        phone?: string;
+      }
+    | undefined;
+
+  const { error: metaError } = await admin.auth.admin.updateUserById(userId, {
+    user_metadata: {
+      ...currentMeta,
+      account_type: "venue",
+      venue_approval: "approved",
+    },
+  });
+  if (metaError) return err(businessMessage(metaError));
+
+  await admin
+    .from("profiles")
+    .update({ account_type: "venue" })
+    .eq("id", userId);
+
+  const { data: existingStaff } = await admin
+    .from("venue_staff")
+    .select("venue_id")
+    .eq("profile_id", userId)
+    .limit(1);
+
+  if (
+    (!existingStaff || existingStaff.length === 0) &&
+    requestedVenue?.name &&
+    requestedVenue?.address &&
+    requestedVenue?.cityId
+  ) {
+    const { data: createdVenue, error: venueError } = await admin
+      .from("venues")
+      .insert({
+        name: requestedVenue.name,
+        slug: slugifyVenueName(requestedVenue.name),
+        address: requestedVenue.address,
+        city_id: requestedVenue.cityId,
+        phone: requestedVenue.phone ?? null,
+        status: "draft",
+      })
+      .select("id")
+      .single();
+
+    if (!venueError && createdVenue) {
+      await admin.from("venue_staff").insert({
+        venue_id: createdVenue.id,
+        profile_id: userId,
+        staff_role: "owner",
+      });
+    }
+  }
+
+  revalidatePath("/admin");
+  revalidateVenue();
+  return ok(null);
+}
+
+export async function adminRejectVenueRequest(
+  userId: string,
+): Promise<Result<null>> {
+  if (!userId) return err("Usuario inválido.");
+
+  const profile = await getCurrentProfile();
+  if (!profile?.isAdmin) return err("No autorizado.");
+  if (!getServiceRoleKey()) {
+    return err("Falta SUPABASE_SERVICE_ROLE_KEY en el servidor.");
+  }
+
+  const admin = createAdminClient();
+  const { data: userData, error: userError } =
+    await admin.auth.admin.getUserById(userId);
+  if (userError || !userData.user) {
+    return err("No encontramos esa solicitud.");
+  }
+
+  const currentMeta = userData.user.user_metadata ?? {};
+  const { error: metaError } = await admin.auth.admin.updateUserById(userId, {
+    user_metadata: {
+      ...currentMeta,
+      venue_approval: "rejected",
+    },
+  });
+  if (metaError) return err(businessMessage(metaError));
+
+  revalidatePath("/admin");
+  return ok(null);
+}
+
 /* ------------------------------- Canchas ------------------------------ */
 
 const createCourtSchema = z.object({

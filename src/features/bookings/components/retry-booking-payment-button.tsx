@@ -7,7 +7,10 @@ import { retryBookingPayment } from "@/features/bookings/actions";
 
 export function RetryBookingPaymentButton({ bookingId }: { bookingId: string }) {
   const [pending, startTransition] = useTransition();
+  const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const isBusy = pending || redirecting;
 
   function handlePay() {
     setError(null);
@@ -17,6 +20,7 @@ export function RetryBookingPaymentButton({ bookingId }: { bookingId: string }) 
         setError(result.error);
         return;
       }
+      setRedirecting(true);
       window.location.href = result.data.checkoutUrl;
     });
   }
@@ -28,14 +32,14 @@ export function RetryBookingPaymentButton({ bookingId }: { bookingId: string }) 
         size="lg"
         className="w-full"
         onClick={handlePay}
-        disabled={pending}
+        disabled={isBusy}
       >
-        {pending ? (
+        {isBusy ? (
           <Loader2 className="size-4 animate-spin" aria-hidden />
         ) : (
           <CreditCard className="size-4" aria-hidden />
         )}
-        {pending ? "Abriendo Mercado Pago..." : "Pagar con Mercado Pago"}
+        {isBusy ? "Abriendo Mercado Pago..." : "Pagar con Mercado Pago"}
       </Button>
       {error ? (
         <p className="rounded-sm bg-danger-soft px-3 py-2 text-xs text-danger">

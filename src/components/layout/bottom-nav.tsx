@@ -19,7 +19,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 pb-safe backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-line/80 bg-background/85 pb-safe backdrop-blur-md md:hidden"
     >
       <ul className="mx-auto flex w-full max-w-3xl items-stretch justify-between px-2">
         {items.map((item) => {
@@ -31,11 +31,14 @@ export function BottomNav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-touch flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium transition-colors",
-                  active ? "text-accent" : "text-muted hover:text-foreground",
+                  "flex min-touch flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium transition-colors",
+                  active ? "text-foreground" : "text-muted hover:text-foreground",
                 )}
               >
-                <Icon className="size-5" aria-hidden />
+                <Icon
+                  className={cn("size-[18px]", active && "text-accent")}
+                  aria-hidden
+                />
                 {item.label}
               </Link>
             </li>

@@ -1,6 +1,14 @@
 "use client";
 
-import { CalendarClock, Check, Loader2, Lock, Users } from "lucide-react";
+import {
+  CalendarClock,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Lock,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -23,6 +31,36 @@ type Props = {
   defaultDate: string;
 };
 
+const MONTH_NAMES = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+];
+
+const WEEKDAYS = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
+
+function parseYmd(ymd: string): { year: number; month: number; day: number } {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return {
+    year: y || 2026,
+    month: (m || 1) - 1,
+    day: d || 1,
+  };
+}
+
+function toYmd(year: number, month: number, day: number): string {
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
 export function AvailabilityPicker({
   courtId,
   courtName,
@@ -35,6 +73,9 @@ export function AvailabilityPicker({
 }: Props) {
   const router = useRouter();
   const [date, setDate] = useState(defaultDate);
+  const initial = parseYmd(defaultDate);
+  const [viewYear, setViewYear] = useState(initial.year);
+  const [viewMonth, setViewMonth] = useState(initial.month);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -68,6 +109,41 @@ export function AvailabilityPicker({
       active = false;
     };
   }, [courtId, date]);
+
+  const calendarCells = useMemo(() => {
+    const firstWeekday = (new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay() + 6) % 7;
+    const daysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
+    const cells: Array<{ day: number; ymd: string } | null> = [];
+    for (let i = 0; i < firstWeekday; i++) cells.push(null);
+    for (let d = 1; d <= daysInMonth; d++) {
+      cells.push({ day: d, ymd: toYmd(viewYear, viewMonth, d) });
+    }
+    return cells;
+  }, [viewYear, viewMonth]);
+
+  const minMonth = parseYmd(defaultDate);
+  const canGoPrevMonth =
+    viewYear > minMonth.year ||
+    (viewYear === minMonth.year && viewMonth > minMonth.month);
+
+  function goPrevMonth() {
+    if (!canGoPrevMonth) return;
+    if (viewMonth === 0) {
+      setViewYear((y) => y - 1);
+      setViewMonth(11);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  }
+
+  function goNextMonth() {
+    if (viewMonth === 11) {
+      setViewYear((y) => y + 1);
+      setViewMonth(0);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  }
 
   const duration = useMemo(() => {
     if (!selected) return 0;
@@ -120,48 +196,113 @@ export function AvailabilityPicker({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-      <div className="min-w-0 space-y-3">
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-40 flex-1">
-            <Label htmlFor={`fecha-${courtId}`}>Fecha</Label>
-            <Input
-              id={`fecha-${courtId}`}
-              type="date"
-              value={date}
-              min={defaultDate}
-              onChange={(event) => setDate(event.target.value)}
-              className="mt-1"
-            />
+    <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)_280px] lg:items-stretch">
+      <div className="flex flex-col rounded-md border border-line bg-surface-sunken/50 p-3">
+        <div className="mb-2.5 flex items-center justify-between">
+          <span className="text-xs font-semibold text-foreground">
+            {MONTH_NAMES[viewMonth]} {viewYear}
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={goPrevMonth}
+              disabled={!canGoPrevMonth}
+              aria-label="Mes anterior"
+              className="grid size-6 place-items-center rounded border border-line text-muted transition-colors hover:bg-surface-raised hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+            >
+              <ChevronLeft className="size-3.5" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={goNextMonth}
+              aria-label="Mes siguiente"
+              className="grid size-6 place-items-center rounded border border-line text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
+            >
+              <ChevronRight className="size-3.5" aria-hidden />
+            </button>
           </div>
-          <span className="grid h-11 place-items-center rounded-sm bg-surface-sunken px-3 text-xs text-muted">
+        </div>
+
+        <div className="mb-1 grid grid-cols-7 text-center text-[10px] font-medium uppercase tracking-wider text-muted">
+          {WEEKDAYS.map((wd) => (
+            <span key={wd} className="py-1">
+              {wd}
+            </span>
+          ))}
+        </div>
+
+        <div className="grid flex-1 auto-rows-fr grid-cols-7 gap-0.5">
+          {calendarCells.map((cell, index) => {
+            if (!cell) return <span key={`empty-${index}`} />;
+            const isPast = cell.ymd < defaultDate;
+            const isSelected = cell.ymd === date;
+            const isToday = cell.ymd === defaultDate;
+
+            return (
+              <button
+                key={cell.ymd}
+                type="button"
+                disabled={isPast}
+                onClick={() => {
+                  setDate(cell.ymd);
+                  setMessage(null);
+                }}
+                aria-pressed={isSelected}
+                aria-label={formatDate(cell.ymd)}
+                className={
+                  isSelected
+                    ? "relative grid min-h-8 place-items-center rounded-md bg-accent text-xs font-semibold tabular-nums text-accent-contrast"
+                    : isPast
+                      ? "grid min-h-8 cursor-not-allowed place-items-center rounded-md text-xs tabular-nums text-muted/35"
+                      : "relative grid min-h-8 place-items-center rounded-md text-xs font-medium tabular-nums text-foreground transition-colors hover:bg-surface-raised"
+                }
+              >
+                {cell.day}
+                {isToday && !isSelected ? (
+                  <span className="absolute bottom-1 size-1 rounded-full bg-accent" />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="min-w-0 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-medium text-foreground-secondary">
+            Horarios · <span className="text-foreground">{formatDate(date)}</span>
+          </p>
+          <span className="text-[11px] text-muted">
             {loading ? (
-              <Loader2 className="size-4 animate-spin" aria-label="Cargando horarios" />
+              <span className="inline-flex items-center gap-1">
+                <Loader2 className="size-3 animate-spin" aria-hidden />
+                Cargando...
+              </span>
             ) : (
-              `${slots.length} turno${slots.length === 1 ? "" : "s"}`
+              `${slots.length} disponible${slots.length === 1 ? "" : "s"}`
             )}
           </span>
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
               <div
                 key={index}
-                className="h-16 animate-pulse rounded-sm bg-surface-raised"
+                className="h-12 animate-pulse rounded-md bg-surface-raised"
               />
             ))}
           </div>
         ) : loadError ? (
-          <p className="rounded-sm bg-danger-soft px-3 py-2 text-sm text-danger">
+          <p className="rounded-md bg-danger-soft px-3 py-2 text-xs text-danger">
             {loadError}
           </p>
         ) : slots.length === 0 ? (
-          <p className="rounded-sm bg-surface-sunken px-3 py-3 text-sm text-muted">
-            No quedan turnos libres para ese día. Probá con otra fecha.
+          <p className="rounded-md border border-dashed border-line bg-surface-sunken/40 px-3 py-5 text-center text-xs text-muted">
+            No quedan turnos libres para ese día. Probá otra fecha en el calendario.
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
             {slots.map((slot) => {
               const active = selected?.start === slot.start;
               return (
@@ -175,14 +316,14 @@ export function AvailabilityPicker({
                   aria-pressed={active}
                   className={
                     active
-                      ? "flex flex-col items-start rounded-sm border border-accent bg-accent-soft px-3 py-2 text-left"
-                      : "flex flex-col items-start rounded-sm border border-line bg-surface-sunken px-3 py-2 text-left transition-colors hover:border-line-strong"
+                      ? "flex flex-col items-start rounded-md border border-accent bg-accent-soft px-2.5 py-2 text-left"
+                      : "flex flex-col items-start rounded-md border border-line bg-surface-sunken/60 px-2.5 py-2 text-left transition-colors hover:border-line-strong hover:bg-surface-raised"
                   }
                 >
-                  <span className="text-sm font-semibold tabular-nums text-foreground">
+                  <span className="text-xs font-semibold tabular-nums text-foreground">
                     {formatTime(slot.start)}
                   </span>
-                  <span className="text-xs tabular-nums text-muted">
+                  <span className="text-[11px] tabular-nums text-muted">
                     {formatARS(slot.price)}
                   </span>
                 </button>
@@ -196,8 +337,8 @@ export function AvailabilityPicker({
             role="status"
             className={
               message.tone === "ok"
-                ? "rounded-sm bg-success-soft px-3 py-2 text-sm text-success"
-                : "rounded-sm bg-danger-soft px-3 py-2 text-sm text-danger"
+                ? "rounded-md bg-success-soft px-3 py-2 text-xs text-success"
+                : "rounded-md bg-danger-soft px-3 py-2 text-xs text-danger"
             }
           >
             {message.text}
@@ -205,7 +346,7 @@ export function AvailabilityPicker({
         ) : null}
 
         {isAuthed && teams.length === 0 ? (
-          <p className="flex items-center gap-1.5 text-xs text-muted">
+          <p className="flex items-center gap-1.5 text-[11px] text-muted">
             <Users className="size-3.5" aria-hidden />
             ¿Tenés equipo?{" "}
             <Link href="/equipos" className="font-medium text-accent hover:underline">
@@ -216,52 +357,55 @@ export function AvailabilityPicker({
         ) : null}
       </div>
 
-      <div className="lg:sticky lg:top-20">
-        <div className="space-y-3 rounded-lg border border-line bg-surface p-4 shadow-card">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-              Tu reserva
+      <div className="flex flex-col rounded-md border border-line bg-surface-sunken/50 p-3.5">
+        <div className="flex flex-1 flex-col justify-between gap-3">
+          <div className="space-y-3">
+            <div>
+            <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
+              Resumen
             </p>
-            <p className="mt-1 text-sm font-semibold">{venueName}</p>
-            <p className="text-xs text-muted">
+            <p className="mt-1 text-xs font-semibold text-foreground">{venueName}</p>
+            <p className="text-[11px] text-muted">
               {courtName} · {formatDate(date)}
             </p>
           </div>
 
-          <div className="rounded-sm bg-surface-sunken px-3 py-2.5">
+          <div className="rounded border border-line bg-surface px-3 py-2">
             {selected ? (
               <>
-                <p className="text-xl font-bold tracking-tight tabular-nums">
+                <p className="text-base font-semibold tracking-tight tabular-nums text-foreground">
                   {formatTime(selected.start)}–{formatTime(selected.end)}
                 </p>
-                <p className="flex items-center gap-1.5 text-xs text-muted">
-                  <CalendarClock className="size-3.5" aria-hidden />
+                <p className="flex items-center gap-1 text-[11px] text-muted">
+                  <CalendarClock className="size-3" aria-hidden />
                   {duration} minutos
                 </p>
               </>
             ) : (
-              <p className="text-sm text-muted">
+              <p className="text-xs text-muted">
                 Elegí un horario disponible para continuar.
               </p>
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-2 text-sm">
+          <div className="flex items-center justify-between gap-2 text-xs">
             <span className="text-muted">Total</span>
-            <span className="text-lg font-bold tabular-nums">
+            <span className="text-sm font-semibold tabular-nums text-foreground">
               {selected ? formatARS(selected.price) : "—"}
             </span>
+          </div>
           </div>
 
           {selected ? (
             isAuthed ? (
               <>
                 {teams.length > 0 ? (
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-1">
                     <Label htmlFor={`team-${courtId}`}>Equipo</Label>
                     <Select
                       id={`team-${courtId}`}
                       value={teamId}
+                      className="h-8 text-xs"
                       onChange={(event) => {
                         const next = event.target.value;
                         setTeamId(next);
@@ -279,7 +423,7 @@ export function AvailabilityPicker({
                 ) : null}
 
                 {teamId && mpConnected && selected.price > 0 ? (
-                  <label className="flex cursor-pointer items-start gap-2 rounded-sm border border-line bg-surface-sunken px-3 py-2 text-xs">
+                  <label className="flex cursor-pointer items-start gap-2 rounded border border-line bg-surface px-2.5 py-2 text-[11px]">
                     <input
                       type="checkbox"
                       checked={splitWithRival}
@@ -291,19 +435,20 @@ export function AvailabilityPicker({
                         Dividir pago 50/50 con rival
                       </strong>
                       <span className="mt-0.5 block text-muted">
-                        No pagás ahora: cuando cierres el partido, cada equipo paga{" "}
+                        Cada equipo paga{" "}
                         {formatARS(Math.round((selected.price / 2) * 100) / 100)}.
                       </span>
                     </span>
                   </label>
                 ) : null}
 
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-1">
                   <Label htmlFor={`notes-${courtId}`}>Nota (opcional)</Label>
                   <Input
                     id={`notes-${courtId}`}
                     value={notes}
                     maxLength={200}
+                    className="h-8 text-xs"
                     onChange={(event) => setNotes(event.target.value)}
                     placeholder="Ej: necesitamos pecheras"
                   />
@@ -311,15 +456,15 @@ export function AvailabilityPicker({
 
                 <Button
                   type="button"
-                  size="lg"
+                  size="md"
                   className="w-full"
                   onClick={handleReserve}
                   disabled={pending}
                 >
                   {pending ? (
-                    <Loader2 className="size-4 animate-spin" aria-hidden />
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden />
                   ) : (
-                    <Check className="size-4" aria-hidden />
+                    <Check className="size-3.5" aria-hidden />
                   )}
                   {pending
                     ? mpConnected && selected.price > 0 && !splitWithRival
@@ -327,14 +472,14 @@ export function AvailabilityPicker({
                       : "Reservando..."
                     : mpConnected && selected.price > 0
                       ? splitWithRival
-                        ? "Apartar para partido 50/50"
+                        ? "Apartar 50/50"
                         : "Pagar y reservar"
                       : "Confirmar reserva"}
                 </Button>
                 {mpConnected && selected.price > 0 ? (
                   <p className="text-center text-[11px] text-muted">
                     {splitWithRival
-                      ? "La reserva se confirma cuando ambos equipos paguen su mitad."
+                      ? "Se confirma cuando ambos equipos paguen su mitad."
                       : "Pagás con Mercado Pago directo al complejo."}
                   </p>
                 ) : null}
@@ -342,14 +487,14 @@ export function AvailabilityPicker({
             ) : (
               <Link
                 href={`/login?next=/canchas/${venueSlug}`}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast"
+                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-accent-contrast"
               >
-                <Lock className="size-4" aria-hidden />
+                <Lock className="size-3.5" aria-hidden />
                 Entrá para reservar
               </Link>
             )
           ) : (
-            <Button type="button" size="lg" className="w-full" disabled>
+            <Button type="button" size="md" className="w-full" disabled>
               Elegí un horario
             </Button>
           )}

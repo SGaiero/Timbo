@@ -119,7 +119,7 @@ export function InvitationsBell({
         <div
           role="dialog"
           aria-label="Notificaciones"
-          className="absolute right-0 top-11 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-3 shadow-card"
+          className="fixed inset-x-3 top-[3.5rem] z-50 overflow-hidden rounded-lg border border-line bg-surface p-3 shadow-float sm:absolute sm:left-auto sm:right-0 sm:top-10 sm:w-[22rem] sm:max-w-[calc(100vw-2rem)]"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-sm font-semibold tracking-tight">

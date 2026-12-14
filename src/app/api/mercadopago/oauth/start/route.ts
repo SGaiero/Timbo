@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getRequestSiteUrl } from "@/core/config/site-url";
 import {
   buildMercadoPagoOAuthUrl,
   isMercadoPagoOAuthConfigured,
@@ -12,17 +13,18 @@ const UUID_RE =
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  const origin = await getRequestSiteUrl();
   const venueId = url.searchParams.get("venueId") ?? "";
 
   if (!UUID_RE.test(venueId)) {
     return NextResponse.redirect(
-      new URL("/panel/configuracion?mp=error&reason=complejo_invalido", url.origin),
+      new URL("/panel/configuracion?mp=error&reason=complejo_invalido", origin),
     );
   }
 
   if (!isMercadoPagoOAuthConfigured()) {
     return NextResponse.redirect(
-      new URL("/panel/configuracion?mp=error&reason=oauth_no_configurado", url.origin),
+      new URL("/panel/configuracion?mp=error&reason=oauth_no_configurado", origin),
     );
   }
 
@@ -33,7 +35,7 @@ export async function GET(request: Request) {
 
   if (!user) {
     return NextResponse.redirect(
-      new URL("/login?next=/panel/configuracion", url.origin),
+      new URL("/login?next=/panel/configuracion", origin),
     );
   }
 
@@ -46,10 +48,10 @@ export async function GET(request: Request) {
 
   if (!staff) {
     return NextResponse.redirect(
-      new URL("/panel/configuracion?mp=error&reason=sin_permisos", url.origin),
+      new URL("/panel/configuracion?mp=error&reason=sin_permisos", origin),
     );
   }
 
-  const authUrl = buildMercadoPagoOAuthUrl(venueId, url.origin);
+  const authUrl = buildMercadoPagoOAuthUrl(venueId, origin);
   return NextResponse.redirect(authUrl);
 }

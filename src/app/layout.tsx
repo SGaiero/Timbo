@@ -1,7 +1,29 @@
 import type { Metadata, Viewport } from "next";
+import { Inter, League_Spartan, Plus_Jakarta_Sans } from "next/font/google";
+import { Suspense } from "react";
 import type * as React from "react";
+import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { SwRegister } from "@/components/layout/sw-register";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+});
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-jakarta",
+});
+
+const spartan = League_Spartan({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  display: "swap",
+  variable: "--font-spartan",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -20,7 +42,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070807",
+  themeColor: "#10141d",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -30,11 +52,18 @@ const themeScript = `(function(){try{var t=localStorage.getItem("timbo-theme");i
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html
+      lang="es"
+      className={`${inter.variable} ${jakarta.variable} ${spartan.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         <SwRegister />
         {children}
       </body>

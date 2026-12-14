@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { getSessionUser } from "@/core/auth/session";
 import { ProfileForm } from "@/features/profile/components/profile-form";
@@ -21,33 +20,29 @@ export default async function OnboardingPage() {
     .eq("id", user.id)
     .maybeSingle();
 
+  if (profile?.account_type === "venue") {
+    redirect("/panel");
+  }
+
   return (
     <main className="mx-auto w-full max-w-md px-5 py-10">
       <PageHeader
-        eyebrow="Paso 1 de 1"
         title="Completá tu perfil"
-        description="Elegí cómo vas a usar Timbo y completá tus datos."
+        description="Cargá tu ciudad y tus datos para empezar a reservar canchas y buscar rivales."
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Tus datos</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ProfileForm
-            cities={cities}
-            defaultName={profile?.full_name ?? user.email?.split("@")[0] ?? ""}
-            defaultPhone={profile?.phone ?? ""}
-            defaultCityId={profile?.city_id ?? null}
-            defaultAvatarUrl={profile?.avatar_url ?? null}
-            defaultAccountType={profile?.account_type ?? null}
-            showAccountType
-            redirectByAccountType
-          />
-        </CardContent>
-      </Card>
+      <div className="rounded-lg border border-line bg-surface p-5">
+        <ProfileForm
+          cities={cities}
+          defaultName={profile?.full_name ?? user.email?.split("@")[0] ?? ""}
+          defaultPhone={profile?.phone ?? ""}
+          defaultCityId={profile?.city_id ?? null}
+          defaultAvatarUrl={profile?.avatar_url ?? null}
+          afterSaveRedirect="/inicio"
+        />
+      </div>
 
-      <p className="mt-6 text-center text-sm text-muted">
+      <p className="mt-5 text-center text-xs text-muted">
         <Link href="/inicio" className="font-medium text-accent hover:underline">
           Ir al inicio
         </Link>

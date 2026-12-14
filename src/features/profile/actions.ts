@@ -20,7 +20,6 @@ const profileSchema = z.object({
     .optional()
     .or(z.literal("")),
   cityId: z.coerce.number().int().positive("Elegí una ciudad"),
-  accountType: z.enum(["player", "venue"]).optional(),
 });
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -38,7 +37,6 @@ export async function updateProfile(
     fullName: formData.get("fullName"),
     phone: formData.get("phone") ?? undefined,
     cityId: formData.get("cityId"),
-    accountType: formData.get("accountType") ?? undefined,
   });
 
   if (!parsed.success) {
@@ -69,6 +67,12 @@ export async function updateProfile(
   } = await supabase.auth.getUser();
   if (!user) return { status: "error", message: "Iniciá sesión para continuar." };
 
+  const { data: currentProfile } = await supabase
+    .from("profiles")
+    .select("account_type")
+    .eq("id", user.id)
+    .maybeSingle();
+
   let avatarUrl: string | null = null;
 
   if (avatarFile) {
@@ -89,7 +93,6 @@ export async function updateProfile(
     const { data: publicUrl } = supabase.storage.from("avatars").getPublicUrl(path);
     avatarUrl = publicUrl.publicUrl;
 
-    // Limpiar fotos anteriores del usuario para no acumular archivos.
     const { data: existing } = await supabase.storage
       .from("avatars")
       .list(user.id, { limit: 50 });
@@ -107,9 +110,7 @@ export async function updateProfile(
       full_name: parsed.data.fullName,
       phone: parsed.data.phone ? parsed.data.phone : null,
       city_id: parsed.data.cityId,
-      ...(parsed.data.accountType
-        ? { account_type: parsed.data.accountType }
-        : {}),
+      ...(currentProfile?.account_type == null ? { account_type: "player" } : {}),
       ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
     })
     .eq("id", user.id);

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type * as React from "react";
+import { BrandLogo } from "@/components/layout/brand-logo";
 
 export function AuthScreen({
   title,
@@ -12,24 +13,25 @@ export function AuthScreen({
 }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-10">
-      <Link href="/inicio" className="mb-8 flex items-center gap-2 self-start">
-        <span className="grid size-9 place-items-center rounded-full bg-accent text-base font-black text-accent-contrast">
-          T
-        </span>
-        <span className="text-lg font-semibold tracking-tight">Timbo</span>
+      <Link href="/inicio" className="mb-6 flex items-center self-start">
+        <BrandLogo size="md" />
       </Link>
 
-      <div className="mb-6 space-y-1">
-        <h1 className="font-display text-2xl font-bold tracking-tight">{title}</h1>
-        <p className="text-sm text-muted">{subtitle}</p>
-      </div>
+      <div className="rounded-lg border border-line bg-surface p-6">
+        <div className="mb-5 space-y-1">
+          <h1 className="text-lg font-semibold tracking-tight text-foreground">
+            {title}
+          </h1>
+          <p className="text-xs text-muted">{subtitle}</p>
+        </div>
 
-      {children}
+        {children}
+      </div>
 
       {process.env.NODE_ENV !== "production" &&
       process.env.DEMO_EMAIL &&
       process.env.DEMO_PASSWORD ? (
-        <p className="mt-4 rounded-sm border border-dashed border-line px-3 py-2 text-center text-xs text-muted">
+        <p className="mt-4 rounded-lg border border-dashed border-line px-3 py-2 text-center text-xs text-muted">
           Modo desarrollo ·{" "}
           <a href="/dev/entrar" className="font-semibold text-accent hover:underline">
             Entrar como demo
@@ -37,7 +39,7 @@ export function AuthScreen({
         </p>
       ) : null}
 
-      <p className="mt-8 text-center text-xs text-muted">
+      <p className="mt-6 text-center text-[11px] text-muted">
         Al continuar aceptás las reglas de la cancha: respeto, puntualidad y buena
         onda.
       </p>

@@ -25,7 +25,7 @@ export function DesktopNav({ venueMode = false }: { venueMode?: boolean }) {
 
   return (
     <nav aria-label="Navegación principal" className="hidden md:block">
-      <ul className="flex items-center gap-1">
+      <ul className="flex items-center gap-6">
         {items.map((item) => {
           const active =
             item.href === "/panel"
@@ -37,10 +37,10 @@ export function DesktopNav({ venueMode = false }: { venueMode?: boolean }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-8 items-center rounded-full px-3 text-[13px] font-medium transition-colors",
+                  "relative inline-flex h-16 items-center text-[13px] font-medium transition-colors",
                   active
-                    ? "bg-surface-raised text-foreground ring-1 ring-inset ring-line"
-                    : "text-muted hover:bg-surface hover:text-foreground",
+                    ? "text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:bg-foreground"
+                    : "text-muted hover:text-foreground",
                 )}
               >
                 {item.label}

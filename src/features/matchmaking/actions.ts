@@ -7,6 +7,7 @@ import { businessMessage } from "@/core/errors/business-errors";
 import type { FormState } from "@/core/forms/form-state";
 import { err, ok, type Result } from "@/core/result/result";
 import { argentinaLocalToIso } from "@/core/utils/datetime";
+import { getRequestSiteUrl } from "@/core/config/site-url";
 import { createMatchSplitCheckoutPreference } from "@/features/billing/booking-mercadopago";
 import {
   searchTeamsForChallenge,
@@ -469,6 +470,7 @@ export async function payMatchSplitShare(
   const halfAmount = Math.round((booking.price_total / 2) * 100) / 100;
 
   try {
+    const siteUrl = await getRequestSiteUrl();
     const checkout = await createMatchSplitCheckoutPreference({
       matchId: match.id,
       teamId,
@@ -478,6 +480,7 @@ export async function payMatchSplitShare(
       courtName: booking.courts?.name ?? "Cancha",
       amount: halfAmount,
       payerEmail: user.email ?? null,
+      siteUrl,
     });
 
     return ok({ checkoutUrl: checkout.checkoutUrl });

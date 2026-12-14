@@ -1,8 +1,7 @@
-import { Building2, CalendarCheck, ExternalLink, Plus } from "lucide-react";
+import { ArrowUpRight, Building2, CalendarCheck, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookingStatusBadge, VenueStatusBadge } from "@/components/domain/status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { isoToArgentinaInput, todayInArgentina } from "@/core/utils/datetime";
@@ -59,10 +58,11 @@ export default async function PanelPage() {
     <div className="space-y-6">
       <PageHeader
         title="Agenda"
+        description="Resumen de turnos del día y administración de tu complejo."
         action={
           <Link
             href="/panel/reservas"
-            className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-accent px-3.5 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
           >
             <CalendarCheck className="size-3.5" aria-hidden />
             Ver calendario
@@ -86,40 +86,40 @@ export default async function PanelPage() {
             <MetricCell label="Próximos" value={nextBookings.length} />
           </div>
 
-          <section className="space-y-2.5">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-foreground">
-                Próximos turnos
-              </h2>
+          <section className="overflow-hidden rounded-lg border border-line bg-surface">
+            <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                Próximos turnos ({nextBookings.length})
+              </span>
               <Link
                 href="/panel/reservas"
-                className="text-xs font-medium text-accent hover:underline"
+                className="text-xs font-medium text-muted transition-colors hover:text-foreground"
               >
                 Ver todos
               </Link>
             </div>
             {nextBookings.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-line bg-surface/50 px-4 py-8 text-center text-xs text-muted">
+              <p className="px-3.5 py-8 text-center text-xs text-muted">
                 No hay turnos próximos todavía.
               </p>
             ) : (
-              <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+              <ul className="divide-y divide-line">
                 {nextBookings.map((booking) => (
                   <li
                     key={booking.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-raised/40"
+                    className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-surface-raised/60"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="w-16 shrink-0 rounded-sm bg-surface-sunken px-2 py-1 text-center">
-                        <p className="text-sm font-bold tabular-nums">
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <div className="w-20 shrink-0">
+                        <p className="text-[13px] font-semibold tabular-nums text-foreground">
                           {formatTime(booking.startsAt)}
                         </p>
-                        <p className="text-[10px] uppercase tracking-wide text-muted">
+                        <p className="text-[11px] text-muted">
                           {formatDate(booking.startsAt)}
                         </p>
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">
+                        <p className="truncate text-[13px] font-medium text-foreground">
                           {booking.courtName}
                         </p>
                         <p className="truncate text-xs text-muted">
@@ -128,7 +128,7 @@ export default async function PanelPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2.5">
-                      <span className="text-xs font-semibold tabular-nums text-foreground-secondary">
+                      <span className="text-xs font-medium tabular-nums text-foreground-secondary">
                         {formatARS(booking.priceTotal)}
                       </span>
                       <BookingStatusBadge status={booking.status} />
@@ -139,38 +139,40 @@ export default async function PanelPage() {
             )}
           </section>
 
-          <section className="space-y-2.5">
-            <h2 className="text-sm font-semibold text-foreground">
-              {venues.length > 1 ? "Tus complejos" : "Complejo"}
-            </h2>
-            <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+          <section className="overflow-hidden rounded-lg border border-line bg-surface">
+            <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                {venues.length > 1 ? `Complejos (${venues.length})` : "Complejo"}
+              </span>
+            </div>
+            <ul className="divide-y divide-line">
               {venues.map((venue) => (
                 <li
                   key={venue.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                  className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-surface-raised/60"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="truncate text-sm font-semibold">
+                    <span className="truncate text-[13px] font-medium text-foreground">
                       {venue.name}
                     </span>
                     <VenueStatusBadge status={venue.status} />
                   </div>
-                  <div className="flex items-center gap-4 text-xs font-medium">
+                  <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
                     <Link
                       href="/panel/canchas"
-                      className="text-muted hover:text-foreground"
+                      className="text-muted transition-colors hover:text-foreground"
                     >
                       Canchas
                     </Link>
                     <Link
                       href="/panel/abono"
-                      className="text-muted hover:text-foreground"
+                      className="text-muted transition-colors hover:text-foreground"
                     >
                       Cobros
                     </Link>
                     <Link
                       href="/panel/configuracion"
-                      className="text-muted hover:text-foreground"
+                      className="text-muted transition-colors hover:text-foreground"
                     >
                       Configuración
                     </Link>
@@ -179,42 +181,45 @@ export default async function PanelPage() {
                         href={`/canchas/${venue.slug}`}
                         className="inline-flex items-center gap-1 text-accent hover:underline"
                       >
-                        <ExternalLink className="size-3.5" aria-hidden />
-                        Ver publicación
+                        Publicación
+                        <ArrowUpRight className="size-3.5" aria-hidden />
                       </Link>
                     ) : null}
                   </div>
                 </li>
               ))}
             </ul>
-
-            <details className="rounded-lg border border-line bg-surface">
-              <summary className="flex cursor-pointer items-center gap-2 px-4 py-2.5 text-xs font-medium text-muted hover:text-foreground">
-                <Plus className="size-3.5" aria-hidden />
-                Agregar otro complejo
-              </summary>
-              <div className="border-t border-line p-4">
-                <CreateVenueForm cities={cities} />
-              </div>
-            </details>
           </section>
+
+          <details className="pt-1">
+            <summary className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-foreground">
+              <Plus className="size-3.5" aria-hidden />
+              Agregar otro complejo
+            </summary>
+            <div className="mt-4 max-w-xl rounded-lg border border-line bg-surface p-4">
+              <CreateVenueForm cities={cities} />
+            </div>
+          </details>
         </>
       ) : (
-        <>
+        <div className="space-y-6">
           <EmptyState
             icon={Building2}
             title="Todavía no tenés complejo"
-            description="Creá tu complejo para empezar."
+            description="Creá tu complejo para empezar a gestionar canchas y turnos."
           />
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Crear complejo</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <CreateVenueForm cities={cities} />
-            </CardContent>
-          </Card>
-        </>
+          <section className="max-w-xl space-y-4 border-t border-line pt-6">
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-semibold text-foreground">
+                Crear complejo
+              </h2>
+              <p className="text-xs text-muted">
+                Completá los datos básicos para abrir tu agenda.
+              </p>
+            </div>
+            <CreateVenueForm cities={cities} />
+          </section>
+        </div>
       )}
     </div>
   );
@@ -235,7 +240,7 @@ function MetricCell({
         {label}
       </p>
       <p
-        className={`mt-0.5 font-display text-2xl font-bold tabular-nums ${
+        className={`mt-1 text-xl font-semibold tabular-nums md:text-2xl ${
           highlight ? "text-warning" : "text-foreground"
         }`}
       >

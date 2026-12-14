@@ -1,10 +1,10 @@
-import { ArrowLeft, Banknote, Clock, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Clock, MapPin, Phone, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormatBadge, VenueStatusBadge } from "@/components/domain/status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { getSessionUser } from "@/core/auth/session";
 import { formatARS } from "@/core/utils/format";
 import { todayInArgentina, weekdayLabel } from "@/core/utils/datetime";
@@ -38,7 +38,7 @@ export default async function VenuePage({
   const captainTeams = myTeams.filter((team) => team.role === "captain");
   const today = todayInArgentina();
   const defaultDate =
-    date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : today;
+    date && /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= today ? date : today;
   const isPublished = venue.status === "active";
   const activeCourts = venue.courts.filter((court) => court.isActive);
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -50,58 +50,59 @@ export default async function VenuePage({
       <div>
         <Link
           href="/canchas"
-          className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground"
+          className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-foreground"
         >
-          <ArrowLeft className="size-4" aria-hidden />
+          <ArrowLeft className="size-3.5" aria-hidden />
           Canchas
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-display text-2xl font-bold tracking-tight">{venue.name}</h1>
-          {isPublished ? null : <VenueStatusBadge status={venue.status} />}
-        </div>
+        <PageHeader
+          title={venue.name}
+          {...(venue.description ? { description: venue.description } : {})}
+          {...(isPublished
+            ? {}
+            : { action: <VenueStatusBadge status={venue.status} /> })}
+          className="mb-3"
+        />
 
-        <div className="mt-2 flex flex-col gap-1.5 text-sm text-muted">
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="size-4 shrink-0 text-accent" aria-hidden />
-              {venue.address}
-              {venue.cityName ? ` · ${venue.cityName}` : ""}
-            </span>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin className="size-3.5 text-accent" aria-hidden />
+            {venue.address}
+            {venue.cityName ? ` · ${venue.cityName}` : ""}
             <Link
               href={mapsUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-xs font-semibold text-accent hover:underline"
+              className="ml-1 font-medium text-accent hover:underline"
             >
-              Ver en el mapa
+              Mapa
             </Link>
-          </p>
+          </span>
           {venue.phone ? (
-            <p className="flex items-center gap-1.5">
-              <Phone className="size-4 shrink-0 text-accent" aria-hidden />
-              <a href={`tel:${venue.phone}`} className="hover:underline">
-                {venue.phone}
-              </a>
-            </p>
+            <a
+              href={`tel:${venue.phone}`}
+              className="inline-flex items-center gap-1.5 hover:text-foreground"
+            >
+              <Phone className="size-3.5 text-accent" aria-hidden />
+              {venue.phone}
+            </a>
           ) : null}
-          <p className="flex items-center gap-1.5">
-            <Clock className="size-4 shrink-0 text-accent" aria-hidden />
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="size-3.5 text-accent" aria-hidden />
             Cancelación sin cargo hasta {venue.cancellationHours} h antes
-          </p>
+          </span>
         </div>
-
-        {venue.description ? (
-          <p className="mt-3 text-sm text-foreground-secondary">{venue.description}</p>
-        ) : null}
       </div>
 
       {!isPublished ? (
-        <div className="rounded-md border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning">
+        <div className="rounded-lg border border-warning/40 bg-warning-soft px-3.5 py-2.5 text-xs text-warning">
           <p className="font-semibold">Este complejo todavía no está publicado.</p>
-          <p className="mt-0.5">Solo el staff puede verlo. Publicalo desde el panel para recibir reservas.</p>
+          <p className="mt-0.5">
+            Solo el staff puede verlo. Publicalo desde el panel para recibir reservas.
+          </p>
           {user ? (
-            <Link href="/panel/configuracion" className="mt-2 inline-block font-semibold underline">
+            <Link href="/panel/configuracion" className="mt-1.5 inline-block font-semibold underline">
               Ir al panel
             </Link>
           ) : null}
@@ -115,9 +116,8 @@ export default async function VenuePage({
           description="El complejo todavía no cargó canchas disponibles para reservar."
         />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {activeCourts.map((court) => {
-            const baseRate = court.rates.filter((rate) => rate.weekday === null);
             const cheapest = court.rates.length
               ? Math.min(...court.rates.map((rate) => rate.pricePerHour))
               : null;
@@ -126,49 +126,56 @@ export default async function VenuePage({
               .map((team) => ({ id: team.id, name: team.name }));
 
             return (
-              <Card key={court.id}>
-                <CardHeader>
+              <section
+                key={court.id}
+                className="overflow-hidden rounded-lg border border-line bg-surface"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-sunken/70 px-3.5 py-2.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <CardTitle>{court.name}</CardTitle>
+                    <h2 className="text-[13px] font-semibold text-foreground">
+                      {court.name}
+                    </h2>
                     <FormatBadge format={court.format} />
                     <span className="text-xs text-muted">
                       {surfaceLabels[court.surface] ?? court.surface}
                       {court.isCovered ? " · Techada" : ""}
                     </span>
                   </div>
-                  {cheapest !== null ? (
-                    <p className="flex items-center gap-1.5 text-sm text-muted">
-                      <Banknote className="size-4 text-accent" aria-hidden />
-                      Desde {formatARS(cheapest)} / hora
-                      {baseRate.length > 0 ? " (tarifa base)" : ""}
-                    </p>
-                  ) : (
-                    <p className="text-sm text-warning">Sin tarifa configurada</p>
-                  )}
-                </CardHeader>
 
-                <CardContent>
-                  {court.rates.length > 0 ? (
-                    <details className="rounded-sm bg-surface-sunken px-3 py-2 text-xs text-muted">
-                      <summary className="cursor-pointer font-medium text-foreground-secondary">
-                        Ver tarifas
-                      </summary>
-                      <ul className="mt-2 space-y-1">
-                        {court.rates.map((rate) => (
-                          <li key={rate.id} className="flex justify-between gap-3">
-                            <span>
-                              {weekdayLabel(rate.weekday)} · {rate.startsAt.slice(0, 5)}–
-                              {rate.endsAt.slice(0, 5)}
-                            </span>
-                            <span className="font-medium text-foreground">
-                              {formatARS(rate.pricePerHour)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  ) : null}
+                  <div className="flex items-center gap-3 text-xs">
+                    {cheapest !== null ? (
+                      <span className="font-medium tabular-nums text-foreground-secondary">
+                        Desde {formatARS(cheapest)}/h
+                      </span>
+                    ) : (
+                      <span className="text-warning">Sin tarifa</span>
+                    )}
+                    {court.rates.length > 0 ? (
+                      <details className="relative">
+                        <summary className="cursor-pointer list-none font-medium text-muted hover:text-foreground">
+                          Tarifas
+                        </summary>
+                        <div className="absolute right-0 z-20 mt-2 w-60 rounded-lg border border-line bg-surface p-2.5 shadow-lg">
+                          <ul className="space-y-1 text-xs">
+                            {court.rates.map((rate) => (
+                              <li key={rate.id} className="flex justify-between gap-3">
+                                <span className="text-muted">
+                                  {weekdayLabel(rate.weekday)} · {rate.startsAt.slice(0, 5)}–
+                                  {rate.endsAt.slice(0, 5)}
+                                </span>
+                                <span className="font-medium tabular-nums text-foreground">
+                                  {formatARS(rate.pricePerHour)}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </details>
+                    ) : null}
+                  </div>
+                </div>
 
+                <div className="p-3.5">
                   {isPublished ? (
                     <AvailabilityPicker
                       courtId={court.id}
@@ -181,12 +188,12 @@ export default async function VenuePage({
                       defaultDate={defaultDate}
                     />
                   ) : (
-                    <p className="text-sm text-muted">
+                    <p className="text-xs text-muted">
                       Publicá el complejo para habilitar reservas.
                     </p>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </section>
             );
           })}
         </div>

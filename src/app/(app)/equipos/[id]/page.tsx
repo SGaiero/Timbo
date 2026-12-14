@@ -48,10 +48,10 @@ export default async function TeamPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-xl font-bold tracking-tight md:text-2xl">
+            <h1 className="text-lg font-semibold tracking-tight text-foreground md:text-xl">
               {team.name}
             </h1>
             <FormatBadge format={team.format} />
@@ -62,7 +62,7 @@ export default async function TeamPage({
             {activeMembers.length === 1 ? "" : "es"}
           </p>
           {team.description ? (
-            <p className="max-w-prose pt-1 text-sm text-foreground-secondary">
+            <p className="max-w-prose pt-1 text-xs text-foreground-secondary">
               {team.description}
             </p>
           ) : null}
@@ -71,7 +71,7 @@ export default async function TeamPage({
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/buscar-partido"
-            className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-surface-raised/60 px-3 text-xs font-medium text-foreground transition-colors hover:border-line-strong hover:bg-surface-raised"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:border-line-strong hover:bg-surface-raised"
           >
             <Swords className="size-3.5 text-accent" aria-hidden />
             Buscar rival
@@ -101,11 +101,11 @@ export default async function TeamPage({
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <section className="min-w-0 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-foreground">
+        <section className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
               Plantel ({activeMembers.length})
-            </h2>
+            </span>
             {team.isCaptain ? (
               <div className="flex items-center gap-2">
                 <JerseysTeamDrawer
@@ -135,56 +135,56 @@ export default async function TeamPage({
             ) : null}
           </div>
 
-          <div className="overflow-hidden rounded-lg border border-line bg-surface">
-            <ul className="divide-y divide-line">
-              {team.members.map((member) => (
-                <li
-                  key={member.profileId}
-                  className="flex items-center justify-between gap-3 px-4 py-3"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-raised text-xs font-bold">
-                      {member.avatarUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={member.avatarUrl}
-                          alt=""
-                          className="size-full object-cover"
-                        />
-                      ) : (
-                        member.fullName.charAt(0).toUpperCase()
-                      )}
-                    </span>
-                    <div>
-                      <p className="text-sm font-medium text-foreground">
-                        {member.fullName}
-                        {member.profileId === user.id ? (
-                          <span className="ml-1 text-xs text-muted">(vos)</span>
-                        ) : null}
-                      </p>
-                      <p className="text-xs text-muted">
-                        {member.role === "captain" ? "Capitán" : "Jugador"}
-                        {member.jerseyNumber ? ` · #${member.jerseyNumber}` : ""}
-                        {member.status === "left" ? " · Salió" : ""}
-                      </p>
-                    </div>
+          <ul className="divide-y divide-line">
+            {team.members.map((member) => (
+              <li
+                key={member.profileId}
+                className="flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-surface-raised/60"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-raised text-[11px] font-bold">
+                    {member.avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={member.avatarUrl}
+                        alt=""
+                        className="size-full object-cover"
+                      />
+                    ) : (
+                      member.fullName.charAt(0).toUpperCase()
+                    )}
+                  </span>
+                  <div>
+                    <p className="text-[13px] font-medium text-foreground">
+                      {member.fullName}
+                      {member.profileId === user.id ? (
+                        <span className="ml-1 text-xs text-muted">(vos)</span>
+                      ) : null}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {member.role === "captain" ? "Capitán" : "Jugador"}
+                      {member.jerseyNumber ? ` · #${member.jerseyNumber}` : ""}
+                      {member.status === "left" ? " · Salió" : ""}
+                    </p>
                   </div>
-                  {member.role === "captain" ? (
-                    <Trophy className="size-4 text-accent" aria-label="Capitán" />
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </div>
+                </div>
+                {member.role === "captain" ? (
+                  <Trophy className="size-3.5 text-accent" aria-label="Capitán" />
+                ) : null}
+              </li>
+            ))}
+          </ul>
         </section>
 
         <aside className="space-y-4">
-          <section className="space-y-3">
-            <h2 className="text-sm font-semibold text-foreground">
-              Próximos turnos
-            </h2>
+          <section className="overflow-hidden rounded-lg border border-line bg-surface">
+            <div className="border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                Próximos turnos
+              </span>
+            </div>
             {bookings.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-line bg-surface/50 px-4 py-6 text-center text-xs text-muted">
+              <div className="px-3.5 py-6 text-center text-xs text-muted">
                 No hay reservas vigentes.{" "}
                 <Link
                   href="/canchas"
@@ -194,32 +194,30 @@ export default async function TeamPage({
                 </Link>
               </div>
             ) : (
-              <div className="overflow-hidden rounded-lg border border-line bg-surface">
-                <ul className="divide-y divide-line">
-                  {bookings.slice(0, 4).map((booking) => (
-                    <li
-                      key={booking.id}
-                      className="flex items-start justify-between gap-2 px-3.5 py-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-foreground">
-                          {booking.venueName} · {booking.courtName}
-                        </p>
-                        <p className="text-xs text-muted tabular-nums">
-                          {formatDateTime(booking.startsAt)} ·{" "}
-                          {formatARS(booking.priceTotal)}
-                        </p>
-                      </div>
-                      <BookingStatusBadge status={booking.status} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <ul className="divide-y divide-line">
+                {bookings.slice(0, 4).map((booking) => (
+                  <li
+                    key={booking.id}
+                    className="flex items-start justify-between gap-2 px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] font-medium text-foreground">
+                        {booking.venueName} · {booking.courtName}
+                      </p>
+                      <p className="text-xs tabular-nums text-muted">
+                        {formatDateTime(booking.startsAt)} ·{" "}
+                        {formatARS(booking.priceTotal)}
+                      </p>
+                    </div>
+                    <BookingStatusBadge status={booking.status} />
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
 
           {canLeave ? (
-            <div className="pt-2">
+            <div className="pt-1">
               <LeaveTeamButton teamId={team.id} teamName={team.name} />
             </div>
           ) : null}

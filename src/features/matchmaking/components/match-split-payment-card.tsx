@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CheckCircle2, Clock, CreditCard, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Clock, CreditCard, Loader2, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,7 +32,9 @@ export function MatchSplitPaymentCard({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [redirecting, setRedirecting] = useState(false);
 
+  const isBusy = isPending || redirecting;
   const homePaid = splitPayments.some((p) => p.teamSide === "home");
   const awayPaid = splitPayments.some((p) => p.teamSide === "away");
   const paidCount = (homePaid ? 1 : 0) + (awayPaid ? 1 : 0);
@@ -57,6 +59,7 @@ export function MatchSplitPaymentCard({
         setError(result.error);
         return;
       }
+      setRedirecting(true);
       window.location.href = result.data.checkoutUrl;
     });
   }
@@ -141,10 +144,15 @@ export function MatchSplitPaymentCard({
           <Button
             type="button"
             className="w-full"
-            disabled={isPending}
+            disabled={isBusy}
             onClick={() => handlePay(myUnpaidTeam.id)}
           >
-            {isPending
+            {isBusy ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <CreditCard className="size-4" aria-hidden />
+            )}
+            {isBusy
               ? "Abriendo Mercado Pago..."
               : `Pagar mi mitad (${formatARS(halfAmount)})`}
           </Button>

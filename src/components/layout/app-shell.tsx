@@ -2,17 +2,19 @@ import type * as React from "react";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { SetupNotice } from "@/components/layout/setup-notice";
 import { TopBar } from "@/components/layout/top-bar";
+import { WorkspaceSidebar } from "@/components/layout/workspace-sidebar";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh bg-background">
-      <TopBar />
-      <div className="mx-auto w-full max-w-7xl px-4 pt-4 md:px-6 lg:px-8">
-        <SetupNotice />
+    <div className="flex min-h-dvh bg-background">
+      <WorkspaceSidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar />
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-5 md:px-8 md:pb-16 md:pt-7">
+          <SetupNotice />
+          {children}
+        </main>
       </div>
-      <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-4 md:px-6 md:pb-14 md:pt-6 lg:px-8">
-        {children}
-      </main>
       <BottomNav />
     </div>
   );

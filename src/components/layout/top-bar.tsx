@@ -1,6 +1,6 @@
-import { Building2, LogIn, LogOut, ShieldCheck } from "lucide-react";
+import { LogIn, LogOut, Plus } from "lucide-react";
 import Link from "next/link";
-import { DesktopNav } from "@/components/layout/desktop-nav";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { InvitationsBell } from "@/components/layout/invitations-bell";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { getCurrentProfile } from "@/core/auth/session";
@@ -27,37 +27,29 @@ export async function TopBar() {
     : [];
 
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-6 px-4 md:px-6 lg:px-8">
-        <Link href="/inicio" className="flex shrink-0 items-center gap-2">
-          <span className="grid size-9 place-items-center rounded-full bg-accent text-sm font-black text-accent-contrast">
-            T
-          </span>
-          <span className="text-lg font-bold tracking-tight">Timbo</span>
+    <header className="sticky top-0 z-20 border-b border-line bg-background/85 backdrop-blur-md">
+      <div className="flex h-12 w-full items-center justify-between gap-3 px-4 md:px-8">
+        <Link href="/inicio" className="flex shrink-0 items-center md:hidden">
+          <BrandLogo />
         </Link>
 
-        <DesktopNav />
+        <div className="hidden items-center gap-2 text-xs text-muted md:flex">
+          <span>Fútbol amateur</span>
+        </div>
 
-        <div className="ml-auto flex items-center gap-2">
-          {profile?.accountType === "venue" ? (
-            <Link
-              href="/panel"
-              className="hidden h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-foreground-secondary transition-colors hover:bg-surface-raised hover:text-foreground lg:inline-flex"
-            >
-              <Building2 className="size-3.5 text-accent" aria-hidden />
-              Mi complejo
-            </Link>
-          ) : null}
-          {profile?.isAdmin ? (
-            <Link
-              href="/admin"
-              className="hidden h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted transition-colors hover:bg-surface hover:text-foreground lg:inline-flex"
-            >
-              <ShieldCheck className="size-3.5" aria-hidden />
-              Admin
-            </Link>
-          ) : null}
-          <ThemeToggle />
+        <div className="ml-auto flex items-center gap-1.5">
+          <Link
+            href="/canchas"
+            className="hidden h-7 items-center gap-1 rounded-md border border-line bg-surface px-2.5 text-xs font-medium text-foreground transition-colors hover:border-line-strong hover:bg-surface-raised sm:inline-flex"
+          >
+            <Plus className="size-3.5 text-accent" aria-hidden />
+            Reservar
+          </Link>
+
+          <div className="md:hidden">
+            <ThemeToggle />
+          </div>
+
           {profile ? (
             <>
               <InvitationsBell
@@ -81,12 +73,13 @@ export async function TopBar() {
                 }))}
                 bookingNotifications={bookingNotifications}
               />
-              <form action={signOut}>
+
+              <form action={signOut} className="md:hidden">
                 <button
                   type="submit"
                   aria-label="Cerrar sesión"
                   title="Cerrar sesión"
-                  className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-surface hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-surface hover:text-foreground"
                 >
                   <LogOut className="size-4" aria-hidden />
                 </button>
@@ -96,7 +89,7 @@ export async function TopBar() {
                 href="/perfil"
                 aria-label="Editar perfil"
                 title={`${profile.fullName} · Editar perfil`}
-                className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-accent-soft text-xs font-bold text-accent transition-colors hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-accent-soft text-[11px] font-bold text-accent md:hidden"
               >
                 {profile.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -113,7 +106,7 @@ export async function TopBar() {
           ) : (
             <Link
               href="/login"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-foreground-secondary transition-colors hover:bg-surface-raised hover:text-foreground"
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-xs font-medium text-foreground md:hidden"
             >
               <LogIn className="size-3.5" aria-hidden />
               Entrar

@@ -114,6 +114,22 @@ export type ChallengeDetail = {
   applications: ChallengeApplication[];
 };
 
+export type AppliedChallengeItem = {
+  applicationId: string;
+  applicationStatus: ApplicationStatus;
+  applicantTeamId: string;
+  applicantTeamName: string;
+  challengeId: string;
+  challengeStatus: ChallengeStatus;
+  homeTeamName: string;
+  homeTeamFormat: FootballFormat;
+  cityName: string;
+  windowStart: string;
+  windowEnd: string;
+  bookingVenueName: string | null;
+  bookingCourtName: string | null;
+};
+
 export type MatchItem = {
   id: string;
   status: MatchStatus;
@@ -216,6 +232,44 @@ export async function listMyChallenges(teamIds: string[]): Promise<ChallengeList
       notes: challenge.notes,
       bookingVenueName: challenge.bookings?.courts?.venues?.name ?? null,
       bookingCourtName: challenge.bookings?.courts?.name ?? null,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function listMyAppliedChallenges(
+  teamIds: string[],
+): Promise<AppliedChallengeItem[]> {
+  if (!isSupabaseConfigured || teamIds.length === 0) return [];
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("challenge_applications")
+      .select(
+        "id,status,team_id,created_at,teams(name),challenges!inner(id,status,window_start,window_end,teams(name,format),cities(name),bookings(courts(name,venues(name))))",
+      )
+      .in("team_id", teamIds)
+      .neq("status", "withdrawn")
+      .order("created_at", { ascending: false })
+      .limit(30);
+
+    if (error || !data) return [];
+
+    return data.map((application) => ({
+      applicationId: application.id,
+      applicationStatus: application.status,
+      applicantTeamId: application.team_id,
+      applicantTeamName: application.teams?.name ?? "Tu equipo",
+      challengeId: application.challenges.id,
+      challengeStatus: application.challenges.status,
+      homeTeamName: application.challenges.teams?.name ?? "Equipo",
+      homeTeamFormat: application.challenges.teams?.format ?? "f5",
+      cityName: application.challenges.cities?.name ?? "",
+      windowStart: application.challenges.window_start,
+      windowEnd: application.challenges.window_end,
+      bookingVenueName: application.challenges.bookings?.courts?.venues?.name ?? null,
+      bookingCourtName: application.challenges.bookings?.courts?.name ?? null,
     }));
   } catch {
     return [];

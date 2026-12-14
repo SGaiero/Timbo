@@ -1,8 +1,7 @@
-import { CreditCard } from "lucide-react";
+import { ArrowUpRight, CreditCard } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { VenueStatusBadge } from "@/components/domain/status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import {
@@ -39,8 +38,11 @@ export default async function PanelAbonoPage() {
   const commissionPercent = getBookingCommissionPercent();
 
   return (
-    <div className="space-y-5">
-      <PageHeader title="Cobros" />
+    <div className="space-y-8">
+      <PageHeader
+        title="Cobros"
+        description="Publicá tu complejo gratis y cobrá las reservas online con comisión por turno."
+      />
 
       {details.length === 0 ? (
         <EmptyState
@@ -50,50 +52,65 @@ export default async function PanelAbonoPage() {
           action={
             <Link
               href="/panel"
-              className="inline-flex h-9 items-center rounded-sm bg-accent px-4 text-xs font-semibold text-accent-contrast"
+              className="inline-flex h-8 items-center rounded-md bg-accent px-3.5 text-xs font-semibold text-accent-contrast"
             >
               Ir a la agenda
             </Link>
           }
         />
       ) : (
-        details.map((venue) => (
-          <Card key={venue.id}>
-            <CardHeader>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle>{venue.name}</CardTitle>
-                <div className="flex items-center gap-2">
-                  <VenueStatusBadge status={venue.status} />
-                  {venue.status === "active" ? (
-                    <Link
-                      href={`/canchas/${venue.slug}`}
-                      className="text-xs font-medium text-accent hover:underline"
-                    >
-                      Ver publicación
-                    </Link>
-                  ) : null}
+        <div className="space-y-12">
+          {details.map((venue, index) => (
+            <div
+              key={venue.id}
+              className={
+                index > 0
+                  ? "space-y-7 border-t border-line-strong pt-10"
+                  : "space-y-7"
+              }
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3.5 py-3">
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm font-semibold text-foreground">
+                      {venue.name}
+                    </h2>
+                    <VenueStatusBadge status={venue.status} />
+                  </div>
+                  <p className="text-xs text-muted">
+                    {venue.address}
+                    {venue.cityName ? ` · ${venue.cityName}` : ""}
+                  </p>
                 </div>
+
+                {venue.status === "active" ? (
+                  <Link
+                    href={`/canchas/${venue.slug}`}
+                    className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2.5 text-xs font-medium text-muted transition-colors hover:border-line-strong hover:text-foreground"
+                  >
+                    Ver publicación
+                    <ArrowUpRight className="size-3.5" aria-hidden />
+                  </Link>
+                ) : null}
               </div>
-              <p className="text-xs text-muted">
-                {venue.address}
-                {venue.cityName ? ` · ${venue.cityName}` : ""}
-              </p>
-            </CardHeader>
-            <CardContent className="space-y-6">
+
               <VenueCommissionCard
                 venue={venue}
                 commissionPercent={commissionPercent}
               />
-              <VenueMercadoPagoCard
-                venueId={venue.id}
-                mpConnected={venue.mpConnected}
-                account={mpAccounts.get(venue.id) ?? null}
-                oauthEnabled={oauthEnabled}
-                commissionPercent={commissionPercent}
-              />
-            </CardContent>
-          </Card>
-        ))
+
+              <div className="border-t border-line pt-7">
+                <VenueMercadoPagoCard
+                  venueId={venue.id}
+                  mpConnected={venue.mpConnected}
+                  account={mpAccounts.get(venue.id) ?? null}
+                  oauthEnabled={oauthEnabled}
+                  commissionPercent={commissionPercent}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

@@ -55,10 +55,46 @@ const registerSchema = z
     confirmPassword: z.string(),
     next: z.string().nullish(),
     accountType: accountTypeSchema.default("player"),
+    venueName: z.string().trim().max(80).optional(),
+    venueAddress: z.string().trim().max(160).optional(),
+    venueCityId: z.coerce.number().int().positive().optional(),
+    venuePhone: z.string().trim().max(30).optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Las contraseñas no coinciden",
     path: ["confirmPassword"],
+  })
+  .superRefine((data, ctx) => {
+    if (data.accountType === "venue") {
+      if (!data.venueName || data.venueName.length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Ingresá el nombre del complejo",
+          path: ["venueName"],
+        });
+      }
+      if (!data.venueAddress || data.venueAddress.length < 4) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Ingresá la dirección del complejo",
+          path: ["venueAddress"],
+        });
+      }
+      if (!data.venueCityId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Elegí la ciudad del complejo",
+          path: ["venueCityId"],
+        });
+      }
+      if (!data.venuePhone || data.venuePhone.length < 6) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Ingresá un teléfono de contacto para el complejo",
+          path: ["venuePhone"],
+        });
+      }
+    }
   });
 
 function safeNext(value: unknown, fallback: string) {
@@ -111,7 +147,6 @@ export async function signIn(
 
   if (error) return { status: "error", message: businessMessage(error) };
 
-  // Sin un destino explícito, cada cuenta aterriza en su propio panel.
   let fallback = "/inicio";
   if (auth.user) {
     const { data: profile } = await supabase
@@ -131,6 +166,7 @@ export async function signUp(
 ): Promise<AuthState> {
   if (!isSupabaseConfigured) return notConfigured;
 
+  const rawCityId = formData.get("venueCityId");
   const parsed = registerSchema.safeParse({
     email: formData.get("email") ?? "",
     fullName: formData.get("fullName") ?? "",
@@ -138,6 +174,11 @@ export async function signUp(
     confirmPassword: formData.get("confirmPassword") ?? "",
     next: formData.get("next") ?? undefined,
     accountType: formData.get("accountType") ?? "player",
+    venueName: formData.get("venueName") ?? undefined,
+    venueAddress: formData.get("venueAddress") ?? undefined,
+    venueCityId:
+      typeof rawCityId === "string" && rawCityId.trim() ? rawCityId : undefined,
+    venuePhone: formData.get("venuePhone") ?? undefined,
   });
   if (!parsed.success) {
     return {
@@ -148,26 +189,35 @@ export async function signUp(
 
   const supabase = await createClient();
   const origin = await getOrigin();
-  const defaultNext =
-    parsed.data.accountType === "venue" ? "/panel" : "/onboarding";
+  const isVenue = parsed.data.accountType === "venue";
+  const defaultNext = isVenue ? "/panel" : "/onboarding";
   const next = safeNext(parsed.data.next, defaultNext);
+
+  const userMetadata: Record<string, unknown> = {
+    full_name: parsed.data.fullName,
+    account_type: parsed.data.accountType,
+  };
+  if (isVenue) {
+    userMetadata.venue_approval = "pending";
+    userMetadata.requested_venue = {
+      name: parsed.data.venueName!,
+      address: parsed.data.venueAddress!,
+      cityId: parsed.data.venueCityId!,
+      phone: parsed.data.venuePhone!,
+    };
+  }
+
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      data: {
-        full_name: parsed.data.fullName,
-        account_type: parsed.data.accountType,
-      },
+      data: userMetadata,
       emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
 
   if (error) return { status: "error", message: businessMessage(error) };
 
-  // Con el email existente Supabase responde 200 con un usuario "ofuscado" (sin
-  // identities) para no filtrar qué cuentas existen. Lo traducimos a un aviso
-  // útil en vez de decir que la cuenta se creó.
   if (data.user && (data.user.identities?.length ?? 0) === 0) {
     return {
       status: "error",
@@ -175,14 +225,13 @@ export async function signUp(
     };
   }
 
-  // El trigger auto_confirm_email_signup confirma el email al instante, así que
-  // el alta devuelve sesión y no depende del SMTP.
   if (data.session) redirect(next);
 
   return {
     status: "ok",
-    message:
-      "Cuenta creada. Ya podés iniciar sesión con tu email y contraseña.",
+    message: isVenue
+      ? "Solicitud enviada. Apenas la aprobemos vas a poder ingresar al panel."
+      : "Cuenta creada. Ya podés iniciar sesión con tu email y contraseña.",
   };
 }
 
@@ -194,10 +243,6 @@ export async function signOut() {
   redirect("/inicio");
 }
 
-/**
- * Pide el mail de recuperación. Responde siempre lo mismo para no filtrar si
- * el email existe o no.
- */
 export async function requestPasswordReset(
   _prev: AuthState,
   formData: FormData,
@@ -232,7 +277,6 @@ export async function requestPasswordReset(
   };
 }
 
-/** Cambia la contraseña del usuario logueado (normal o por link de recovery). */
 export async function updatePassword(
   _prev: AuthState,
   formData: FormData,

@@ -1,9 +1,8 @@
-import { MapPin, Search, X } from "lucide-react";
+import { ChevronRight, MapPin, Search, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormatBadge } from "@/components/domain/status-badge";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
@@ -71,33 +70,33 @@ export default async function VenuesPage({
   );
 
   return (
-    <div>
-      <PageHeader title="Canchas" />
+    <div className="space-y-5">
+      <PageHeader
+        title="Canchas"
+        description={`${venues.length} complejo${venues.length === 1 ? "" : "s"} disponible${venues.length === 1 ? "" : "s"}`}
+      />
 
-      <form
-        action="/canchas"
-        className="mb-5 space-y-2.5 rounded-lg border border-line bg-surface p-3 shadow-card"
-      >
+      <form action="/canchas" className="space-y-2.5">
         {dateParam ? <input type="hidden" name="date" value={dateParam} /> : null}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+              className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted"
               aria-hidden
             />
             <Input
               name="q"
               defaultValue={q ?? ""}
-              placeholder="Buscar complejo por nombre"
+              placeholder="Buscar complejo..."
               aria-label="Buscar complejo"
-              className="pl-9"
+              className="h-8 pl-8 text-xs"
             />
           </div>
           <Select
             name="city"
             defaultValue={city ?? ""}
             aria-label="Filtrar por ciudad"
-            className="sm:w-52"
+            className="h-8 text-xs sm:w-44"
           >
             <option value="">Todas las ciudades</option>
             {cities.map((option) => (
@@ -110,29 +109,20 @@ export default async function VenuesPage({
             name="format"
             defaultValue={formatParam ?? ""}
             aria-label="Filtrar por modalidad"
-            className="sm:w-40"
+            className="h-8 text-xs sm:w-36"
           >
-            <option value="">Toda modalidad</option>
+            <option value="">Modalidad</option>
             {FORMATS.map((item) => (
               <option key={item} value={item}>
                 Fútbol {item.toUpperCase().replace("F", "")}
               </option>
             ))}
           </Select>
-          <button
-            type="submit"
-            className="inline-flex h-10 items-center justify-center rounded-sm bg-accent px-4 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
-          >
-            Buscar
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
           <Select
             name="surface"
             defaultValue={surfaceParam ?? ""}
             aria-label="Filtrar por superficie"
-            className="h-8 w-auto min-w-36 text-xs"
+            className="h-8 text-xs sm:w-36"
           >
             <option value="">Cualquier piso</option>
             {SURFACES.map((item) => (
@@ -147,11 +137,11 @@ export default async function VenuesPage({
             min={0}
             step={1000}
             defaultValue={maxPriceParam ?? ""}
-            placeholder="Precio máx./h ($)"
+            placeholder="Máx. $/h"
             aria-label="Precio máximo por hora"
-            className="h-8 w-40 text-xs"
+            className="h-8 text-xs sm:w-28"
           />
-          <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-sm border border-line bg-surface-sunken px-3 text-xs font-medium text-foreground-secondary transition-colors hover:border-line-strong">
+          <label className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-xs font-medium text-foreground-secondary hover:border-line-strong">
             <input
               type="checkbox"
               name="covered"
@@ -159,15 +149,21 @@ export default async function VenuesPage({
               defaultChecked={coveredParam}
               className="size-3.5 accent-accent"
             />
-            Solo techadas
+            Techada
           </label>
+          <button
+            type="submit"
+            className="inline-flex h-8 shrink-0 items-center justify-center rounded-md bg-accent px-3.5 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
+          >
+            Filtrar
+          </button>
           {filtering ? (
             <Link
               href={dateParam ? `/canchas?date=${dateParam}` : "/canchas"}
-              className="ml-auto inline-flex h-8 items-center gap-1 rounded-sm px-2 text-xs font-medium text-muted hover:text-foreground"
+              className="inline-flex h-8 shrink-0 items-center gap-1 px-2 text-xs font-medium text-muted hover:text-foreground"
             >
               <X className="size-3.5" aria-hidden />
-              Limpiar filtros
+              Limpiar
             </Link>
           ) : null}
         </div>
@@ -186,7 +182,7 @@ export default async function VenuesPage({
             filtering ? (
               <Link
                 href="/canchas"
-                className="text-sm font-medium text-accent hover:underline"
+                className="text-xs font-medium text-accent hover:underline"
               >
                 Ver todas
               </Link>
@@ -194,44 +190,37 @@ export default async function VenuesPage({
           }
         />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {venues.map((venue) => (
-            <li key={venue.id}>
-              <Link
-                href={`/canchas/${venue.slug}${dateParam ? `?date=${dateParam}` : ""}`}
-                className="group block h-full"
-              >
-                <Card className="flex h-full flex-col gap-3 transition-colors group-hover:border-line-strong group-hover:bg-surface-raised/40">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-sm bg-accent-soft text-sm font-bold text-accent">
-                        {venue.name.charAt(0).toUpperCase()}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold tracking-tight text-foreground">
+        <div className="overflow-hidden rounded-lg border border-line bg-surface">
+          <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2 text-[11px] font-medium uppercase tracking-wider text-muted">
+            <span>Complejo</span>
+            <span>Tarifa desde</span>
+          </div>
+          <ul className="divide-y divide-line">
+            {venues.map((venue) => (
+              <li key={venue.id}>
+                <Link
+                  href={`/canchas/${venue.slug}${dateParam ? `?date=${dateParam}` : ""}`}
+                  className="flex items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-surface-raised/60"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="size-1.5 shrink-0 rounded-full bg-accent" />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-[13px] font-medium text-foreground">
                           {venue.name}
-                        </p>
+                        </span>
                         {venue.cityName ? (
-                          <p className="truncate text-[11px] uppercase tracking-wider text-muted">
+                          <span className="text-xs text-muted">
                             {venue.cityName}
-                          </p>
+                          </span>
                         ) : null}
                       </div>
+                      <p className="truncate text-xs text-muted">{venue.address}</p>
                     </div>
-                    {venue.minPrice !== null ? (
-                      <span className="shrink-0 rounded-full bg-surface-raised px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-foreground-secondary ring-1 ring-inset ring-line">
-                        Desde {formatARS(venue.minPrice)}/h
-                      </span>
-                    ) : null}
                   </div>
 
-                  <p className="flex items-center gap-1.5 text-xs text-muted">
-                    <MapPin className="size-3.5 shrink-0 text-accent" aria-hidden />
-                    <span className="truncate">{venue.address}</span>
-                  </p>
-
-                  {venue.formats.length > 0 || venue.hasCovered ? (
-                    <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-3">
+                    <div className="hidden items-center gap-1 sm:flex">
                       {venue.formats.map((item) => (
                         <FormatBadge key={item} format={item} />
                       ))}
@@ -239,16 +228,19 @@ export default async function VenuesPage({
                         <Badge tone="neutral">Techada</Badge>
                       ) : null}
                     </div>
-                  ) : null}
-
-                  <span className="mt-auto pt-1 text-xs font-semibold text-accent group-hover:underline">
-                    Ver disponibilidad →
-                  </span>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                    {venue.minPrice !== null ? (
+                      <span className="text-xs font-semibold tabular-nums text-foreground">
+                        {formatARS(venue.minPrice)}
+                        <span className="font-normal text-muted">/h</span>
+                      </span>
+                    ) : null}
+                    <ChevronRight className="size-3.5 text-muted" aria-hidden />
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

@@ -1,10 +1,4 @@
-import {
-  CalendarDays,
-  MapPin,
-  Swords,
-  Trophy,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, CalendarDays, MapPin, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -13,7 +7,6 @@ import {
   ChallengeStatusBadge,
   FormatBadge,
 } from "@/components/domain/status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getSessionUser } from "@/core/auth/session";
 import { isoToArgentinaInput } from "@/core/utils/datetime";
@@ -88,47 +81,50 @@ export default async function ChallengePage({
       <div>
         <Link
           href="/buscar-partido"
-          className="mb-3 inline-block text-sm text-muted hover:text-foreground"
+          className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-foreground"
         >
-          ← Buscar partido
+          <ArrowLeft className="size-3.5" aria-hidden />
+          Buscar partido
         </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line pb-4">
+          <h1 className="text-lg font-semibold tracking-tight text-foreground md:text-xl">
             {challenge.teamName}
           </h1>
           <FormatBadge format={challenge.teamFormat} />
           <ChallengeStatusBadge status={challenge.status} />
           {isPrivate ? <Badge tone="neutral">Privado</Badge> : null}
           {isMember ? <Badge tone="accent">Tu equipo</Badge> : null}
+          <span className="w-full text-xs text-muted">
+            Busca rival para {formatDate(challenge.windowStart)} ·{" "}
+            {formatTime(challenge.windowStart)} a {formatTime(challenge.windowEnd)}
+          </span>
         </div>
-        <p className="mt-1 text-sm text-muted">
-          Busca rival para {formatDate(challenge.windowStart)} ·{" "}
-          {formatTime(challenge.windowStart)} a {formatTime(challenge.windowEnd)}
-        </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="min-w-0 space-y-6">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-5">
           {isHomeCaptain && isOpen ? (
-            <Card id="invitar" className="scroll-mt-20">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Swords className="size-4 text-accent" aria-hidden />
+            <section
+              id="invitar"
+              className="scroll-mt-20 overflow-hidden rounded-lg border border-line bg-surface"
+            >
+              <div className="border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
                   Invitar rival
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="gap-4">
-                <p className="text-sm text-muted">
+                </span>
+              </div>
+              <div className="space-y-4 p-3.5">
+                <p className="text-xs text-muted">
                   Buscá al rival y enviale la invitación. No hace falta pasarle un link.
                 </p>
                 <InviteTeamForm challengeId={challenge.id} />
 
                 {challengeInvitations.length > 0 ? (
-                  <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                      Invitaciones enviadas
+                  <div className="space-y-2 border-t border-line pt-3">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                      Invitaciones enviadas ({challengeInvitations.length})
                     </p>
-                    <ul className="divide-y divide-line rounded-sm border border-line">
+                    <ul className="divide-y divide-line rounded-md border border-line">
                       {challengeInvitations.map((invitation) => (
                         <li
                           key={invitation.id}
@@ -138,7 +134,7 @@ export default async function ChallengePage({
                             <div className="flex flex-wrap items-center gap-2">
                               <Link
                                 href={`/equipos/${invitation.teamId}`}
-                                className="truncate text-sm font-medium hover:underline"
+                                className="truncate text-[13px] font-medium hover:text-accent"
                               >
                                 {invitation.teamName}
                               </Link>
@@ -180,148 +176,136 @@ export default async function ChallengePage({
                     </ul>
                   </div>
                 ) : null}
-              </CardContent>
-            </Card>
+              </div>
+            </section>
           ) : null}
 
           {isMember || challenge.applications.length > 0 ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Trophy className="size-4 text-accent" aria-hidden />
+            <section className="overflow-hidden rounded-lg border border-line bg-surface">
+              <div className="border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
                   {isMember
                     ? `Postulaciones (${challenge.applications.length})`
                     : "Tu postulación"}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {challenge.applications.length === 0 ? (
-                  <p className="text-sm text-muted">
-                    {challengeInvitations.length > 0
-                      ? "Todavía no respondieron los equipos invitados."
-                      : "Todavía no hay equipos postulados."}
-                  </p>
-                ) : (
-                  <ul className="space-y-3">
-                    {challenge.applications.map((application) => (
-                      <li
-                        key={application.id}
-                        className="space-y-3 rounded-sm border border-line bg-surface-sunken px-3 py-3"
-                      >
-                        <div className="flex items-start gap-3">
-                          <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-surface text-sm font-bold">
-                            {application.teamLogoUrl ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={application.teamLogoUrl}
-                                alt=""
-                                className="size-full object-cover"
-                              />
-                            ) : (
-                              application.teamName.charAt(0).toUpperCase()
-                            )}
-                          </span>
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="text-sm font-semibold">
-                                {application.teamName}
-                              </p>
-                              <FormatBadge format={application.teamFormat} />
-                              <Badge
-                                tone={
-                                  application.status === "accepted"
-                                    ? "success"
-                                    : application.status === "rejected"
-                                      ? "danger"
-                                      : acceptedInvitationTeamIds.has(
-                                            application.teamId,
-                                          )
-                                        ? "info"
-                                        : "warning"
-                                }
-                              >
-                                {application.status === "accepted"
-                                  ? "Aceptada"
+                </span>
+              </div>
+              {challenge.applications.length === 0 ? (
+                <p className="px-3.5 py-6 text-center text-xs text-muted">
+                  {challengeInvitations.length > 0
+                    ? "Todavía no respondieron los equipos invitados."
+                    : "Todavía no hay equipos postulados."}
+                </p>
+              ) : (
+                <ul className="divide-y divide-line">
+                  {challenge.applications.map((application) => (
+                    <li key={application.id} className="space-y-3 px-3.5 py-3">
+                      <div className="flex items-start gap-3">
+                        <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-raised text-xs font-bold">
+                          {application.teamLogoUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={application.teamLogoUrl}
+                              alt=""
+                              className="size-full object-cover"
+                            />
+                          ) : (
+                            application.teamName.charAt(0).toUpperCase()
+                          )}
+                        </span>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              href={`/equipos/${application.teamId}`}
+                              className="text-[13px] font-semibold hover:text-accent"
+                            >
+                              {application.teamName}
+                            </Link>
+                            <FormatBadge format={application.teamFormat} />
+                            <Badge
+                              tone={
+                                application.status === "accepted"
+                                  ? "success"
                                   : application.status === "rejected"
-                                    ? "Rechazada"
+                                    ? "danger"
                                     : acceptedInvitationTeamIds.has(
                                           application.teamId,
                                         )
-                                      ? "Invitación aceptada"
-                                      : "Pendiente"}
-                              </Badge>
-                            </div>
-                            <p className="text-xs text-muted">
-                              {application.teamCityName || "Sin ciudad"} ·{" "}
-                              {application.memberCount} jugador
-                              {application.memberCount === 1 ? "" : "es"}
-                              {application.captainName
-                                ? ` · Capitán: ${application.captainName}`
-                                : ""}
-                            </p>
-                            {application.played > 0 ? (
-                              <p className="text-xs text-muted">
-                                {application.played} partido
-                                {application.played === 1 ? "" : "s"} ·{" "}
-                                {application.wins} ganado
-                                {application.wins === 1 ? "" : "s"}
-                              </p>
-                            ) : null}
-                            {application.teamDescription ? (
-                              <p className="text-sm text-foreground-secondary">
-                                {application.teamDescription}
-                              </p>
-                            ) : null}
-                            {application.message ? (
-                              <p className="text-xs italic text-muted">
-                                “{application.message}”
-                              </p>
-                            ) : null}
-                            <Link
-                              href={`/equipos/${application.teamId}`}
-                              className="inline-block text-xs font-medium text-accent hover:underline"
+                                      ? "info"
+                                      : "warning"
+                              }
                             >
-                              Ver equipo
-                            </Link>
+                              {application.status === "accepted"
+                                ? "Aceptada"
+                                : application.status === "rejected"
+                                  ? "Rechazada"
+                                  : acceptedInvitationTeamIds.has(
+                                        application.teamId,
+                                      )
+                                    ? "Invitación aceptada"
+                                    : "Pendiente"}
+                            </Badge>
                           </div>
-                        </div>
-
-                        {isHomeCaptain &&
-                        application.status === "pending" &&
-                        isOpen ? (
-                          challenge.booking ? (
-                            <RespondApplicationForm
-                              applicationId={application.id}
-                              challengeId={challenge.id}
-                            />
-                          ) : (
-                            <p className="text-xs text-muted">
-                              Falta la cancha para cerrar.{" "}
-                              <Link
-                                href="#cancha"
-                                className="font-medium text-accent hover:underline"
-                              >
-                                Elegir cancha
-                              </Link>
+                          <p className="text-xs text-muted">
+                            {application.teamCityName || "Sin ciudad"} ·{" "}
+                            {application.memberCount} jugador
+                            {application.memberCount === 1 ? "" : "es"}
+                            {application.captainName
+                              ? ` · Cap: ${application.captainName}`
+                              : ""}
+                            {application.played > 0
+                              ? ` · ${application.played} PJ · ${application.wins} PG`
+                              : ""}
+                          </p>
+                          {application.teamDescription ? (
+                            <p className="text-xs text-foreground-secondary">
+                              {application.teamDescription}
                             </p>
-                          )
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
+                          ) : null}
+                          {application.message ? (
+                            <p className="text-xs italic text-muted">
+                              “{application.message}”
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      {isHomeCaptain &&
+                      application.status === "pending" &&
+                      isOpen ? (
+                        challenge.booking ? (
+                          <RespondApplicationForm
+                            applicationId={application.id}
+                            challengeId={challenge.id}
+                          />
+                        ) : (
+                          <p className="text-xs text-muted">
+                            Falta la cancha para cerrar.{" "}
+                            <Link
+                              href="#cancha"
+                              className="font-medium text-accent hover:underline"
+                            >
+                              Elegir cancha
+                            </Link>
+                          </p>
+                        )
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           ) : null}
 
           {!isMember && isOpen ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Postular mi equipo</CardTitle>
-              </CardHeader>
-              <CardContent>
+            <section className="overflow-hidden rounded-lg border border-line bg-surface">
+              <div className="border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                  Postular mi equipo
+                </span>
+              </div>
+              <div className="p-3.5">
                 {myApplication ? (
-                  <p className="rounded-sm bg-surface-sunken px-3 py-2 text-sm text-muted">
+                  <p className="text-xs text-muted">
                     Ya enviaste una postulación con {myApplication.teamName}.
                     Estado: {myApplication.status}.
                   </p>
@@ -335,90 +319,89 @@ export default async function ChallengePage({
                     }))}
                   />
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </section>
           ) : null}
         </div>
 
         <aside className="order-first space-y-4 lg:order-last">
-          <div className="space-y-4 lg:sticky lg:top-20">
-            <Card>
-              <CardContent className="gap-3">
-                <div className="flex items-start gap-3">
-                  <CalendarDays
-                    className="mt-0.5 size-5 shrink-0 text-accent"
-                    aria-hidden
-                  />
+          <div className="space-y-4 lg:sticky lg:top-16">
+            <section className="overflow-hidden rounded-lg border border-line bg-surface">
+              <div className="border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                  Detalles
+                </span>
+              </div>
+              <dl className="divide-y divide-line text-xs">
+                <div className="flex items-start gap-2.5 px-3.5 py-2.5">
+                  <CalendarDays className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden />
                   <div>
-                    <p className="text-sm font-semibold tabular-nums">
-                      {formatDate(challenge.windowStart)}
-                    </p>
-                    <p className="text-2xl font-bold tracking-tight tabular-nums">
+                    <dt className="text-muted">Fecha y franja</dt>
+                    <dd className="font-medium tabular-nums text-foreground">
+                      {formatDate(challenge.windowStart)} ·{" "}
                       {formatTime(challenge.windowStart)}–
                       {formatTime(challenge.windowEnd)}
-                    </p>
+                    </dd>
                   </div>
                 </div>
-
-                <div className="flex items-start gap-3">
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+                <div className="flex items-start gap-2.5 px-3.5 py-2.5">
+                  <MapPin className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden />
                   <div>
-                    <p className="text-sm font-medium">{challenge.cityName}</p>
-                    <p className="text-xs text-muted">
-                      {challenge.splitCost
-                        ? "Gastos compartidos"
-                        : "Costo a cargo del local"}
-                    </p>
+                    <dt className="text-muted">Zona y gastos</dt>
+                    <dd className="font-medium text-foreground">
+                      {challenge.cityName} ·{" "}
+                      {challenge.splitCost ? "Gastos compartidos" : "Cargo del local"}
+                    </dd>
                   </div>
                 </div>
-
-                <div className="flex items-start gap-3">
-                  <Users className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+                <div className="flex items-start gap-2.5 px-3.5 py-2.5">
+                  <Users className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden />
                   <div>
-                    <p className="text-sm font-medium">{challenge.teamName}</p>
-                    <p className="text-xs text-muted">
-                      Equipo local · {challenge.teamFormat.toUpperCase()}
-                    </p>
+                    <dt className="text-muted">Local</dt>
+                    <dd className="font-medium text-foreground">
+                      {challenge.teamName} · {challenge.teamFormat.toUpperCase()}
+                    </dd>
                   </div>
                 </div>
+              </dl>
+              <div className="border-t border-line px-3.5 py-2.5">
+                <CopyLinkButton
+                  path={`/buscar-partido/${challenge.id}`}
+                  label={isPrivate ? "Copiar link privado" : "Compartir partido"}
+                />
+              </div>
+            </section>
 
-                <div className="border-t border-line pt-3">
-                  <CopyLinkButton
-                    path={`/buscar-partido/${challenge.id}`}
-                    label={isPrivate ? "Copiar link privado" : "Compartir partido"}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card id="cancha" className="scroll-mt-20">
-              <CardHeader className="flex-row items-center justify-between gap-2">
-                <CardTitle className="flex items-center gap-2">
-                  <MapPin className="size-4 text-accent" aria-hidden />
+            <section
+              id="cancha"
+              className="scroll-mt-20 overflow-hidden rounded-lg border border-line bg-surface"
+            >
+              <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
                   Cancha
-                </CardTitle>
+                </span>
                 {challenge.booking ? (
                   <Badge tone="success">Reservada</Badge>
                 ) : isHomeCaptain && isOpen ? (
                   <Badge tone="warning">Falta elegir</Badge>
                 ) : null}
-              </CardHeader>
-              <CardContent className="gap-3">
+              </div>
+              <div className="space-y-3 p-3.5 text-xs">
                 {challenge.booking ? (
-                  <div className="space-y-1 text-sm">
-                    <p className="font-medium">
+                  <div className="space-y-1">
+                    <p className="font-medium text-foreground">
                       {challenge.booking.venueName} · {challenge.booking.courtName}
                     </p>
-                    <p className="text-muted tabular-nums">
+                    <p className="tabular-nums text-muted">
                       {formatDate(challenge.booking.startsAt)} ·{" "}
-                      {formatTime(challenge.booking.startsAt)} a{" "}
+                      {formatTime(challenge.booking.startsAt)}–
                       {formatTime(challenge.booking.endsAt)} ·{" "}
                       {formatARS(challenge.booking.priceTotal)}
                     </p>
                     {challenge.booking.venueSlug ? (
                       <Link
                         href={`/canchas/${challenge.booking.venueSlug}`}
-                        className="inline-block text-sm font-medium text-accent hover:underline"
+                        className="inline-block font-medium text-accent hover:underline"
                       >
                         Ver complejo
                       </Link>
@@ -426,8 +409,8 @@ export default async function ChallengePage({
                   </div>
                 ) : isHomeCaptain && isOpen ? (
                   eligibleBookings.length > 0 ? (
-                    <div className="flex flex-col gap-3">
-                      <p className="text-sm text-muted">
+                    <div className="flex flex-col gap-2.5">
+                      <p className="text-muted">
                         Elegí la reserva que va con el partido.
                       </p>
                       <AttachBookingForm
@@ -441,36 +424,36 @@ export default async function ChallengePage({
                       />
                       <Link
                         href={courtSearchHref}
-                        className="w-fit text-sm font-medium text-accent hover:underline"
+                        className="w-fit font-medium text-accent hover:underline"
                       >
                         Reservar otra cancha
                       </Link>
                     </div>
                   ) : (
-                    <div className="flex flex-col gap-3">
-                      <p className="text-sm text-muted">
+                    <div className="flex flex-col gap-2.5">
+                      <p className="text-muted">
                         {bookings.length > 0
                           ? "Tus reservas no son de este formato."
                           : "Reservá una cancha para el partido."}
                       </p>
                       <Link
                         href={courtSearchHref}
-                        className="inline-flex h-10 w-fit items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
+                        className="inline-flex h-8 w-fit items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-accent-contrast hover:bg-accent-hover"
                       >
-                        <CalendarDays className="size-4" aria-hidden />
+                        <CalendarDays className="size-3.5" aria-hidden />
                         Reservar cancha
                       </Link>
                     </div>
                   )
                 ) : (
-                  <p className="text-sm text-muted">
+                  <p className="text-muted">
                     {challenge.hasBooking
                       ? "Cancha reservada. El detalle se muestra al confirmarse el partido."
                       : "El local todavía no eligió la cancha."}
                   </p>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </section>
 
             {isHomeCaptain && isOpen ? (
               <CancelChallengeButton challengeId={challenge.id} />

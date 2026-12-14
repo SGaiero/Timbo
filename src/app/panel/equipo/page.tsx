@@ -1,8 +1,7 @@
-import { ShieldCheck, UserCog, Users } from "lucide-react";
+import { UserCog, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { getSessionUser } from "@/core/auth/session";
@@ -25,8 +24,11 @@ export default async function PanelStaffPage() {
   );
 
   return (
-    <div className="space-y-5">
-      <PageHeader title="Staff" />
+    <div className="space-y-6">
+      <PageHeader
+        title="Staff"
+        description="Personas con acceso para administrar canchas y reservas."
+      />
 
       {venues.length === 0 ? (
         <EmptyState
@@ -36,29 +38,31 @@ export default async function PanelStaffPage() {
           action={
             <Link
               href="/panel"
-              className="inline-flex h-10 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast"
+              className="inline-flex h-8 items-center rounded-md bg-accent px-3.5 text-xs font-semibold text-accent-contrast"
             >
               Ir a la agenda
             </Link>
           }
         />
       ) : (
-        sections.map(({ venue, staff }) => {
-          const isOwner = venue.role === "owner";
-          return (
-            <Card key={venue.id}>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <ShieldCheck className="size-4 text-accent" aria-hidden />
-                  {venue.name}
-                </CardTitle>
-                <p className="text-xs text-muted">
-                  {staff.length} persona{staff.length === 1 ? "" : "s"} con acceso
-                </p>
-              </CardHeader>
-              <CardContent className="gap-5">
+        <div className="space-y-6">
+          {sections.map(({ venue, staff }) => {
+            const isOwner = venue.role === "owner";
+            return (
+              <section
+                key={venue.id}
+                className="overflow-hidden rounded-lg border border-line bg-surface"
+              >
+                <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                    {venue.name} ({staff.length})
+                  </span>
+                </div>
+
                 {staff.length === 0 ? (
-                  <p className="text-sm text-muted">Sin staff cargado.</p>
+                  <p className="px-3.5 py-6 text-center text-xs text-muted">
+                    Sin staff cargado.
+                  </p>
                 ) : (
                   <ul className="divide-y divide-line">
                     {staff.map((member) => {
@@ -67,20 +71,22 @@ export default async function PanelStaffPage() {
                       return (
                         <li
                           key={member.profileId}
-                          className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                          className="flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-surface-raised/60"
                         >
-                          <div className="flex items-center gap-2.5">
-                            <span className="grid size-8 place-items-center rounded-full bg-surface-raised text-xs font-bold">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-raised text-[11px] font-semibold text-foreground">
                               {member.fullName.charAt(0).toUpperCase()}
                             </span>
-                            <div>
-                              <p className="text-sm font-medium">{member.fullName}</p>
+                            <div className="min-w-0">
+                              <p className="truncate text-[13px] font-medium text-foreground">
+                                {member.fullName}
+                              </p>
                               <p className="text-xs text-muted">
                                 Desde {formatDate(member.since)}
                               </p>
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex shrink-0 items-center gap-2">
                             <Badge
                               tone={member.role === "owner" ? "accent" : "neutral"}
                             >
@@ -107,23 +113,25 @@ export default async function PanelStaffPage() {
                   </ul>
                 )}
 
-                {isOwner ? (
-                  <div className="border-t border-line pt-4">
-                    <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted">
-                      Sumar encargado o dueño
+                <div className="border-t border-line bg-surface-sunken/40 px-3.5 py-3">
+                  {isOwner ? (
+                    <div className="space-y-2.5">
+                      <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                        Sumar encargado o dueño
+                      </p>
+                      <AddVenueStaffForm venueId={venue.id} />
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted">
+                      Solo el dueño del complejo puede agregar o quitar personas del
+                      equipo.
                     </p>
-                    <AddVenueStaffForm venueId={venue.id} />
-                  </div>
-                ) : (
-                  <p className="text-xs text-muted">
-                    Solo el dueño del complejo puede agregar o quitar personas del
-                    equipo.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          );
-        })
+                  )}
+                </div>
+              </section>
+            );
+          })}
+        </div>
       )}
     </div>
   );

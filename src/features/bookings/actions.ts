@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getRequestSiteUrl } from "@/core/config/site-url";
 import { businessMessage } from "@/core/errors/business-errors";
 import type { Result } from "@/core/result/result";
 import { err, ok } from "@/core/result/result";
@@ -123,6 +124,7 @@ export async function createBooking(
     !(input.splitWithRival && input.teamId)
   ) {
     try {
+      const siteUrl = await getRequestSiteUrl();
       const checkout = await createBookingCheckoutPreference({
         bookingId: data.id,
         venueId: venueInfo.id,
@@ -130,6 +132,7 @@ export async function createBooking(
         courtName: courtInfo?.name ?? "Cancha",
         amount: data.price_total,
         payerEmail: user.email ?? null,
+        siteUrl,
       });
 
       const admin = createAdminClient();
@@ -196,6 +199,7 @@ export async function retryBookingPayment(
   }
 
   try {
+    const siteUrl = await getRequestSiteUrl();
     const checkout = await createBookingCheckoutPreference({
       bookingId: booking.id,
       venueId: venueInfo.id,
@@ -203,6 +207,7 @@ export async function retryBookingPayment(
       courtName: booking.courts?.name ?? "Cancha",
       amount: booking.price_total,
       payerEmail: user.email ?? null,
+      siteUrl,
     });
 
     const admin = createAdminClient();
