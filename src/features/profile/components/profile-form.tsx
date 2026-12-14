@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Trophy } from "lucide-react";
+import { Building2, Camera, Trophy } from "lucide-react";
 import { useActionState, useState, type ChangeEvent } from "react";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input, Label } from "@/components/ui/input";
@@ -75,7 +75,7 @@ export function ProfileForm({
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} className="space-y-6">
       {afterSaveRedirect ? (
         <input type="hidden" name="redirectTo" value={afterSaveRedirect} />
       ) : null}
@@ -87,11 +87,56 @@ export function ProfileForm({
         />
       ) : null}
 
+      <div className="flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface-sunken/40 p-4">
+        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface-raised text-lg font-black ring-2 ring-line/60 ring-offset-2 ring-offset-surface">
+          {preview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={preview} alt="" className="size-full object-cover" />
+          ) : (
+            initials(defaultName || "Timbo")
+          )}
+        </span>
+
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div>
+            <p className="text-sm font-semibold text-foreground">
+              {defaultName || "Tu foto de perfil"}
+            </p>
+            <p className="text-[11px] text-muted">JPG, PNG o WebP · hasta 2 MB</p>
+          </div>
+          <div>
+            <input
+              id="avatar"
+              name="avatar"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleAvatar}
+              className="sr-only"
+            />
+            <label
+              htmlFor="avatar"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-line-strong hover:bg-surface-raised"
+            >
+              <Camera className="size-3.5 text-muted" aria-hidden />
+              Cambiar foto
+            </label>
+          </div>
+        </div>
+      </div>
+
+      {fileError ? (
+        <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-xs text-danger">
+          {fileError}
+        </p>
+      ) : null}
+
       {showAccountType ? (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">¿Cómo vas a usar Timbo?</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line bg-surface p-3 transition-colors hover:bg-surface-raised has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+        <fieldset className="space-y-2.5">
+          <legend className="text-xs font-medium text-foreground-secondary">
+            ¿Cómo vas a usar Timbo?
+          </legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="group flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-surface p-3.5 transition-colors hover:border-line-strong hover:bg-surface-raised/60 has-[:checked]:border-accent has-[:checked]:bg-accent-soft/60">
               <input
                 type="radio"
                 name="accountType"
@@ -100,15 +145,19 @@ export function ProfileForm({
                 onChange={() => setAccountType("player")}
                 className="sr-only"
               />
-              <Trophy className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+              <span className="grid size-8 shrink-0 place-items-center rounded-md bg-surface-raised text-accent group-has-[:checked]:bg-accent group-has-[:checked]:text-accent-contrast">
+                <Trophy className="size-4" aria-hidden />
+              </span>
               <span>
-                <span className="block text-sm font-semibold">Soy jugador</span>
+                <span className="block text-sm font-semibold text-foreground">
+                  Soy jugador
+                </span>
                 <span className="block text-xs text-muted">
                   Reservo canchas y busco rival.
                 </span>
               </span>
             </label>
-            <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line bg-surface p-3 transition-colors hover:bg-surface-raised has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+            <label className="group flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-surface p-3.5 transition-colors hover:border-line-strong hover:bg-surface-raised/60 has-[:checked]:border-accent has-[:checked]:bg-accent-soft/60">
               <input
                 type="radio"
                 name="accountType"
@@ -117,9 +166,13 @@ export function ProfileForm({
                 onChange={() => setAccountType("venue")}
                 className="sr-only"
               />
-              <Building2 className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+              <span className="grid size-8 shrink-0 place-items-center rounded-md bg-surface-raised text-accent group-has-[:checked]:bg-accent group-has-[:checked]:text-accent-contrast">
+                <Building2 className="size-4" aria-hidden />
+              </span>
               <span>
-                <span className="block text-sm font-semibold">Tengo un complejo</span>
+                <span className="block text-sm font-semibold text-foreground">
+                  Tengo un complejo
+                </span>
                 <span className="block text-xs text-muted">
                   Gestiono canchas y reservas.
                 </span>
@@ -129,78 +182,56 @@ export function ProfileForm({
         </fieldset>
       ) : null}
 
-      <div className="flex items-center gap-3">
-        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface-raised text-lg font-black">
-          {preview ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="" className="size-full object-cover" />
-          ) : (
-            initials(defaultName || "Timbo")
-          )}
-        </span>
-        <div className="min-w-0 flex-1">
-          <Label htmlFor="avatar">Foto de perfil</Label>
-          <input
-            id="avatar"
-            name="avatar"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={handleAvatar}
-            className="mt-1 block w-full text-xs text-muted file:mr-3 file:rounded-md file:border-0 file:bg-surface-raised file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground hover:file:bg-surface active:file:bg-surface-raised"
+      <div className="space-y-4">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="fullName">Nombre y apellido</Label>
+          <Input
+            id="fullName"
+            name="fullName"
+            defaultValue={defaultName}
+            autoComplete="name"
+            required
+            minLength={2}
+            maxLength={80}
           />
-          <p className="mt-1 text-[11px] text-muted">JPG, PNG o WebP · hasta 2 MB</p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="phone">Teléfono (opcional)</Label>
+            <Input
+              id="phone"
+              name="phone"
+              type="tel"
+              defaultValue={defaultPhone}
+              autoComplete="tel"
+              inputMode="tel"
+              placeholder="+54 9 11 5555 5555"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="cityId">Ciudad</Label>
+            <Select id="cityId" name="cityId" defaultValue={defaultCityId ?? ""} required>
+              <option value="" disabled>
+                Elegí tu ciudad
+              </option>
+              {cities.map((city) => (
+                <option key={city.id} value={city.id}>
+                  {city.label}
+                </option>
+              ))}
+            </Select>
+          </div>
         </div>
       </div>
 
-      {fileError ? (
-        <p role="alert" className="rounded-sm bg-danger-soft px-3 py-2 text-xs text-danger">
-          {fileError}
-        </p>
-      ) : null}
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="fullName">Nombre y apellido</Label>
-        <Input
-          id="fullName"
-          name="fullName"
-          defaultValue={defaultName}
-          autoComplete="name"
-          required
-          minLength={2}
-          maxLength={80}
-        />
+      <div className="space-y-3 border-t border-line pt-4">
+        <FormAlert status={state.status} message={state.message} />
+        <div className="flex justify-end">
+          <SubmitButton label="Guardar perfil" pendingLabel="Guardando..." />
+        </div>
       </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="phone">Teléfono (opcional)</Label>
-        <Input
-          id="phone"
-          name="phone"
-          type="tel"
-          defaultValue={defaultPhone}
-          autoComplete="tel"
-          inputMode="tel"
-          placeholder="+54 9 11 5555 5555"
-        />
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="cityId">Ciudad</Label>
-        <Select id="cityId" name="cityId" defaultValue={defaultCityId ?? ""} required>
-          <option value="" disabled>
-            Elegí tu ciudad
-          </option>
-          {cities.map((city) => (
-            <option key={city.id} value={city.id}>
-              {city.label}
-            </option>
-          ))}
-        </Select>
-      </div>
-
-      <FormAlert status={state.status} message={state.message} />
-
-      <SubmitButton label="Guardar perfil" pendingLabel="Guardando..." />
     </form>
   );
 }

@@ -52,28 +52,39 @@ export function VenueMercadoPagoCard({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-line bg-surface-sunken/40 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <CreditCard className="size-4 text-accent" aria-hidden />
-            <h3 className="text-sm font-semibold">Cobros con Mercado Pago</h3>
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
+            <CreditCard className="size-4" aria-hidden />
           </div>
-          <p className="text-xs text-muted">
-            Cuando conectás tu cuenta, cada reserva online entra directo a tu Mercado Pago (se descuenta automáticamente el {commissionPercent}% de comisión de Timbo) y el turno se confirma solo.
-          </p>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold tracking-tight text-foreground">
+                Cobros con Mercado Pago
+              </h3>
+              <Badge tone={mpConnected ? "success" : "neutral"}>
+                {mpConnected ? "Conectado" : "Sin conectar"}
+              </Badge>
+            </div>
+            <p className="max-w-2xl text-xs leading-relaxed text-muted">
+              Cuando conectás tu cuenta, cada reserva online entra directo a tu Mercado Pago (se descuenta automáticamente el{" "}
+              <span className="font-medium text-foreground-secondary">
+                {commissionPercent}%
+              </span>{" "}
+              de comisión de Timbo) y el turno se confirma solo.
+            </p>
+          </div>
         </div>
-
-        <Badge tone={mpConnected ? "success" : "neutral"}>
-          {mpConnected ? "Conectado" : "Sin conectar"}
-        </Badge>
       </div>
 
       {mpConnected ? (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-accent/30 bg-accent-soft px-3.5 py-2.5 text-sm">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="size-4 shrink-0 text-accent" aria-hidden />
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/25 bg-accent-soft/50 px-4 py-3 text-sm">
+            <div className="flex items-center gap-3">
+              <div className="grid size-8 shrink-0 place-items-center rounded-full bg-accent/15 text-accent">
+                <CheckCircle2 className="size-4" aria-hidden />
+              </div>
               <div>
                 <p className="font-medium text-foreground">
                   {account?.mpNickname || account?.mpEmail || "Cuenta vinculada"}
@@ -107,18 +118,18 @@ export function VenueMercadoPagoCard({
           </div>
 
           {disconnectError ? (
-            <p className="rounded-sm bg-danger-soft px-3 py-2 text-xs text-danger">
+            <p className="rounded-md bg-danger-soft px-3 py-2 text-xs text-danger">
               {disconnectError}
             </p>
           ) : null}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3 rounded-lg border border-line bg-surface-sunken/40 p-4">
           <div className="flex flex-wrap items-center gap-3">
             {oauthEnabled ? (
               <a
                 href={`/api/mercadopago/oauth/start?venueId=${venueId}`}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
               >
                 <ExternalLink className="size-4" aria-hidden />
                 Conectar con Mercado Pago
@@ -126,6 +137,7 @@ export function VenueMercadoPagoCard({
             ) : (
               <Button
                 type="button"
+                size="sm"
                 onClick={() => setShowOAuthHint((prev) => !prev)}
               >
                 <ExternalLink className="size-4" aria-hidden />
@@ -136,7 +148,7 @@ export function VenueMercadoPagoCard({
             <button
               type="button"
               onClick={() => setShowTokenForm((prev) => !prev)}
-              className="text-xs font-medium text-muted hover:text-foreground hover:underline"
+              className="text-xs font-medium text-muted transition-colors hover:text-foreground hover:underline"
             >
               {showTokenForm
                 ? "Ocultar carga manual de token"
@@ -155,7 +167,7 @@ export function VenueMercadoPagoCard({
           ) : null}
 
           {showTokenForm ? (
-            <form action={formAction} className="space-y-3">
+            <form action={formAction} className="space-y-3 border-t border-line pt-3">
               <input type="hidden" name="venueId" value={venueId} />
               <div className="space-y-1.5">
                 <Label htmlFor={`mp-token-${venueId}`}>
@@ -169,7 +181,7 @@ export function VenueMercadoPagoCard({
                   autoComplete="off"
                   placeholder="APP_USR-... o TEST-..."
                 />
-                <p className="text-[11px] text-muted">
+                <p className="text-[11px] leading-relaxed text-muted">
                   Lo encontrás en{" "}
                   <a
                     href="https://www.mercadopago.com.ar/developers/panel/app"
@@ -197,6 +209,6 @@ export function VenueMercadoPagoCard({
           ) : null}
         </div>
       )}
-    </div>
+    </section>
   );
 }
