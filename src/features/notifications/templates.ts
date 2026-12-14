@@ -73,7 +73,7 @@ function layout(title: string, content: string): string {
             <tr>
               <td style="padding:20px 24px;border-bottom:1px solid #eef0ee;">
                 <span style="display:inline-block;width:32px;height:32px;line-height:32px;text-align:center;border-radius:999px;background:#16a34a;color:#ffffff;font-weight:800;">T</span>
-                <span style="margin-left:8px;font-size:16px;font-weight:700;">Timbo</span>
+                <span style="margin-left:8px;font-size:16px;font-weight:700;">Timbo.</span>
               </td>
             </tr>
             <tr>
@@ -84,7 +84,7 @@ function layout(title: string, content: string): string {
             </tr>
             <tr>
               <td style="padding:16px 24px;border-top:1px solid #eef0ee;color:#6b716b;font-size:12px;">
-                Timbo · Fútbol amateur · Argentina
+                Timbo. · Fútbol amateur · Argentina
               </td>
             </tr>
           </table>

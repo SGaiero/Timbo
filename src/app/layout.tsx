@@ -27,16 +27,16 @@ const spartan = League_Spartan({
 
 export const metadata: Metadata = {
   title: {
-    default: "Timbo · Fútbol amateur, sin vueltas",
-    template: "%s · Timbo",
+    default: "Timbo. · Fútbol amateur, sin vueltas",
+    template: "%s · Timbo.",
   },
   description:
     "Reservá canchas, armá tu equipo y encontrá rival en Argentina. Fútbol amateur, noche de cancha.",
-  applicationName: "Timbo",
+  applicationName: "Timbo.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "Timbo",
+    title: "Timbo.",
     statusBarStyle: "black-translucent",
   },
 };

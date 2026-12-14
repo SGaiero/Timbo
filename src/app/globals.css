@@ -150,10 +150,13 @@
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
+    overflow-x: clip;
+    overscroll-behavior-y: none;
   }
 
   body {
     min-height: 100dvh;
+    overflow-x: clip;
     background-color: var(--bg-primary);
     color: var(--text-primary);
     font-family: var(--font-sans);
@@ -201,7 +204,7 @@
 }
 
 @utility pt-safe {
-  padding-top: max(env(safe-area-inset-top), 0.5rem);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 @utility min-touch {

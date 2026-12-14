@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Timbo · Fútbol amateur",
-    short_name: "Timbo",
+    name: "Timbo. · Fútbol amateur",
+    short_name: "Timbo.",
     description:
       "Reservá canchas, armá tu equipo y encontrá rival en Argentina.",
     start_url: "/inicio",

@@ -27,7 +27,7 @@ export async function PanelTopBar() {
     : [];
 
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-background/85 backdrop-blur-md">
+    <header className="sticky top-0 z-20 border-b border-line bg-background/85 pt-safe backdrop-blur-md">
       <div className="flex h-12 w-full items-center justify-between gap-3 px-4 md:px-8">
         <Link href="/panel" className="flex shrink-0 items-center md:hidden">
           <BrandLogo />

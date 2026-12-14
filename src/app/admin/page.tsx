@@ -13,7 +13,7 @@ import {
 import { createAdminClient, getServiceRoleKey } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Administración · Timbo" };
+export const metadata: Metadata = { title: "Administración · Timbo." };
 
 export default async function AdminPage() {
   const profile = await getCurrentProfile();

@@ -7,7 +7,7 @@ export function BrandLogo({ size = "sm" }: { size?: "sm" | "md" }) {
           : "font-logo text-[25px] font-bold leading-none tracking-[-0.03em] text-foreground sm:text-[28px]"
       }
     >
-      Timbo
+      Timbo.
     </span>
   );
 }
