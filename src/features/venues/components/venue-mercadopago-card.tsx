@@ -19,6 +19,7 @@ type Props = {
   mpConnected: boolean;
   account: VenueMercadoPagoInfo | null;
   oauthEnabled: boolean;
+  commissionPercent?: number;
 };
 
 export function VenueMercadoPagoCard({
@@ -26,6 +27,7 @@ export function VenueMercadoPagoCard({
   mpConnected,
   account,
   oauthEnabled,
+  commissionPercent = 5,
 }: Props) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(
@@ -34,7 +36,8 @@ export function VenueMercadoPagoCard({
   );
   const [disconnecting, startDisconnect] = useTransition();
   const [disconnectError, setDisconnectError] = useState<string | null>(null);
-  const [showTokenForm, setShowTokenForm] = useState(!oauthEnabled);
+  const [showTokenForm, setShowTokenForm] = useState(false);
+  const [showOAuthHint, setShowOAuthHint] = useState(false);
 
   function handleDisconnect() {
     setDisconnectError(null);
@@ -57,7 +60,7 @@ export function VenueMercadoPagoCard({
             <h3 className="text-sm font-semibold">Cobros con Mercado Pago</h3>
           </div>
           <p className="text-xs text-muted">
-            Cuando conectás tu cuenta, el pago de cada reserva online entra directo a tu Mercado Pago y el turno se confirma automáticamente.
+            Cuando conectás tu cuenta, cada reserva online entra directo a tu Mercado Pago (se descuenta automáticamente el {commissionPercent}% de comisión de Timbo) y el turno se confirma solo.
           </p>
         </div>
 
@@ -111,8 +114,8 @@ export function VenueMercadoPagoCard({
         </div>
       ) : (
         <div className="space-y-3">
-          {oauthEnabled ? (
-            <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {oauthEnabled ? (
               <a
                 href={`/api/mercadopago/oauth/start?venueId=${venueId}`}
                 className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
@@ -120,17 +123,35 @@ export function VenueMercadoPagoCard({
                 <ExternalLink className="size-4" aria-hidden />
                 Conectar con Mercado Pago
               </a>
-
-              <button
+            ) : (
+              <Button
                 type="button"
-                onClick={() => setShowTokenForm((prev) => !prev)}
-                className="text-xs font-medium text-muted hover:text-foreground hover:underline"
+                onClick={() => setShowOAuthHint((prev) => !prev)}
               >
-                {showTokenForm
-                  ? "Ocultar carga manual de token"
-                  : "O pegar Access Token manual"}
-              </button>
-            </div>
+                <ExternalLink className="size-4" aria-hidden />
+                Conectar con Mercado Pago
+              </Button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowTokenForm((prev) => !prev)}
+              className="text-xs font-medium text-muted hover:text-foreground hover:underline"
+            >
+              {showTokenForm
+                ? "Ocultar carga manual de token"
+                : "O pegar Access Token manual"}
+            </button>
+          </div>
+
+          {!oauthEnabled && showOAuthHint ? (
+            <p className="rounded-md border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-xs text-warning">
+              Para habilitar la conexión directa en un clic, agregá{" "}
+              <code className="font-mono font-semibold">MP_CLIENT_ID</code> y{" "}
+              <code className="font-mono font-semibold">MP_CLIENT_SECRET</code>{" "}
+              en tu archivo <code className="font-mono">.env.local</code> (con redirect URI{" "}
+              <code className="font-mono">/api/mercadopago/oauth/callback</code>). Mientras tanto podés conectarte al instante con tu Access Token manual.
+            </p>
           ) : null}
 
           {showTokenForm ? (

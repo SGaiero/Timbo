@@ -7,10 +7,12 @@ import { businessMessage } from "@/core/errors/business-errors";
 import type { FormState } from "@/core/forms/form-state";
 import { err, ok, type Result } from "@/core/result/result";
 import { argentinaLocalToIso } from "@/core/utils/datetime";
+import { createMatchSplitCheckoutPreference } from "@/features/billing/booking-mercadopago";
 import {
   searchTeamsForChallenge,
   type TeamSearchResult,
 } from "@/features/matchmaking/data/queries";
+import { createAdminClient, getServiceRoleKey } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 function fail(error: unknown): FormState {
@@ -366,4 +368,124 @@ export async function recordMatchScore(
   revalidatePath("/buscar-partido");
   revalidatePath("/equipos");
   return { status: "success", message: "Resultado guardado." };
+}
+
+export async function payMatchSplitShare(
+  matchId: string,
+  teamId: string,
+): Promise<Result<{ checkoutUrl: string }>> {
+  if (!matchId || !teamId) return err("Partido o equipo inválido.");
+  if (!getServiceRoleKey()) {
+    return err("Falta SUPABASE_SECRET_KEY en el servidor.");
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return err("Iniciá sesión para continuar.");
+
+  const { data: isCaptain } = await supabase.rpc("is_team_captain", {
+    p_team_id: teamId,
+  });
+  if (!isCaptain) {
+    return err("Solo el capitán del equipo puede pagar su mitad.");
+  }
+
+  const { data: match, error: matchError } = await supabase
+    .from("matches")
+    .select("id,status,home_team_id,away_team_id,booking_id,challenge_id")
+    .eq("id", matchId)
+    .maybeSingle();
+
+  if (matchError || !match) return err("No encontramos ese partido.");
+  if (match.status === "cancelled") {
+    return err("Este partido fue cancelado.");
+  }
+
+  const teamSide: "home" | "away" | null =
+    match.home_team_id === teamId
+      ? "home"
+      : match.away_team_id === teamId
+        ? "away"
+        : null;
+
+  if (!teamSide) {
+    return err("Tu equipo no participa de este partido.");
+  }
+
+  if (match.challenge_id) {
+    const { data: challenge } = await supabase
+      .from("challenges")
+      .select("split_cost")
+      .eq("id", match.challenge_id)
+      .maybeSingle();
+    if (challenge && !challenge.split_cost) {
+      return err("Este partido no tiene pago dividido configurado.");
+    }
+  }
+
+  const [{ data: booking }, { data: team }] = await Promise.all([
+    supabase
+      .from("bookings")
+      .select(
+        "id,status,payment_status,price_total,courts(name,venues(id,name,mp_connected))",
+      )
+      .eq("id", match.booking_id)
+      .maybeSingle(),
+    supabase.from("teams").select("name").eq("id", teamId).maybeSingle(),
+  ]);
+
+  if (!booking) return err("No encontramos la reserva asociada.");
+  if (booking.status !== "pending" && booking.status !== "confirmed") {
+    return err("La reserva ya no está vigente.");
+  }
+  if (booking.payment_status === "approved") {
+    return err("La cancha ya está paga en su totalidad.");
+  }
+  if (booking.price_total <= 0) {
+    return err("Esta reserva no tiene monto a cobrar.");
+  }
+
+  const venueInfo = booking.courts?.venues ?? null;
+  if (!venueInfo?.mp_connected) {
+    return err("El complejo no tiene Mercado Pago conectado.");
+  }
+
+  const admin = createAdminClient();
+  const { data: existingPayment } = await admin
+    .from("booking_payments")
+    .select("id")
+    .eq("booking_id", booking.id)
+    .eq("team_side", teamSide)
+    .eq("status", "approved")
+    .is("refunded_at", null)
+    .maybeSingle();
+
+  if (existingPayment) {
+    return err("Tu equipo ya pagó su mitad de la cancha.");
+  }
+
+  const halfAmount = Math.round((booking.price_total / 2) * 100) / 100;
+
+  try {
+    const checkout = await createMatchSplitCheckoutPreference({
+      matchId: match.id,
+      teamId,
+      teamName: team?.name ?? "Equipo",
+      venueId: venueInfo.id,
+      venueName: venueInfo.name,
+      courtName: booking.courts?.name ?? "Cancha",
+      amount: halfAmount,
+      payerEmail: user.email ?? null,
+    });
+
+    return ok({ checkoutUrl: checkout.checkoutUrl });
+  } catch (mpError) {
+    const message =
+      mpError instanceof Error
+        ? mpError.message
+        : "No pudimos iniciar el pago en Mercado Pago.";
+    return err(message);
+  }
 }

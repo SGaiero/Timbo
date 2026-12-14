@@ -22,13 +22,10 @@ export function VenuePublishChecklist({ venue }: { venue: VenueDetail }) {
     activeCourts.every(
       (c) => c.rates.length > 0 && c.availability.length > 0,
     );
-  const hasSubscription = Boolean(
-    venue.activeUntil && new Date(venue.activeUntil).getTime() > Date.now(),
-  );
   const isPublished = venue.status === "active";
-  const canPublish = courtsReady && hasSubscription && !isPublished;
+  const canPublish = courtsReady && !isPublished && venue.status !== "suspended";
 
-  if (isPublished && hasSubscription) return null;
+  if (isPublished) return null;
 
   function handlePublish() {
     setFeedback({ status: "idle", message: "" });
@@ -40,7 +37,7 @@ export function VenuePublishChecklist({ venue }: { venue: VenueDetail }) {
       }
       setFeedback({
         status: "success",
-        message: "Complejo publicado.",
+        message: "Complejo publicado gratis.",
       });
     });
   }
@@ -57,8 +54,8 @@ export function VenuePublishChecklist({ venue }: { venue: VenueDetail }) {
             href="/panel/canchas"
           />
           <StepLink
-            done={hasSubscription}
-            label="2. Abono activo"
+            done={venue.mpConnected}
+            label="2. Mercado Pago (opcional)"
             href="/panel/abono"
           />
           <span
@@ -72,7 +69,7 @@ export function VenuePublishChecklist({ venue }: { venue: VenueDetail }) {
             ) : (
               <Circle className="size-3.5" aria-hidden />
             )}
-            3. Publicado
+            3. Publicado gratis
           </span>
         </div>
 
@@ -84,7 +81,7 @@ export function VenuePublishChecklist({ venue }: { venue: VenueDetail }) {
             onClick={handlePublish}
           >
             <Eye className="size-3.5" aria-hidden />
-            {isPending ? "Publicando..." : "Publicar"}
+            {isPending ? "Publicando..." : "Publicar gratis"}
           </Button>
         ) : null}
       </div>

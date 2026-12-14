@@ -646,14 +646,14 @@ isOneToOne: false
                 }
                 ,"booking_payments": {
                   Row: {
-                    "amount": number,"booking_id": string,"created_at": string,"currency": string,"external_id": string | null,"id": string,"preference_id": string | null,"provider": string,"raw_payload": NonNullable<Json>,"status": string,"venue_id": string
+                    "amount": number,"booking_id": string,"created_at": string,"currency": string,"external_id": string | null,"id": string,"preference_id": string | null,"provider": string,"raw_payload": NonNullable<Json>,"refunded_at": string | null,"status": string,"team_id": string | null,"team_side": string | null,"venue_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"booking_id": string,"created_at"?: string,"currency"?: string,"external_id"?: string | null,"id"?: string,"preference_id"?: string | null,"provider"?: string,"raw_payload"?: NonNullable<Json>,"status": string,"venue_id": string
+                    "amount": number,"booking_id": string,"created_at"?: string,"currency"?: string,"external_id"?: string | null,"id"?: string,"preference_id"?: string | null,"provider"?: string,"raw_payload"?: NonNullable<Json>,"refunded_at"?: string | null,"status": string,"team_id"?: string | null,"team_side"?: string | null,"venue_id": string
                   }
                   Update: {
-                    "amount"?: number,"booking_id": string,"created_at"?: string,"currency"?: string,"external_id"?: string | null,"id"?: string,"preference_id"?: string | null,"provider"?: string,"raw_payload"?: NonNullable<Json>,"status"?: string,"venue_id"?: string
+                    "amount"?: number,"booking_id"?: string,"created_at"?: string,"currency"?: string,"external_id"?: string | null,"id"?: string,"preference_id"?: string | null,"provider"?: string,"raw_payload"?: NonNullable<Json>,"refunded_at"?: string | null,"status"?: string,"team_id"?: string | null,"team_side"?: string | null,"venue_id"?: string
                   }
                   Relationships: []
                 },"venue_mercadopago_accounts": {
@@ -1277,6 +1277,37 @@ isOneToOne: false
       } },
 "apply_booking_payment":
 { Args: { "p_amount": number,"p_booking_id": string,"p_external_id": string,"p_preference_id": string,"p_raw_payload"?: NonNullable<Json> }; Returns: {
+              "cancellation_reason": string | null,
+"cancelled_at": string | null,
+"cancelled_by": string | null,
+"confirmed_at": string | null,
+"court_id": string,
+"created_at": string,
+"currency": string,
+"ends_at": string,
+"hold_expires_at": string | null,
+"id": string,
+"mp_payment_id": string | null,
+"mp_preference_id": string | null,
+"notes": string | null,
+"paid_amount": number | null,
+"paid_at": string | null,
+"payment_status": string,
+"price_total": number,
+"profile_id": string,
+"starts_at": string,
+"status": Database["public"]['Enums']["booking_status"],
+"team_id": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "bookings"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"apply_match_split_payment":
+{ Args: { "p_amount": number,"p_external_id": string,"p_match_id": string,"p_preference_id": string,"p_raw_payload"?: NonNullable<Json>,"p_team_id": string }; Returns: {
               "cancellation_reason": string | null,
 "cancelled_at": string | null,
 "cancelled_by": string | null,

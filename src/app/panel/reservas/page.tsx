@@ -195,9 +195,9 @@ export default async function PanelBookingsPage({
 
       {activeCourts.length > 0 && detail.status !== "active" ? (
         <p className="rounded-sm border border-warning/30 bg-warning-soft px-4 py-2.5 text-xs text-warning">
-          Publicá el complejo desde{" "}
+          Publicá el complejo gratis desde{" "}
           <Link href="/panel/abono" className="font-semibold underline">
-            Abono
+            Cobros
           </Link>{" "}
           para habilitar la carga de reservas manuales.
         </p>

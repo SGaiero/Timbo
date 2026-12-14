@@ -17,7 +17,7 @@ const items = [
   { href: "/panel/canchas", label: "Canchas", icon: LayoutGrid },
   { href: "/panel/reservas", label: "Reservas", icon: CalendarDays },
   { href: "/panel/equipo", label: "Staff", icon: Users },
-  { href: "/panel/abono", label: "Abono", icon: CreditCard },
+  { href: "/panel/abono", label: "Cobros", icon: CreditCard },
   { href: "/panel/configuracion", label: "Mi complejo", icon: Building2 },
 ] as const;
 

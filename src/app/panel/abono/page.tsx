@@ -4,94 +4,49 @@ import Link from "next/link";
 import { VenueStatusBadge } from "@/components/domain/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FormAlert } from "@/components/ui/form-alert";
 import { PageHeader } from "@/components/ui/page-header";
-import { VenuePlansCard } from "@/features/billing/components/venue-plans-card";
 import {
-  getMercadoPagoConfig,
-  isMercadoPagoConfigured,
-} from "@/features/billing/mercadopago";
-import { getSubscriptionPlans } from "@/features/billing/plans";
-import { listVenuePayments } from "@/features/billing/queries";
-import {
-  reconcileMercadoPagoOrder,
-  reconcileMercadoPagoPayment,
-} from "@/features/billing/reconcile";
+  getBookingCommissionPercent,
+  isMercadoPagoOAuthConfigured,
+} from "@/features/billing/booking-mercadopago";
+import { VenueCommissionCard } from "@/features/venues/components/venue-commission-card";
+import { VenueMercadoPagoCard } from "@/features/venues/components/venue-mercadopago-card";
 import {
   getVenueById,
+  getVenueMercadoPagoAccount,
   listMyVenues,
   type VenueDetail,
+  type VenueMercadoPagoInfo,
 } from "@/features/venues/data/queries";
 
-export const metadata: Metadata = { title: "Abono del complejo" };
+export const metadata: Metadata = { title: "Cobros y comisión" };
 
-const PAYMENT_FEEDBACK: Record<
-  string,
-  { status: "success" | "error"; message: string }
-> = {
-  ok: {
-    status: "success",
-    message:
-      "Pago aprobado en Mercado Pago. Tu abono ya quedó acreditado.",
-  },
-  pendiente: {
-    status: "success",
-    message:
-      "Tu pago quedó pendiente en Mercado Pago. Apenas se acredite se suma el tiempo automáticamente.",
-  },
-  error: {
-    status: "error",
-    message: "No se pudo completar el pago en Mercado Pago. Probá nuevamente.",
-  },
-};
-
-export default async function PanelAbonoPage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    pago?: string;
-    order_id?: string;
-    payment_id?: string;
-    collection_id?: string;
-  }>;
-}) {
-  const { pago, order_id, payment_id, collection_id } = await searchParams;
-
-  if (pago === "ok") {
-    if (order_id) {
-      await reconcileMercadoPagoOrder(order_id);
-    } else if (payment_id || collection_id) {
-      await reconcileMercadoPagoPayment(payment_id ?? collection_id ?? "");
-    }
-  }
-
+export default async function PanelAbonoPage() {
   const venues = await listMyVenues();
   const details = (
     await Promise.all(venues.map((venue) => getVenueById(venue.id)))
   ).filter((venue): venue is VenueDetail => venue !== null);
 
-  const paymentsByVenue = await Promise.all(
-    details.map((venue) => listVenuePayments(venue.id)),
+  const mpAccountsList = await Promise.all(
+    details.map(
+      async (venue) =>
+        [venue.id, await getVenueMercadoPagoAccount(venue.id)] as const,
+    ),
   );
+  const mpAccounts = new Map<string, VenueMercadoPagoInfo | null>(mpAccountsList);
 
-  const { priceArs } = getMercadoPagoConfig();
-  const plans = getSubscriptionPlans(priceArs);
-  const mpConfigured = isMercadoPagoConfigured();
-  const paymentAlert = pago ? PAYMENT_FEEDBACK[pago] : undefined;
+  const oauthEnabled = isMercadoPagoOAuthConfigured();
+  const commissionPercent = getBookingCommissionPercent();
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Abono" />
-
-      {paymentAlert ? (
-        <FormAlert status={paymentAlert.status} message={paymentAlert.message} />
-      ) : null}
+      <PageHeader title="Cobros" />
 
       {details.length === 0 ? (
         <EmptyState
           icon={CreditCard}
           title="Todavía no tenés complejo"
-          description="Creá tu complejo desde la agenda para poder activar un plan."
+          description="Creá tu complejo desde la agenda para empezar a recibir reservas."
           action={
             <Link
               href="/panel"
@@ -102,7 +57,7 @@ export default async function PanelAbonoPage({
           }
         />
       ) : (
-        details.map((venue, index) => (
+        details.map((venue) => (
           <Card key={venue.id}>
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -124,12 +79,17 @@ export default async function PanelAbonoPage({
                 {venue.cityName ? ` · ${venue.cityName}` : ""}
               </p>
             </CardHeader>
-            <CardContent>
-              <VenuePlansCard
+            <CardContent className="space-y-6">
+              <VenueCommissionCard
                 venue={venue}
-                plans={plans}
-                payments={paymentsByVenue[index] ?? []}
-                mpConfigured={mpConfigured}
+                commissionPercent={commissionPercent}
+              />
+              <VenueMercadoPagoCard
+                venueId={venue.id}
+                mpConnected={venue.mpConnected}
+                account={mpAccounts.get(venue.id) ?? null}
+                oauthEnabled={oauthEnabled}
+                commissionPercent={commissionPercent}
               />
             </CardContent>
           </Card>

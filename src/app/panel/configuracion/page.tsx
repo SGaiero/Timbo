@@ -5,7 +5,10 @@ import { VenueStatusBadge } from "@/components/domain/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { isMercadoPagoOAuthConfigured } from "@/features/billing/booking-mercadopago";
+import {
+  getBookingCommissionPercent,
+  isMercadoPagoOAuthConfigured,
+} from "@/features/billing/booking-mercadopago";
 import { VenueMercadoPagoCard } from "@/features/venues/components/venue-mercadopago-card";
 import { VenueSettingsForm } from "@/features/venues/components/venue-settings-form";
 import {
@@ -38,6 +41,7 @@ export default async function PanelSettingsPage({
     ),
   );
   const oauthEnabled = isMercadoPagoOAuthConfigured();
+  const commissionPercent = getBookingCommissionPercent();
 
   return (
     <div className="space-y-6">
@@ -99,6 +103,7 @@ export default async function PanelSettingsPage({
                 mpConnected={venue.mpConnected}
                 account={mpAccounts.get(venue.id) ?? null}
                 oauthEnabled={oauthEnabled}
+                commissionPercent={commissionPercent}
               />
               <VenueSettingsForm venue={venue} />
             </CardContent>

@@ -6,6 +6,7 @@ import type { Result } from "@/core/result/result";
 import { err, ok } from "@/core/result/result";
 import {
   createBookingCheckoutPreference,
+  refundBookingMercadoPagoPayments,
 } from "@/features/billing/booking-mercadopago";
 import {
   flushNotificationsSoon,
@@ -77,6 +78,7 @@ export type CreateBookingInput = {
   endsAt: string;
   teamId?: string;
   notes?: string;
+  splitWithRival?: boolean;
 };
 
 export type CreateBookingResult = {
@@ -114,7 +116,12 @@ export async function createBooking(
   if (error) return err(businessMessage(error));
   if (!data) return err("No pudimos crear la reserva.");
 
-  if (requirePayment && venueInfo && data.price_total > 0) {
+  if (
+    requirePayment &&
+    venueInfo &&
+    data.price_total > 0 &&
+    !(input.splitWithRival && input.teamId)
+  ) {
     try {
       const checkout = await createBookingCheckoutPreference({
         bookingId: data.id,
@@ -293,6 +300,37 @@ export async function cancelBooking(bookingId: string): Promise<Result<Booking>>
 
   if (error) return err(businessMessage(error));
   if (!data) return err("No pudimos cancelar la reserva.");
+
+  if (
+    (data.payment_status === "partial" || data.payment_status === "approved") &&
+    getServiceRoleKey()
+  ) {
+    try {
+      const admin = createAdminClient();
+      const { data: court } = await admin
+        .from("courts")
+        .select("venue_id")
+        .eq("id", data.court_id)
+        .maybeSingle();
+      if (court?.venue_id) {
+        const refundResult = await refundBookingMercadoPagoPayments(
+          data.id,
+          court.venue_id,
+        );
+        if (refundResult.errors.length > 0) {
+          console.error(
+            "[bookings] Error reembolsando pagos de Mercado Pago:",
+            refundResult.errors,
+          );
+        }
+      }
+    } catch (refundError) {
+      console.error(
+        "[bookings] Error inesperado reembolsando pagos:",
+        refundError,
+      );
+    }
+  }
 
   revalidateBookings();
   await queueNotifications(() => notifyBookingCancelled(data.id, user?.id ?? null));

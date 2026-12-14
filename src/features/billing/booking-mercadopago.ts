@@ -190,9 +190,28 @@ async function refreshVenueOAuthToken(
   return data.access_token;
 }
 
-export async function getVenueMercadoPagoAccessToken(
-  venueId: string,
-): Promise<string | null> {
+export function getBookingCommissionPercent(): number {
+  const raw = Number(
+    process.env.TIMBO_BOOKING_COMMISSION_PERCENT ??
+      process.env.NEXT_PUBLIC_TIMBO_COMMISSION_PERCENT ??
+      5,
+  );
+  if (!Number.isFinite(raw) || raw < 0) return 5;
+  return Math.min(30, raw);
+}
+
+export function calculateMarketplaceFee(
+  amount: number,
+  percent = getBookingCommissionPercent(),
+): number {
+  if (amount <= 0 || percent <= 0) return 0;
+  return Math.round(amount * (percent / 100) * 100) / 100;
+}
+
+export async function getVenueMercadoPagoCredentials(venueId: string): Promise<{
+  accessToken: string;
+  connectionType: "oauth" | "token";
+} | null> {
   if (!getServiceRoleKey()) return null;
 
   const admin = createAdminClient();
@@ -204,22 +223,28 @@ export async function getVenueMercadoPagoAccessToken(
 
   if (!data?.access_token) return null;
 
-  if (
-    data.connection_type === "oauth" &&
-    data.refresh_token &&
-    data.expires_at
-  ) {
+  const connectionType: "oauth" | "token" =
+    data.connection_type === "oauth" ? "oauth" : "token";
+
+  if (connectionType === "oauth" && data.refresh_token && data.expires_at) {
     const expiresMs = new Date(data.expires_at).getTime();
     if (Number.isFinite(expiresMs) && expiresMs - Date.now() < 10 * 60 * 1000) {
       const refreshed = await refreshVenueOAuthToken(
         venueId,
         data.refresh_token,
       );
-      if (refreshed) return refreshed;
+      if (refreshed) return { accessToken: refreshed, connectionType };
     }
   }
 
-  return data.access_token;
+  return { accessToken: data.access_token, connectionType };
+}
+
+export async function getVenueMercadoPagoAccessToken(
+  venueId: string,
+): Promise<string | null> {
+  const creds = await getVenueMercadoPagoCredentials(venueId);
+  return creds?.accessToken ?? null;
 }
 
 export type BookingCheckoutResult = {
@@ -236,10 +261,15 @@ export async function createBookingCheckoutPreference(input: {
   payerEmail?: string | null;
   siteUrl?: string;
 }): Promise<BookingCheckoutResult> {
-  const sellerToken = await getVenueMercadoPagoAccessToken(input.venueId);
-  if (!sellerToken) {
+  const creds = await getVenueMercadoPagoCredentials(input.venueId);
+  if (!creds) {
     throw new Error("El complejo no tiene Mercado Pago conectado.");
   }
+  const sellerToken = creds.accessToken;
+  const marketplaceFee =
+    creds.connectionType === "oauth"
+      ? calculateMarketplaceFee(input.amount)
+      : 0;
 
   const siteUrl = (input.siteUrl ?? env.siteUrl).replace(/\/$/, "");
   const isPublicSite =
@@ -265,6 +295,109 @@ export async function createBookingCheckoutPreference(input: {
     external_reference: `booking:${input.bookingId}`,
     statement_descriptor: "TIMBO CANCHAS",
     back_urls: backUrls,
+    ...(marketplaceFee > 0 && marketplaceFee < input.amount
+      ? { marketplace_fee: marketplaceFee }
+      : {}),
+    ...(input.payerEmail ? { payer: { email: input.payerEmail } } : {}),
+    ...(isPublicSite
+      ? {
+          auto_return: "approved",
+          notification_url: `${siteUrl}/api/mercadopago/webhook?venue_id=${input.venueId}`,
+        }
+      : {}),
+  };
+
+  const response = await fetch(`${MP_API_BASE}/checkout/preferences`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${sellerToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    const text = await response.text().catch(() => "");
+    throw new Error(
+      `No pudimos iniciar el checkout de Mercado Pago (${response.status}): ${text}`,
+    );
+  }
+
+  const data = (await response.json()) as {
+    id: string;
+    init_point?: string;
+    sandbox_init_point?: string;
+  };
+
+  const isTestToken = sellerToken.startsWith("TEST-");
+  const checkoutUrl =
+    (isTestToken ? data.sandbox_init_point : data.init_point) ||
+    data.init_point ||
+    data.sandbox_init_point ||
+    "";
+
+  if (!checkoutUrl) {
+    throw new Error("Mercado Pago no devolvió una URL de pago.");
+  }
+
+  return {
+    preferenceId: data.id,
+    checkoutUrl,
+  };
+}
+
+export async function createMatchSplitCheckoutPreference(input: {
+  matchId: string;
+  teamId: string;
+  teamName: string;
+  venueId: string;
+  venueName: string;
+  courtName: string;
+  amount: number;
+  payerEmail?: string | null;
+  siteUrl?: string;
+}): Promise<BookingCheckoutResult> {
+  const creds = await getVenueMercadoPagoCredentials(input.venueId);
+  if (!creds) {
+    throw new Error("El complejo no tiene Mercado Pago conectado.");
+  }
+  const sellerToken = creds.accessToken;
+  const marketplaceFee =
+    creds.connectionType === "oauth"
+      ? calculateMarketplaceFee(input.amount)
+      : 0;
+
+  const siteUrl = (input.siteUrl ?? env.siteUrl).replace(/\/$/, "");
+  const isPublicSite =
+    siteUrl.startsWith("https://") && !siteUrl.includes("localhost");
+
+  const title =
+    `Mitad cancha ${input.courtName} · ${input.venueName} (${input.teamName})`.slice(
+      0,
+      120,
+    );
+  const backUrls = {
+    success: `${siteUrl}/partidos/${input.matchId}?pago=ok`,
+    pending: `${siteUrl}/partidos/${input.matchId}?pago=pendiente`,
+    failure: `${siteUrl}/partidos/${input.matchId}?pago=error`,
+  };
+
+  const body: Record<string, unknown> = {
+    items: [
+      {
+        id: `${input.matchId}-${input.teamId}`,
+        title,
+        quantity: 1,
+        unit_price: Number(input.amount.toFixed(2)),
+        currency_id: "ARS",
+      },
+    ],
+    external_reference: `matchsplit:${input.matchId}:${input.teamId}`,
+    statement_descriptor: "TIMBO PARTIDO",
+    back_urls: backUrls,
+    ...(marketplaceFee > 0 && marketplaceFee < input.amount
+      ? { marketplace_fee: marketplaceFee }
+      : {}),
     ...(input.payerEmail ? { payer: { email: input.payerEmail } } : {}),
     ...(isPublicSite
       ? {
@@ -327,6 +460,7 @@ export async function reconcileBookingMercadoPagoPayment(
 ): Promise<{
   applied: boolean;
   bookingId?: string;
+  matchId?: string;
   status?: string;
   error?: string;
 }> {
@@ -357,6 +491,36 @@ export async function reconcileBookingMercadoPagoPayment(
   }
 
   const ref = payment.external_reference ?? "";
+  const admin = createAdminClient();
+
+  if (ref.startsWith("matchsplit:")) {
+    const [, matchId, teamId] = ref.split(":");
+    if (
+      !matchId ||
+      !teamId ||
+      !UUID_REGEX.test(matchId) ||
+      !UUID_REGEX.test(teamId)
+    ) {
+      return { applied: false };
+    }
+
+    const { data, error } = await admin.rpc("apply_match_split_payment", {
+      p_match_id: matchId,
+      p_team_id: teamId,
+      p_external_id: String(payment.id),
+      p_preference_id: "",
+      p_amount: payment.transaction_amount ?? 0,
+      p_raw_payload: payment as unknown as NonNullable<Json>,
+    });
+
+    if (error) {
+      console.error("[mp-matchsplit-reconcile] Error aplicando pago:", error.message);
+      return { applied: false, error: error.message };
+    }
+
+    return { applied: true, matchId, ...(data?.id ? { bookingId: data.id } : {}) };
+  }
+
   const bookingId = ref.startsWith("booking:")
     ? ref.slice("booking:".length)
     : ref;
@@ -365,7 +529,6 @@ export async function reconcileBookingMercadoPagoPayment(
     return { applied: false };
   }
 
-  const admin = createAdminClient();
   const { error } = await admin.rpc("apply_booking_payment", {
     p_booking_id: bookingId,
     p_external_id: String(payment.id),
@@ -380,4 +543,81 @@ export async function reconcileBookingMercadoPagoPayment(
   }
 
   return { applied: true, bookingId };
+}
+
+export async function refundBookingMercadoPagoPayments(
+  bookingId: string,
+  venueId: string,
+): Promise<{ refundedCount: number; errors: string[] }> {
+  if (!getServiceRoleKey()) {
+    return { refundedCount: 0, errors: ["Falta SUPABASE_SECRET_KEY"] };
+  }
+
+  const admin = createAdminClient();
+  const { data: payments, error: queryError } = await admin
+    .from("booking_payments")
+    .select("id,external_id")
+    .eq("booking_id", bookingId)
+    .eq("status", "approved")
+    .is("refunded_at", null);
+
+  if (queryError || !payments || payments.length === 0) {
+    return { refundedCount: 0, errors: queryError ? [queryError.message] : [] };
+  }
+
+  const sellerToken = await getVenueMercadoPagoAccessToken(venueId);
+  if (!sellerToken) {
+    return {
+      refundedCount: 0,
+      errors: ["El complejo no tiene Mercado Pago conectado para reembolsar."],
+    };
+  }
+
+  let refundedCount = 0;
+  const errors: string[] = [];
+
+  for (const payment of payments) {
+    if (!payment.external_id) continue;
+
+    try {
+      const response = await fetch(
+        `${MP_API_BASE}/v1/payments/${encodeURIComponent(payment.external_id)}/refunds`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${sellerToken}`,
+            "Content-Type": "application/json",
+          },
+          body: "{}",
+        },
+      );
+
+      if (response.ok) {
+        await admin
+          .from("booking_payments")
+          .update({
+            status: "refunded",
+            refunded_at: new Date().toISOString(),
+          })
+          .eq("id", payment.id);
+        refundedCount += 1;
+      } else {
+        const text = await response.text().catch(() => "");
+        errors.push(`Pago ${payment.external_id}: ${response.status} ${text}`);
+      }
+    } catch (err) {
+      errors.push(
+        `Pago ${payment.external_id}: ${err instanceof Error ? err.message : "Error de red"}`,
+      );
+    }
+  }
+
+  if (refundedCount > 0) {
+    await admin
+      .from("bookings")
+      .update({ payment_status: "refunded" })
+      .eq("id", bookingId);
+  }
+
+  return { refundedCount, errors };
 }

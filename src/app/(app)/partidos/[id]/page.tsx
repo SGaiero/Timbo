@@ -21,6 +21,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSessionUser } from "@/core/auth/session";
 import { formatARS, formatDate, formatTime } from "@/core/utils/format";
 import { whatsappLink } from "@/core/utils/whatsapp";
+import { reconcileBookingMercadoPagoPayment } from "@/features/billing/booking-mercadopago";
+import { MatchSplitPaymentCard } from "@/features/matchmaking/components/match-split-payment-card";
 import {
   getMatchById,
   type MatchTeamInfo,
@@ -32,18 +34,39 @@ export const metadata: Metadata = { title: "Partido" };
 
 export default async function MatchDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ pago?: string; payment_id?: string; collection_id?: string }>;
 }) {
   const { id } = await params;
+  const sp = await searchParams;
   const user = await getSessionUser();
   if (!user) redirect(`/login?next=/partidos/${id}`);
 
-  const match = await getMatchById(id);
+  let match = await getMatchById(id);
   if (!match) notFound();
+
+  const returnedPaymentId = sp.payment_id ?? sp.collection_id ?? null;
+  if (
+    (sp.pago === "ok" || sp.pago === "pendiente") &&
+    returnedPaymentId &&
+    match.booking?.venueId
+  ) {
+    const res = await reconcileBookingMercadoPagoPayment(
+      returnedPaymentId,
+      match.booking.venueId,
+    );
+    if (res.applied) {
+      match = (await getMatchById(id)) ?? match;
+    }
+  }
 
   const myTeams = await listMyTeams();
   const myTeamIds = new Set(myTeams.map((team) => team.id));
+  const myCaptainTeamIds = myTeams
+    .filter((team) => team.role === "captain")
+    .map((team) => team.id);
   const isCaptain = myTeams.some(
     (team) =>
       team.role === "captain" &&
@@ -184,6 +207,28 @@ export default async function MatchDetailPage({
 
         <aside className="space-y-4">
           <div className="space-y-4 lg:sticky lg:top-20">
+            {match.splitCost &&
+            match.booking &&
+            match.booking.venueMpConnected &&
+            match.booking.priceTotal > 0 ? (
+              <MatchSplitPaymentCard
+                matchId={match.id}
+                priceTotal={match.booking.priceTotal}
+                bookingStatus={match.booking.status}
+                paymentStatus={match.booking.paymentStatus}
+                homeTeam={{ id: match.homeTeam.id, name: match.homeTeam.name }}
+                awayTeam={{ id: match.awayTeam.id, name: match.awayTeam.name }}
+                splitPayments={match.splitPayments}
+                myCaptainTeamIds={myCaptainTeamIds}
+                mpNotice={
+                  sp.pago === "ok" ||
+                  sp.pago === "pendiente" ||
+                  sp.pago === "error"
+                    ? sp.pago
+                    : null
+                }
+              />
+            ) : null}
             {match.booking ? (
               <Card>
                 <CardHeader>

@@ -166,7 +166,7 @@ export default async function PanelPage() {
                       href="/panel/abono"
                       className="text-muted hover:text-foreground"
                     >
-                      Abono
+                      Cobros
                     </Link>
                     <Link
                       href="/panel/configuracion"

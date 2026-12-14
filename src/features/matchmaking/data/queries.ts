@@ -514,6 +514,13 @@ export type MatchTeamInfo = {
   wins: number;
 };
 
+export type MatchSplitPayment = {
+  teamId: string | null;
+  teamSide: "home" | "away";
+  amount: number;
+  status: string;
+};
+
 export type MatchDetail = {
   id: string;
   status: MatchStatus;
@@ -524,19 +531,23 @@ export type MatchDetail = {
   notes: string | null;
   homeTeam: MatchTeamInfo;
   awayTeam: MatchTeamInfo;
+  splitPayments: MatchSplitPayment[];
   booking: {
     id: string;
     teamId: string | null;
     status: string;
+    paymentStatus: string;
     startsAt: string;
     endsAt: string;
     priceTotal: number;
     courtName: string;
+    venueId: string;
     venueName: string;
     venueSlug: string;
     venueAddress: string;
     venueCity: string;
     venuePhone: string | null;
+    venueMpConnected: boolean;
   } | null;
 };
 
@@ -560,28 +571,40 @@ export async function getMatchById(id: string): Promise<MatchDetail | null> {
 
     const teamIds = [match.home_team_id, match.away_team_id];
 
-    const [teamsResult, summariesResult, bookingResult, challengeResult] =
-      await Promise.all([
-        supabase
-          .from("teams")
-          .select("id,name,format,logo_url,cities(name)")
-          .in("id", teamIds),
-        supabase.rpc("team_summaries", { p_team_ids: teamIds }),
-        supabase
-          .from("bookings")
-          .select(
-            "id,team_id,status,starts_at,ends_at,price_total,courts(name,venues(name,slug,address,phone,cities(name)))",
-          )
-          .eq("id", match.booking_id)
-          .maybeSingle(),
-        match.challenge_id
-          ? supabase
-              .from("challenges")
-              .select("split_cost,notes")
-              .eq("id", match.challenge_id)
-              .maybeSingle()
-          : Promise.resolve({ data: null, error: null }),
-      ]);
+    const [
+      teamsResult,
+      summariesResult,
+      bookingResult,
+      challengeResult,
+      splitPaymentsResult,
+    ] = await Promise.all([
+      supabase
+        .from("teams")
+        .select("id,name,format,logo_url,cities(name)")
+        .in("id", teamIds),
+      supabase.rpc("team_summaries", { p_team_ids: teamIds }),
+      supabase
+        .from("bookings")
+        .select(
+          "id,team_id,status,payment_status,starts_at,ends_at,price_total,courts(name,venues(id,name,slug,address,phone,mp_connected,cities(name)))",
+        )
+        .eq("id", match.booking_id)
+        .maybeSingle(),
+      match.challenge_id
+        ? supabase
+            .from("challenges")
+            .select("split_cost,notes")
+            .eq("id", match.challenge_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+      supabase
+        .from("booking_payments")
+        .select("team_id,team_side,amount,status")
+        .eq("booking_id", match.booking_id)
+        .not("team_side", "is", null)
+        .eq("status", "approved")
+        .is("refunded_at", null),
+    ]);
 
     const teamMap = new Map(
       (teamsResult.data ?? []).map((team) => [team.id, team]),
@@ -607,6 +630,17 @@ export async function getMatchById(id: string): Promise<MatchDetail | null> {
     }
 
     const booking = bookingResult.data;
+    const splitPayments: MatchSplitPayment[] = (splitPaymentsResult.data ?? [])
+      .filter(
+        (p): p is typeof p & { team_side: "home" | "away" } =>
+          p.team_side === "home" || p.team_side === "away",
+      )
+      .map((p) => ({
+        teamId: p.team_id,
+        teamSide: p.team_side,
+        amount: p.amount,
+        status: p.status,
+      }));
 
     return {
       id: match.id,
@@ -618,20 +652,24 @@ export async function getMatchById(id: string): Promise<MatchDetail | null> {
       notes: challengeResult.data?.notes ?? null,
       homeTeam: buildTeamInfo(match.home_team_id),
       awayTeam: buildTeamInfo(match.away_team_id),
+      splitPayments,
       booking: booking
         ? {
             id: booking.id,
             teamId: booking.team_id,
             status: booking.status,
+            paymentStatus: booking.payment_status,
             startsAt: booking.starts_at,
             endsAt: booking.ends_at,
             priceTotal: booking.price_total,
             courtName: booking.courts?.name ?? "Cancha",
+            venueId: booking.courts?.venues?.id ?? "",
             venueName: booking.courts?.venues?.name ?? "Complejo",
             venueSlug: booking.courts?.venues?.slug ?? "",
             venueAddress: booking.courts?.venues?.address ?? "",
             venueCity: booking.courts?.venues?.cities?.name ?? "",
             venuePhone: booking.courts?.venues?.phone ?? null,
+            venueMpConnected: booking.courts?.venues?.mp_connected ?? false,
           }
         : null,
     };

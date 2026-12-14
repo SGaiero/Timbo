@@ -40,6 +40,7 @@ export function AvailabilityPicker({
   const [loadError, setLoadError] = useState("");
   const [selected, setSelected] = useState<Slot | null>(null);
   const [teamId, setTeamId] = useState("");
+  const [splitWithRival, setSplitWithRival] = useState(false);
   const [notes, setNotes] = useState("");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(
@@ -80,12 +81,14 @@ export function AvailabilityPicker({
     setPending(true);
     setMessage(null);
 
+    const isSplit = Boolean(teamId && splitWithRival && mpConnected);
     const result = await createBooking({
       courtId,
       startsAt: selected.start,
       endsAt: selected.end,
       ...(teamId ? { teamId } : {}),
       ...(notes.trim() ? { notes: notes.trim() } : {}),
+      ...(isSplit ? { splitWithRival: true } : {}),
     });
 
     if (!result.ok) {
@@ -107,8 +110,9 @@ export function AvailabilityPicker({
     setNotes("");
     setMessage({
       tone: "ok",
-      text:
-        result.data.booking.status === "pending"
+      text: isSplit
+        ? "Turno apartado para partido 50/50. Publicalo en Buscar partido: cuando ambos equipos paguen su mitad, se confirma la reserva."
+        : result.data.booking.status === "pending"
           ? "Reserva tomada. El complejo la confirma y te avisamos."
           : "¡Reserva confirmada! Te esperamos en la cancha.",
     });
@@ -258,7 +262,11 @@ export function AvailabilityPicker({
                     <Select
                       id={`team-${courtId}`}
                       value={teamId}
-                      onChange={(event) => setTeamId(event.target.value)}
+                      onChange={(event) => {
+                        const next = event.target.value;
+                        setTeamId(next);
+                        if (!next) setSplitWithRival(false);
+                      }}
                     >
                       <option value="">Reserva personal</option>
                       {teams.map((team) => (
@@ -268,6 +276,26 @@ export function AvailabilityPicker({
                       ))}
                     </Select>
                   </div>
+                ) : null}
+
+                {teamId && mpConnected && selected.price > 0 ? (
+                  <label className="flex cursor-pointer items-start gap-2 rounded-sm border border-line bg-surface-sunken px-3 py-2 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={splitWithRival}
+                      onChange={(event) => setSplitWithRival(event.target.checked)}
+                      className="mt-0.5 accent-[var(--color-accent)]"
+                    />
+                    <span>
+                      <strong className="font-semibold text-foreground">
+                        Dividir pago 50/50 con rival
+                      </strong>
+                      <span className="mt-0.5 block text-muted">
+                        No pagás ahora: cuando cierres el partido, cada equipo paga{" "}
+                        {formatARS(Math.round((selected.price / 2) * 100) / 100)}.
+                      </span>
+                    </span>
+                  </label>
                 ) : null}
 
                 <div className="flex flex-col gap-1.5">
@@ -294,16 +322,20 @@ export function AvailabilityPicker({
                     <Check className="size-4" aria-hidden />
                   )}
                   {pending
-                    ? mpConnected && selected.price > 0
+                    ? mpConnected && selected.price > 0 && !splitWithRival
                       ? "Abriendo Mercado Pago..."
                       : "Reservando..."
                     : mpConnected && selected.price > 0
-                      ? "Pagar y reservar"
+                      ? splitWithRival
+                        ? "Apartar para partido 50/50"
+                        : "Pagar y reservar"
                       : "Confirmar reserva"}
                 </Button>
                 {mpConnected && selected.price > 0 ? (
                   <p className="text-center text-[11px] text-muted">
-                    Pagás con Mercado Pago directo al complejo.
+                    {splitWithRival
+                      ? "La reserva se confirma cuando ambos equipos paguen su mitad."
+                      : "Pagás con Mercado Pago directo al complejo."}
                   </p>
                 ) : null}
               </>
