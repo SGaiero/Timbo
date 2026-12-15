@@ -10,6 +10,7 @@ import {
   MapPin,
   ShieldCheck,
   Swords,
+  UserCheck,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -21,6 +22,7 @@ const playerItems = [
   { href: "/canchas", label: "Canchas", icon: MapPin },
   { href: "/buscar-partido", label: "Partidos", icon: Swords },
   { href: "/equipos", label: "Equipos", icon: Users },
+  { href: "/amigos", label: "Amigos", icon: UserCheck },
   { href: "/reservas", label: "Reservas", icon: CalendarDays },
 ] as const;
 

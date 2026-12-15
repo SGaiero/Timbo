@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { getSessionUser } from "@/core/auth/session";
 import { formatARS, formatDateTime } from "@/core/utils/format";
 import { listTeamBookings } from "@/features/bookings/data/queries";
+import { listMyFriends } from "@/features/friends/data/queries";
 import { LeaveTeamButton } from "@/features/teams/components/leave-team-button";
 import {
   EditTeamDrawer,
@@ -33,11 +34,25 @@ export default async function TeamPage({
   const team = await getTeam(id);
   if (!team) notFound();
 
-  const [bookings, sentInvitations] = await Promise.all([
+  const [bookings, sentInvitations, myFriends] = await Promise.all([
     listTeamBookings(team.id),
     team.isCaptain ? listSentTeamInvitations(team.id) : Promise.resolve([]),
+    team.isCaptain ? listMyFriends() : Promise.resolve([]),
   ]);
   const activeMembers = team.members.filter((member) => member.status === "active");
+  const activeMemberIds = new Set(activeMembers.map((member) => member.profileId));
+  const pendingInvitationIds = new Set(
+    sentInvitations.map((invitation) => invitation.profileId),
+  );
+  const invitableFriends = myFriends
+    .filter((friend) => !activeMemberIds.has(friend.profileId))
+    .map((friend) => ({
+      profileId: friend.profileId,
+      fullName: friend.fullName,
+      avatarUrl: friend.avatarUrl,
+      cityName: friend.cityName,
+      hasPendingInvitation: pendingInvitationIds.has(friend.profileId),
+    }));
   const isMember = activeMembers.some((member) => member.profileId === user.id);
   const activeInvites = team.invites.filter(
     (invite) =>
@@ -119,6 +134,7 @@ export default async function TeamPage({
                 />
                 <InviteTeamDrawer
                   teamId={team.id}
+                  friends={invitableFriends}
                   sentInvitations={sentInvitations.map((inv) => ({
                     id: inv.id,
                     fullName: inv.fullName,

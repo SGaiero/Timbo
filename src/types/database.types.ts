@@ -664,7 +664,13 @@ isOneToOne: false
     }
                   ]
                 }
-                ,"booking_series": {
+                ,"friendships": {
+  Row: { "addressee_id": string,"created_at": string,"id": string,"requester_id": string,"status": string,"updated_at": string }
+  ComputedFields: never
+  Insert: { "addressee_id": string,"created_at"?: string,"id"?: string,"requester_id": string,"status"?: string,"updated_at"?: string }
+  Update: { "addressee_id"?: string,"created_at"?: string,"id"?: string,"requester_id"?: string,"status"?: string,"updated_at"?: string }
+  Relationships: []
+},"booking_series": {
   Row: { "court_id": string,"created_at": string,"created_by": string | null,"customer_name": string,"customer_phone": string | null,"ends_time": string,"id": string,"notes": string | null,"starts_time": string,"venue_id": string,"weekday": number }
   ComputedFields: never
   Insert: { "court_id": string,"created_at"?: string,"created_by"?: string | null,"customer_name": string,"customer_phone"?: string | null,"ends_time": string,"id"?: string,"notes"?: string | null,"starts_time": string,"venue_id": string,"weekday": number }
@@ -1112,6 +1118,14 @@ isOneToOne: false
 "leave_team":
 { Args: { "p_team_id": string }; Returns: undefined
                            },
+"search_players_for_friend":
+{ Args: { "p_query": string }; Returns: { "avatar_url": string | null,"city_name": string,"friendship_id": string | null,"friendship_status": string | null,"full_name": string,"is_requester": boolean,"profile_id": string }[] },
+"send_friend_request":
+{ Args: { "p_target_id": string }; Returns: Database["public"]["Tables"]["friendships"]["Row"] },
+"respond_friend_request":
+{ Args: { "p_accept": boolean,"p_friendship_id": string }; Returns: Database["public"]["Tables"]["friendships"]["Row"] },
+"remove_friend":
+{ Args: { "p_friendship_id": string }; Returns: undefined },
 "mark_booking_venue_paid":
 { Args: { "p_amount"?: number,"p_booking_id": string }; Returns: Database["public"]["Tables"]["bookings"]["Row"] },
 "list_sent_team_invitations":

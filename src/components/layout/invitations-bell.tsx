@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { formatDate, formatTime } from "@/core/utils/format";
+import { RespondFriendRequestButtons } from "@/features/friends/components/friend-request-actions";
 import { RespondChallengeInvitationButtons } from "@/features/matchmaking/components/respond-challenge-invitation-buttons";
 import {
   markAllNotificationsRead,
@@ -41,15 +42,23 @@ export type BellBookingNotification = {
   createdAt: string;
 };
 
+export type BellFriendRequest = {
+  friendshipId: string;
+  fullName: string;
+  cityName: string;
+};
+
 export function InvitationsBell({
   teamInvitations,
   challengeInvitations,
   bookingNotifications,
+  friendRequests = [],
   mode = "app",
 }: {
   teamInvitations: BellTeamInvitation[];
   challengeInvitations: BellChallengeInvitation[];
   bookingNotifications: BellBookingNotification[];
+  friendRequests?: BellFriendRequest[];
   mode?: "app" | "panel";
 }) {
   const router = useRouter();
@@ -59,7 +68,8 @@ export function InvitationsBell({
   const count =
     teamInvitations.length +
     challengeInvitations.length +
-    bookingNotifications.length;
+    bookingNotifications.length +
+    friendRequests.length;
 
   useEffect(() => {
     if (mode !== "panel") return;
@@ -258,6 +268,39 @@ export function InvitationsBell({
                 </section>
               ) : null}
 
+              {friendRequests.length > 0 ? (
+                <section className="space-y-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    Solicitudes de amistad
+                  </p>
+                  <ul className="space-y-2">
+                    {friendRequests.map((request) => (
+                      <li
+                        key={request.friendshipId}
+                        className="rounded-sm border border-line bg-surface-sunken p-2.5"
+                      >
+                        <Link
+                          href="/amigos"
+                          onClick={() => setOpen(false)}
+                          className="text-sm font-semibold hover:underline"
+                        >
+                          {request.fullName}
+                        </Link>
+                        <p className="text-xs text-muted">
+                          {request.cityName || "Sin ciudad"}
+                        </p>
+                        <div className="mt-2 flex justify-end">
+                          <RespondFriendRequestButtons
+                            friendshipId={request.friendshipId}
+                            compact
+                          />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+
               {challengeInvitations.length > 0 ? (
                 <section className="space-y-2">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
@@ -343,6 +386,13 @@ export function InvitationsBell({
                   className="text-xs font-medium text-accent hover:underline"
                 >
                   Equipos
+                </Link>
+                <Link
+                  href="/amigos"
+                  onClick={() => setOpen(false)}
+                  className="text-xs font-medium text-accent hover:underline"
+                >
+                  Amigos
                 </Link>
                 <Link
                   href="/buscar-partido"

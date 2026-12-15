@@ -5,6 +5,7 @@ import { InvitationsBell } from "@/components/layout/invitations-bell";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { getCurrentProfile } from "@/core/auth/session";
 import { signOut } from "@/features/auth/actions";
+import { listFriendRequests } from "@/features/friends/data/queries";
 import { listMyChallengeInvitations } from "@/features/matchmaking/data/queries";
 import { listUnreadBookingNotifications } from "@/features/notifications/queries";
 import { listMyTeamInvitations, listMyTeams } from "@/features/teams/data/queries";
@@ -13,13 +14,21 @@ export async function TopBar() {
   const profile = await getCurrentProfile();
   const initial = profile?.fullName.trim().charAt(0).toUpperCase() || "T";
 
-  const [teamInvitations, teams, bookingNotifications] = profile
+  const [teamInvitations, teams, bookingNotifications, friendRequests] = profile
     ? await Promise.all([
         listMyTeamInvitations(),
         listMyTeams(),
         listUnreadBookingNotifications(),
+        listFriendRequests(),
       ])
-    : [[], [], []];
+    : [[], [], [], []];
+  const incomingFriendRequests = friendRequests
+    .filter((req) => req.direction === "incoming")
+    .map((req) => ({
+      friendshipId: req.friendshipId,
+      fullName: req.fullName,
+      cityName: req.cityName,
+    }));
   const challengeInvitations = profile
     ? await listMyChallengeInvitations(
         teams.filter((team) => team.role === "captain").map((team) => team.id),
@@ -72,6 +81,7 @@ export async function TopBar() {
                   message: invitation.message,
                 }))}
                 bookingNotifications={bookingNotifications}
+                friendRequests={incomingFriendRequests}
               />
 
               <form action={signOut} className="md:hidden">

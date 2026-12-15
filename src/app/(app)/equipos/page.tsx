@@ -1,4 +1,4 @@
-import { ChevronRight, Users } from "lucide-react";
+import { ChevronRight, UserCheck, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormatBadge } from "@/components/domain/status-badge";
@@ -50,7 +50,18 @@ export default async function TeamsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Equipos"
-        action={<CreateTeamDialog cities={cities} />}
+        action={
+          <div className="flex items-center gap-2">
+            <Link
+              href="/amigos"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:border-line-strong hover:bg-surface-raised"
+            >
+              <UserCheck className="size-3.5 text-accent" aria-hidden />
+              Amigos
+            </Link>
+            <CreateTeamDialog cities={cities} />
+          </div>
+        }
       />
 
       {invitations.length > 0 ? (

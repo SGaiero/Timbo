@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/button";
 import { CancelTeamInvitationButton } from "@/features/teams/components/cancel-team-invitation-button";
 import { CreateInviteForm } from "@/features/teams/components/create-invite-form";
 import { EditTeamForm } from "@/features/teams/components/edit-team-form";
-import { InvitePlayerForm } from "@/features/teams/components/invite-player-form";
+import {
+  InvitePlayerForm,
+  type InviteFriendOption,
+} from "@/features/teams/components/invite-player-form";
 import { JerseyNumbersForm } from "@/features/teams/components/jersey-numbers-form";
 import { RevokeInviteButton } from "@/features/teams/components/revoke-invite-button";
 
@@ -92,10 +95,12 @@ export function InviteTeamDrawer({
   teamId,
   sentInvitations,
   activeInvites,
+  friends = [],
 }: {
   teamId: string;
   sentInvitations: SentInvitation[];
   activeInvites: ActiveInvite[];
+  friends?: InviteFriendOption[];
 }) {
   const [open, setOpen] = useState(false);
 
@@ -115,10 +120,10 @@ export function InviteTeamDrawer({
         open={open}
         onClose={() => setOpen(false)}
         title="Invitar jugadores"
-        subtitle="Buscá por nombre o compartí un link de invitación."
+        subtitle="Elegí entre tus amigos, buscá por nombre o compartí un link."
       >
         <div className="space-y-6">
-          <InvitePlayerForm teamId={teamId} />
+          <InvitePlayerForm teamId={teamId} friends={friends} />
 
           {sentInvitations.length > 0 ? (
             <div className="space-y-2 border-t border-line pt-4">
