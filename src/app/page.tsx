@@ -17,7 +17,7 @@ export default async function RootPage() {
             href="/"
             className="font-display text-2xl font-bold tracking-tight text-foreground"
           >
-            T<span className="text-accent">.</span>
+            Timbo<span className="text-accent">.</span>
           </Link>
 
           <nav className="flex items-center gap-3 text-xs font-medium">
