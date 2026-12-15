@@ -10,30 +10,16 @@ export function VenueCommissionCard({
   const isSuspended = venue.status === "suspended";
 
   return (
-    <section className="grid gap-5 md:grid-cols-[240px_1fr] md:gap-12">
-      <div className="space-y-1">
-        <h3 className="font-display text-sm font-semibold tracking-tight text-foreground">
-          Comisión
-        </h3>
-        <p className="text-[11px] leading-relaxed text-muted">
-          Sin abono mensual. Solo se descuenta en pagos online.
-        </p>
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3">
+      <div className="space-y-0.5">
+        <p className="text-sm font-semibold text-foreground">Comisión</p>
+        {isSuspended ? (
+          <p className="text-xs text-danger">Complejo suspendido</p>
+        ) : null}
       </div>
-
-      <div className="max-w-xl">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-3">
-          <div className="space-y-0.5">
-            <p className="text-sm font-medium text-foreground">
-              {commissionPercent}% por reserva online
-            </p>
-            <p className="text-[11px] text-muted">
-              {isSuspended
-                ? "Complejo suspendido por administración."
-                : "Sin costo fijo ni recargos para el jugador."}
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
+      <span className="text-xs font-medium tabular-nums text-muted">
+        {commissionPercent}% por cobro online
+      </span>
+    </div>
   );
 }

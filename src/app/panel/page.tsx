@@ -138,7 +138,7 @@ export default async function PanelPage() {
           <section className="overflow-hidden rounded-lg border border-line bg-surface">
             <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
               <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
-                Caja (Mercado Pago + En cancha)
+                Caja
               </span>
               <Link
                 href="/panel/reservas"
@@ -180,9 +180,6 @@ export default async function PanelPage() {
                   }`}
                 >
                   {formatARS(pendingCollection)}
-                </p>
-                <p className="mt-0.5 text-[11px] text-muted">
-                  Turnos confirmados con saldo pendiente
                 </p>
               </div>
             </div>

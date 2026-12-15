@@ -37,7 +37,7 @@ export default async function PanelAbonoPage() {
   const commissionPercent = getBookingCommissionPercent();
 
   return (
-    <div className="space-y-8">
+    <div className="max-w-2xl space-y-6">
       <PageHeader title="Cobros" />
 
       {details.length === 0 ? (
@@ -54,18 +54,18 @@ export default async function PanelAbonoPage() {
           }
         />
       ) : (
-        <div className="space-y-12">
+        <div className="space-y-8">
           {details.map((venue, index) => (
             <div
               key={venue.id}
               className={
                 index > 0
-                  ? "space-y-7 border-t border-line-strong pt-10"
-                  : "space-y-7"
+                  ? "space-y-3 border-t border-line-strong pt-6"
+                  : "space-y-3"
               }
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-                <div className="space-y-0.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
                   <h2 className="text-sm font-semibold text-foreground">
                     {venue.name}
                   </h2>
@@ -80,26 +80,23 @@ export default async function PanelAbonoPage() {
                     href={`/canchas/${venue.slug}`}
                     className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2.5 text-xs font-medium text-muted transition-colors hover:border-line-strong hover:text-foreground"
                   >
-                    Ver publicación
+                    Publicación
                     <ArrowUpRight className="size-3.5" aria-hidden />
                   </Link>
                 ) : null}
               </div>
 
+              <VenueMercadoPagoCard
+                venueId={venue.id}
+                mpConnected={venue.mpConnected}
+                account={mpAccounts.get(venue.id) ?? null}
+                oauthEnabled={oauthEnabled}
+              />
+
               <VenueCommissionCard
                 venue={venue}
                 commissionPercent={commissionPercent}
               />
-
-              <div className="border-t border-line pt-7">
-                <VenueMercadoPagoCard
-                  venueId={venue.id}
-                  mpConnected={venue.mpConnected}
-                  account={mpAccounts.get(venue.id) ?? null}
-                  oauthEnabled={oauthEnabled}
-                  commissionPercent={commissionPercent}
-                />
-              </div>
             </div>
           ))}
         </div>

@@ -4,20 +4,13 @@ import Link from "next/link";
 import { VenueStatusBadge } from "@/components/domain/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import {
-  getBookingCommissionPercent,
-  isMercadoPagoOAuthConfigured,
-} from "@/features/billing/booking-mercadopago";
 import { listCities } from "@/features/profile/data/queries";
 import { CreateVenueForm } from "@/features/venues/components/create-venue-form";
-import { VenueMercadoPagoCard } from "@/features/venues/components/venue-mercadopago-card";
 import { VenueSettingsForm } from "@/features/venues/components/venue-settings-form";
 import {
   getVenueById,
-  getVenueMercadoPagoAccount,
   listMyVenues,
   type VenueDetail,
-  type VenueMercadoPagoInfo,
 } from "@/features/venues/data/queries";
 
 export const metadata: Metadata = { title: "Mi complejo · Configuración" };
@@ -33,21 +26,10 @@ export default async function PanelSettingsPage({
     await Promise.all(venues.map((venue) => getVenueById(venue.id)))
   ).filter((venue): venue is VenueDetail => venue !== null);
 
-  const mpAccounts = new Map<string, VenueMercadoPagoInfo | null>(
-    await Promise.all(
-      details.map(
-        async (venue) =>
-          [venue.id, await getVenueMercadoPagoAccount(venue.id)] as const,
-      ),
-    ),
-  );
-  const oauthEnabled = isMercadoPagoOAuthConfigured();
-  const commissionPercent = getBookingCommissionPercent();
-
   return (
-    <div className="space-y-8">
+    <div className="max-w-2xl space-y-6">
       <PageHeader
-        title={details.length > 1 ? "Mis complejos" : "Mi complejo"}
+        title={details.length > 1 ? "Mis complejos" : "Configuración"}
       />
 
       {params.mp === "ok" ? (
@@ -55,7 +37,7 @@ export default async function PanelSettingsPage({
           role="status"
           className="rounded-lg border border-success/30 bg-success-soft px-3.5 py-2.5 text-xs font-medium text-success"
         >
-          ¡Mercado Pago conectado! Los pagos de las reservas online van directo a tu cuenta.
+          Mercado Pago conectado.
         </p>
       ) : params.mp === "error" ? (
         <p
@@ -81,17 +63,17 @@ export default async function PanelSettingsPage({
           }
         />
       ) : (
-        <div className="space-y-12">
+        <div className="space-y-10">
           {details.map((venue, index) => (
             <div
               key={venue.id}
               className={
                 index > 0
-                  ? "space-y-8 border-t border-line-strong pt-10"
-                  : "space-y-8"
+                  ? "space-y-5 border-t border-line-strong pt-8"
+                  : "space-y-5"
               }
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3.5 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3">
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-sm font-semibold text-foreground">
@@ -102,39 +84,35 @@ export default async function PanelSettingsPage({
                   <p className="text-xs text-muted">{venue.address}</p>
                 </div>
 
-                {venue.status === "active" ? (
+                <div className="flex items-center gap-2">
                   <Link
-                    href={`/canchas/${venue.slug}`}
-                    className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2.5 text-xs font-medium text-muted transition-colors hover:border-line-strong hover:text-foreground"
+                    href="/panel/abono"
+                    className="inline-flex h-7 items-center rounded-md border border-line px-2.5 text-xs font-medium text-muted transition-colors hover:border-line-strong hover:text-foreground"
                   >
-                    Ver publicación
-                    <ArrowUpRight className="size-3.5" aria-hidden />
+                    Cobros
                   </Link>
-                ) : null}
+                  {venue.status === "active" ? (
+                    <Link
+                      href={`/canchas/${venue.slug}`}
+                      className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2.5 text-xs font-medium text-muted transition-colors hover:border-line-strong hover:text-foreground"
+                    >
+                      Publicación
+                      <ArrowUpRight className="size-3.5" aria-hidden />
+                    </Link>
+                  ) : null}
+                </div>
               </div>
 
-              <div className="border-t border-line pt-7">
-                <VenueMercadoPagoCard
-                  venueId={venue.id}
-                  mpConnected={venue.mpConnected}
-                  account={mpAccounts.get(venue.id) ?? null}
-                  oauthEnabled={oauthEnabled}
-                  commissionPercent={commissionPercent}
-                />
-              </div>
-
-              <div className="border-t border-line pt-7">
-                <VenueSettingsForm venue={venue} />
-              </div>
+              <VenueSettingsForm venue={venue} />
             </div>
           ))}
 
-          <details className="border-t border-line pt-6">
+          <details className="border-t border-line pt-5">
             <summary className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-foreground">
               <Plus className="size-3.5" aria-hidden />
               Agregar otro complejo
             </summary>
-            <div className="mt-4 max-w-xl rounded-lg border border-line bg-surface p-4">
+            <div className="mt-4 rounded-lg border border-line bg-surface p-4">
               <CreateVenueForm cities={cities} />
             </div>
           </details>
