@@ -7,6 +7,15 @@ import Capacitor
 public final class TimboThemeStore: ObservableObject {
     public static let shared = TimboThemeStore()
     @Published public var isLight: Bool = false
+    @Published public var showSplash: Bool = true
+
+    private init() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) { [weak self] in
+            if self?.showSplash == true {
+                self?.showSplash = false
+            }
+        }
+    }
 }
 
 public final class TimboBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
@@ -26,12 +35,18 @@ public final class TimboBridgeViewController: CAPBridgeViewController, WKScriptM
         }
         handlerRegistered = true
         contentController.add(self, name: "timboTheme")
+        contentController.add(self, name: "timboSplash")
 
         let scriptSource = """
         window.TimboNative = window.TimboNative || {
           setTheme: function(isLight) {
             try {
               window.webkit.messageHandlers.timboTheme.postMessage(Boolean(isLight));
+            } catch (e) {}
+          },
+          hideSplash: function() {
+            try {
+              window.webkit.messageHandlers.timboSplash.postMessage(true);
             } catch (e) {}
           }
         };
@@ -41,6 +56,12 @@ public final class TimboBridgeViewController: CAPBridgeViewController, WKScriptM
     }
 
     public func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "timboSplash" {
+            DispatchQueue.main.async {
+                TimboThemeStore.shared.showSplash = false
+            }
+            return
+        }
         guard message.name == "timboTheme" else { return }
         let isLight = (message.body as? Bool) ?? false
         DispatchQueue.main.async { [weak self] in

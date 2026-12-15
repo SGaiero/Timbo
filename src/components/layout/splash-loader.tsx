@@ -11,6 +11,11 @@ export function SplashLoader() {
 
   useEffect(() => {
     try {
+      const win = window as Window & {
+        TimboNative?: { hideSplash?: () => void };
+      };
+      win.TimboNative?.hideSplash?.();
+
       const reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;
@@ -53,10 +58,10 @@ export function SplashLoader() {
       }`}
     >
       <div className="relative flex items-baseline select-none">
-        <span className="timbo-splash-t font-logo text-[76px] font-bold leading-none tracking-[-0.04em] text-foreground">
+        <span className="timbo-splash-t font-logo text-[116px] font-bold leading-none tracking-[-0.04em] text-foreground">
           T
         </span>
-        <span className="timbo-splash-ball ml-[2px] inline-block size-[14px] rounded-full bg-foreground" />
+        <span className="timbo-splash-ball ml-[3px] inline-block size-[21px] rounded-full bg-foreground" />
       </div>
     </div>
   );
