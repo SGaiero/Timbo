@@ -14,7 +14,14 @@ export function SplashLoader() {
       const win = window as Window & {
         TimboNative?: { hideSplash?: () => void };
       };
-      win.TimboNative?.hideSplash?.();
+      if (typeof win.TimboNative?.hideSplash === "function") {
+        // En la app nativa (iOS/Android) la animación ya corrió desde el primer frame;
+        // al terminar de cargar la web la desvanecemos sin repetir una segunda animación.
+        window.sessionStorage.setItem(SPLASH_KEY, "1");
+        win.TimboNative.hideSplash();
+        setPhase("done");
+        return;
+      }
 
       const reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)",

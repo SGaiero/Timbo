@@ -52,7 +52,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-const themeScript = `(function(){try{var t=localStorage.getItem("timbo-theme");var isLight=t==="light";if(isLight){document.documentElement.dataset.theme="light"}if(window.TimboNative&&typeof window.TimboNative.setTheme==="function"){window.TimboNative.setTheme(isLight)}if(sessionStorage.getItem("timbo-splash-seen")==="1"){document.documentElement.dataset.splash="0";if(window.TimboNative&&typeof window.TimboNative.hideSplash==="function"){window.TimboNative.hideSplash()}}}catch(e){}})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem("timbo-theme");var isLight=t==="light";if(isLight){document.documentElement.dataset.theme="light"}if(window.TimboNative&&typeof window.TimboNative.setTheme==="function"){window.TimboNative.setTheme(isLight)}if(window.TimboNative&&typeof window.TimboNative.hideSplash==="function"){document.documentElement.dataset.splash="0"}else if(sessionStorage.getItem("timbo-splash-seen")==="1"){document.documentElement.dataset.splash="0"}}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
