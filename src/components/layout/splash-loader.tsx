@@ -15,8 +15,6 @@ export function SplashLoader() {
         TimboNative?: { hideSplash?: () => void };
       };
       if (typeof win.TimboNative?.hideSplash === "function") {
-        // En la app nativa (iOS/Android) la animación ya corrió desde el primer frame;
-        // al terminar de cargar la web la desvanecemos sin repetir una segunda animación.
         window.sessionStorage.setItem(SPLASH_KEY, "1");
         win.TimboNative.hideSplash();
         setPhase("done");
@@ -64,11 +62,19 @@ export function SplashLoader() {
         phase === "fading" ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
-      <div className="relative flex items-baseline select-none">
-        <span className="timbo-splash-t font-logo text-[116px] font-bold leading-none tracking-[-0.04em] text-foreground">
-          T
-        </span>
-        <span className="timbo-splash-ball -ml-[6px] inline-block size-[20px] rounded-full bg-foreground" />
+      <div className="relative flex items-end select-none">
+        <svg
+          width="75"
+          height="80"
+          viewBox="0 0 75 80"
+          fill="currentColor"
+          aria-hidden="true"
+          className="timbo-splash-t text-foreground"
+        >
+          <rect x="0" y="0" width="75" height="17.44" />
+          <rect x="27.75" y="17.44" width="19.5" height="62.56" />
+        </svg>
+        <span className="timbo-splash-ball -ml-[10px] inline-block size-[20px] rounded-full bg-foreground" />
       </div>
     </div>
   );
