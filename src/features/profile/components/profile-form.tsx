@@ -174,6 +174,7 @@ export function ProfileForm({
 
         {isCropping && rawImage ? (
           <AvatarCropper
+            key={rawImage.src}
             src={rawImage.src}
             fileName={rawImage.name}
             onCancel={handleCropCancel}

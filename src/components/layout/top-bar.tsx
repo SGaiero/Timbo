@@ -28,7 +28,7 @@ export async function TopBar() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-background/85 pt-safe backdrop-blur-md">
-      <div className="flex h-12 w-full items-center justify-between gap-3 px-4 md:px-8">
+      <div className="flex h-13 w-full items-center justify-between gap-3 px-4 md:px-8">
         <Link href="/inicio" className="flex shrink-0 items-center md:hidden">
           <BrandLogo />
         </Link>
@@ -89,7 +89,7 @@ export async function TopBar() {
                 href="/perfil"
                 aria-label="Editar perfil"
                 title={`${profile.fullName} · Editar perfil`}
-                className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-accent-soft text-[11px] font-bold text-accent md:hidden"
+                className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-accent-soft text-sm font-bold text-accent md:hidden"
               >
                 {profile.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element

@@ -28,12 +28,12 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
-      className="grid size-10 place-items-center rounded-full border border-line bg-surface text-foreground-secondary transition-colors hover:bg-surface-raised"
+      className="grid size-7 place-items-center rounded-full border border-line bg-surface text-foreground-secondary transition-colors hover:bg-surface-raised"
     >
       {theme === "dark" ? (
-        <Sun className="size-4" aria-hidden />
+        <Sun className="size-3" aria-hidden />
       ) : (
-        <Moon className="size-4" aria-hidden />
+        <Moon className="size-3" aria-hidden />
       )}
     </button>
   );

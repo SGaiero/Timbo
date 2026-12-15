@@ -8,8 +8,8 @@ import {
   MatchStatusBadge,
 } from "@/components/domain/status-badge";
 import { Badge } from "@/components/ui/badge";
+import { DateFilterInput } from "@/components/ui/date-filter-input";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { getSessionUser } from "@/core/auth/session";
@@ -176,12 +176,12 @@ export default async function MatchmakingPage({
             </option>
           ))}
         </Select>
-        <Input
+        <DateFilterInput
           name="date"
-          type="date"
           defaultValue={dateParam ?? ""}
-          aria-label="Filtrar por fecha"
-          className="h-8 text-xs sm:w-40"
+          placeholder="Fecha"
+          ariaLabel="Filtrar por fecha"
+          className="sm:w-40"
         />
         <Select
           name="format"

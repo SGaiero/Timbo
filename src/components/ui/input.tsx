@@ -6,7 +6,7 @@ export function Input({ className, type = "text", ...props }: React.ComponentPro
     <input
       type={type}
       className={cn(
-        "h-9 w-full rounded-md border border-line bg-surface px-3 text-base text-foreground transition-colors md:text-[13px]",
+        "block h-9 w-full min-w-0 max-w-full appearance-none rounded-md border border-line bg-surface px-3 text-base text-foreground transition-colors md:text-[13px]",
         "placeholder:text-muted/80 hover:border-line-strong",
         "focus-visible:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         "disabled:cursor-not-allowed disabled:opacity-50",

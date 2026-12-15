@@ -27,6 +27,12 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Timbo necesita acceso a la cámara para sacar tu foto de perfil o del complejo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Timbo necesita acceso a tu galería para elegir una foto de perfil o del complejo.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Timbo necesita permiso para guardar fotos en tu galería.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

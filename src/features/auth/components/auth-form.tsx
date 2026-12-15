@@ -17,6 +17,7 @@ type AuthFormProps = {
   initialAccountType?: "player" | "venue";
 };
 
+/* Google OAuth deshabilitado temporalmente
 function GoogleIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className="size-4 shrink-0">
@@ -39,6 +40,7 @@ function GoogleIcon() {
     </svg>
   );
 }
+*/
 
 export function AuthForm({
   mode,
@@ -53,11 +55,10 @@ export function AuthForm({
     initialAccountType,
   );
   const [showPassword, setShowPassword] = useState(false);
-  const [googlePending, setGooglePending] = useState(false);
-
-  const googleHref = next
-    ? `/auth/google?next=${encodeURIComponent(next)}`
-    : "/auth/google";
+  // const [googlePending, setGooglePending] = useState(false);
+  // const googleHref = next
+  //   ? `/auth/google?next=${encodeURIComponent(next)}`
+  //   : "/auth/google";
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -263,7 +264,7 @@ export function AuthForm({
       <Button
         type="submit"
         size="lg"
-        disabled={pending || googlePending}
+        disabled={pending}
         className="mt-1 w-full"
       >
         {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
@@ -293,6 +294,7 @@ export function AuthForm({
         </p>
       ) : null}
 
+      {/* Google OAuth deshabilitado temporalmente
       {!isRegister || accountType === "player" ? (
         <>
           <div className="flex items-center gap-3 text-xs text-muted">
@@ -316,6 +318,7 @@ export function AuthForm({
           </a>
         </>
       ) : null}
+      */}
 
       <p className="text-center text-xs text-muted">
         {isRegister ? (
