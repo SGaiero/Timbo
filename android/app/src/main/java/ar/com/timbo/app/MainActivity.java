@@ -168,12 +168,12 @@ public class MainActivity extends BridgeActivity {
             canvas.drawColor(bgColor);
 
             float density = getResources().getDisplayMetrics().density;
-            float tWidth = 72f * density;
-            float tHeight = 84f * density;
-            float barHeight = tHeight * 0.185f;
-            float stemWidth = tWidth * 0.23f;
-            float gap = 0f;
-            float ballRadius = 10.5f * density;
+            float tWidth = 75f * density;
+            float tHeight = 80f * density;
+            float barHeight = tHeight * 0.218f;
+            float stemWidth = tWidth * 0.260f;
+            float gap = -10f * density;
+            float ballRadius = 10f * density;
 
             float totalWidth = tWidth + gap + ballRadius * 2f;
             float startX = (getWidth() - totalWidth) / 2f;

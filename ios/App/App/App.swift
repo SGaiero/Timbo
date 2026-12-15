@@ -4,8 +4,8 @@ import Capacitor
 private struct TimboTShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
-        let barHeight = rect.height * 0.185
-        let stemWidth = rect.width * 0.23
+        let barHeight = rect.height * 0.218
+        let stemWidth = rect.width * 0.260
         let stemX = (rect.width - stemWidth) / 2.0
 
         path.addRect(CGRect(x: 0, y: 0, width: rect.width, height: barHeight))
@@ -86,16 +86,16 @@ private struct TimboJugglingSplash: View {
                 let p = elapsed.truncatingRemainder(dividingBy: cycleDuration) / cycleDuration
                 let state = ballArc(p)
 
-                HStack(alignment: .bottom, spacing: 0) {
+                HStack(alignment: .bottom, spacing: -10) {
                     TimboTShape()
                         .fill(fgColor)
-                        .frame(width: 72, height: 84)
+                        .frame(width: 75, height: 80)
                         .rotationEffect(.degrees(state.tRot), anchor: .bottom)
                         .offset(y: state.tY)
 
                     Circle()
                         .fill(fgColor)
-                        .frame(width: 21, height: 21)
+                        .frame(width: 20, height: 20)
                         .offset(x: state.x, y: state.y)
                 }
             }

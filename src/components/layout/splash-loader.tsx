@@ -68,7 +68,7 @@ export function SplashLoader() {
         <span className="timbo-splash-t font-logo text-[116px] font-bold leading-none tracking-[-0.04em] text-foreground">
           T
         </span>
-        <span className="timbo-splash-ball -ml-[2px] inline-block size-[21px] rounded-full bg-foreground" />
+        <span className="timbo-splash-ball -ml-[6px] inline-block size-[20px] rounded-full bg-foreground" />
       </div>
     </div>
   );
