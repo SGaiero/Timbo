@@ -86,7 +86,7 @@ private struct TimboJugglingSplash: View {
                 let p = elapsed.truncatingRemainder(dividingBy: cycleDuration) / cycleDuration
                 let state = ballArc(p)
 
-                HStack(alignment: .bottom, spacing: 6) {
+                HStack(alignment: .bottom, spacing: 0) {
                     TimboTShape()
                         .fill(fgColor)
                         .frame(width: 72, height: 84)

@@ -172,7 +172,7 @@ public class MainActivity extends BridgeActivity {
             float tHeight = 84f * density;
             float barHeight = tHeight * 0.185f;
             float stemWidth = tWidth * 0.23f;
-            float gap = 6f * density;
+            float gap = 0f;
             float ballRadius = 10.5f * density;
 
             float totalWidth = tWidth + gap + ballRadius * 2f;

@@ -237,9 +237,17 @@ html[data-splash="0"] #timbo-splash {
   will-change: transform;
 }
 
+.timbo-splash-t--loop {
+  animation-iteration-count: infinite;
+}
+
 .timbo-splash-ball {
   animation: timbo-ball-juggle 2.35s linear forwards;
   will-change: transform;
+}
+
+.timbo-splash-ball--loop {
+  animation-iteration-count: infinite;
 }
 
 @keyframes timbo-t-juggle {
