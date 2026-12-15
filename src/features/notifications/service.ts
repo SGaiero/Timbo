@@ -1,11 +1,13 @@
 import { after } from "next/server";
 import { todayInArgentina } from "@/core/utils/datetime";
+import { formatDateTime } from "@/core/utils/format";
 import {
   createAdminClient,
   getServiceRoleKey,
 } from "@/lib/supabase/admin";
 import type { Database, Json } from "@/types/database.types";
 import { sendEmail } from "./delivery";
+import { sendPushToProfile, sendPushToProfiles } from "./push";
 import {
   renderTemplate,
   type BookingEmailPayload,
@@ -306,6 +308,52 @@ async function dispatchBookingEvent(
       );
       if (ok) queued++;
     }
+  }
+
+  const when = formatDateTime(context.startsAt);
+  const pushJobs: Promise<number>[] = [];
+
+  if (!skipPlayer) {
+    const playerTitle =
+      event === "confirmed" || (event === "created" && context.status === "confirmed")
+        ? `Turno confirmado en ${context.venueName}`
+        : event === "cancelled"
+          ? `Turno cancelado en ${context.venueName}`
+          : event === "reminder"
+            ? `Recordatorio: jugás en ${context.venueName}`
+            : `Reserva recibida en ${context.venueName}`;
+    pushJobs.push(
+      sendPushToProfile(context.playerId, {
+        title: playerTitle,
+        body: `${context.courtName} · ${when}`,
+        href: `/reservas/${context.bookingId}`,
+      }),
+    );
+  }
+
+  if (venueTemplate && !actorIsStaff && staff.length > 0) {
+    const staffTitle =
+      event === "created"
+        ? `Nueva reserva en ${context.venueName}`
+        : event === "cancelled"
+          ? `Reserva cancelada en ${context.venueName}`
+          : `Turno próximo en ${context.venueName}`;
+    pushJobs.push(
+      sendPushToProfiles(
+        staff.map((p) => p.profileId),
+        {
+          title: staffTitle,
+          body: `${context.courtName} · ${when}`,
+          href: `/panel/reservas#reserva-${context.bookingId}`,
+        },
+      ),
+    );
+  }
+
+  if (pushJobs.length > 0) {
+    after(async () => {
+      await Promise.allSettled(pushJobs);
+    });
   }
 
   return queued;

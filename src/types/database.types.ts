@@ -545,6 +545,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"device_push_tokens": {
+                  Row: {
+                    "created_at": string,"id": string,"platform": string,"profile_id": string,"token": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"platform": string,"profile_id": string,"token": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"platform"?: string,"profile_id"?: string,"token"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "device_push_tokens_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"user_notifications": {
                   Row: {
                     "body": string | null,"booking_id": string | null,"created_at": string,"href": string | null,"id": string,"kind": string,"profile_id": string,"read_at": string | null,"title": string

@@ -1,6 +1,7 @@
 import type * as React from "react";
 import { PanelNav } from "@/components/layout/panel-nav";
 import { PanelTopBar } from "@/components/layout/panel-top-bar";
+import { PushRegister } from "@/components/layout/push-register";
 import { SetupNotice } from "@/components/layout/setup-notice";
 import { WorkspaceSidebar } from "@/components/layout/workspace-sidebar";
 import { countMyPendingVenueBookings } from "@/features/bookings/data/queries";
@@ -10,6 +11,7 @@ export async function PanelShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-dvh bg-background">
+      <PushRegister />
       <WorkspaceSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <PanelTopBar />
