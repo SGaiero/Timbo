@@ -15,12 +15,12 @@ export async function PanelShell({ children }: { children: React.ReactNode }) {
       <WorkspaceSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <PanelTopBar />
-        <PanelNav pendingBookingsCount={pendingBookingsCount} />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-5 md:px-8 md:pt-7">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-5 md:px-8 md:pb-16 md:pt-7">
           <SetupNotice />
           {children}
         </main>
       </div>
+      <PanelNav pendingBookingsCount={pendingBookingsCount} />
     </div>
   );
 }
