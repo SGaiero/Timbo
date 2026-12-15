@@ -132,15 +132,10 @@ export function ProfileForm({
             )}
           </span>
 
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div>
-              <p className="text-sm font-semibold text-foreground">
-                {defaultName || "Tu foto de perfil"}
-              </p>
-              <p className="text-[11px] text-muted">
-                JPG, PNG o WebP · podés encuadrarla antes de guardar
-              </p>
-            </div>
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="text-sm font-semibold text-foreground">
+              {defaultName || "Tu foto de perfil"}
+            </p>
             <div className="flex flex-wrap items-center gap-2">
               <input
                 ref={fileInputRef}

@@ -136,7 +136,6 @@ export default async function AdminPage() {
     <div className="space-y-6">
       <PageHeader
         title="Administración"
-        description="Aprobá solicitudes de complejos, moderá los publicados y gestioná usuarios."
       />
 
       {!hasServiceKey ? (

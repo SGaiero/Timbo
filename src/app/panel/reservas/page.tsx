@@ -81,15 +81,10 @@ export default async function PanelBookingsPage({
   if (venues.length === 0) {
     return (
       <div className="space-y-6">
-        <PageHeader
-          eyebrow="Operación"
-          title="Reservas"
-          description="Confirmá, cancelá y seguí la agenda de todas tus canchas."
-        />
+        <PageHeader title="Reservas" />
         <EmptyState
           icon={CalendarDays}
           title="Todavía no tenés complejo"
-          description="Creá tu complejo, cargá las canchas y empezá a recibir reservas."
           action={
             <Link
               href="/panel"
@@ -109,7 +104,7 @@ export default async function PanelBookingsPage({
   if (!detail) {
     return (
       <div className="space-y-6">
-        <PageHeader eyebrow="Operación" title="Reservas" />
+        <PageHeader title="Reservas" />
         <EmptyState
           icon={CalendarDays}
           title="No pudimos abrir este complejo"
@@ -157,7 +152,6 @@ export default async function PanelBookingsPage({
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Gestión"
         title="Reservas"
         action={
           activeCourts.length > 0 && detail.status === "active" ? (

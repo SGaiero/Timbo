@@ -28,7 +28,6 @@ export default async function OnboardingPage() {
     <main className="mx-auto w-full max-w-md px-5 py-10">
       <PageHeader
         title="Completá tu perfil"
-        description="Cargá tu ciudad y tus datos para empezar a reservar canchas y buscar rivales."
       />
 
       <div className="rounded-lg border border-line bg-surface p-5">

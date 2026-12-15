@@ -88,7 +88,6 @@ export default async function HomePage() {
     <div className="space-y-6">
       <PageHeader
         title={firstName ? `Hola, ${firstName}` : "Inicio"}
-        description="Tu resumen de turnos, complejos disponibles y equipos."
         action={
           <div className="flex items-center gap-2">
             <Link
@@ -347,7 +346,6 @@ export default async function HomePage() {
             <EmptyState
               icon={MapPin}
               title="No hay complejos publicados"
-              description="Cuando un complejo se publique va a aparecer acá."
               action={
                 <Link
                   href={user ? "/panel" : "/login?next=/panel"}

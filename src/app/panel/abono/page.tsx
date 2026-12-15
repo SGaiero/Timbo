@@ -38,16 +38,12 @@ export default async function PanelAbonoPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Cobros"
-        description="Conectá Mercado Pago para recibir pagos online."
-      />
+      <PageHeader title="Cobros" />
 
       {details.length === 0 ? (
         <EmptyState
           icon={CreditCard}
           title="Todavía no tenés complejo"
-          description="Creá tu complejo desde la agenda para empezar a recibir reservas."
           action={
             <Link
               href="/panel"

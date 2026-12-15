@@ -51,7 +51,6 @@ export default async function MatchmakingPage({
         <EmptyState
           icon={Swords}
           title="Entrá para buscar rival"
-          description="Publicá tu partido o postulate al de otro equipo de tu zona."
           action={
             <Link
               href="/login?next=/buscar-partido"
@@ -134,7 +133,6 @@ export default async function MatchmakingPage({
     <div className="space-y-6">
       <PageHeader
         title="Buscar partido"
-        description="Publicá un partido abierto o postulate para enfrentar a otro equipo."
         action={
           captainTeams.length > 0 ? (
             <CreateChallengeDrawer
@@ -239,13 +237,8 @@ export default async function MatchmakingPage({
                 icon={Swords}
                 title={
                   filtering
-                    ? "No hay partidos con esos filtros"
+                    ? "Sin resultados"
                     : "No hay partidos públicos"
-                }
-                description={
-                  filtering
-                    ? "Probá con otra ciudad, fecha o modalidad."
-                    : "Publicá el tuyo o creá uno privado desde el botón superior."
                 }
                 action={
                   filtering ? (

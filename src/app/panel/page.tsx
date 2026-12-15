@@ -59,7 +59,6 @@ export default async function PanelPage() {
     <div className="space-y-6">
       <PageHeader
         title="Agenda"
-        description="Resumen de turnos del día y administración de tu complejo."
         action={
           <Link
             href="/panel/reservas"
@@ -233,17 +232,11 @@ export default async function PanelPage() {
           <EmptyState
             icon={Building2}
             title="Todavía no tenés complejo"
-            description="Creá tu complejo para empezar a gestionar canchas y turnos."
           />
           <section className="max-w-xl space-y-4 border-t border-line pt-6">
-            <div className="space-y-0.5">
-              <h2 className="text-sm font-semibold text-foreground">
-                Crear complejo
-              </h2>
-              <p className="text-xs text-muted">
-                Completá los datos básicos para abrir tu agenda.
-              </p>
-            </div>
+            <h2 className="text-sm font-semibold text-foreground">
+              Crear complejo
+            </h2>
             <CreateVenueForm cities={cities} />
           </section>
         </div>

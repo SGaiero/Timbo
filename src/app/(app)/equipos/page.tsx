@@ -26,8 +26,7 @@ export default async function TeamsPage() {
         <PageHeader title="Equipos" />
         <EmptyState
           icon={Users}
-          title="Entrá para armar tu equipo"
-          description="Creá el equipo, invitá jugadores y reservá cancha a nombre del grupo."
+          title="Entrá para ver tus equipos"
           action={
             <Link
               href="/login?next=/equipos"
@@ -51,7 +50,6 @@ export default async function TeamsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Equipos"
-        description="Administrá tus equipos, invitaciones y códigos de acceso."
         action={<CreateTeamDialog cities={cities} />}
       />
 
@@ -100,7 +98,6 @@ export default async function TeamsPage() {
             <EmptyState
               icon={Users}
               title="Todavía no tenés equipo"
-              description="Usá el botón Crear equipo y después compartí el link de invitación con tus amigos."
             />
           </div>
         ) : (

@@ -48,7 +48,6 @@ export default async function PanelSettingsPage({
     <div className="space-y-8">
       <PageHeader
         title={details.length > 1 ? "Mis complejos" : "Mi complejo"}
-        description="Administrá la información pública, las reglas de reserva y tus cobros online."
       />
 
       {params.mp === "ok" ? (
@@ -72,7 +71,6 @@ export default async function PanelSettingsPage({
         <EmptyState
           icon={Settings}
           title="Todavía no tenés complejo"
-          description="Creá el complejo desde la agenda."
           action={
             <Link
               href="/panel"

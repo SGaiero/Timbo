@@ -21,7 +21,6 @@ export default async function BookingsPage() {
         <EmptyState
           icon={CalendarDays}
           title="Entrá para ver tus reservas"
-          description="Con tu cuenta podés reservar, cancelar y seguir tus turnos."
           action={
             <Link
               href="/login?next=/reservas"
@@ -60,8 +59,7 @@ export default async function BookingsPage() {
       {bookings.length === 0 ? (
         <EmptyState
           icon={CalendarDays}
-          title="Todavía no reservaste"
-          description="Elegí un complejo y un horario libre. En 30 segundos tenés cancha."
+          title="Sin reservas"
           action={
             <Link
               href="/canchas"

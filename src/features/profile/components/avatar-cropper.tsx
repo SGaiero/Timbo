@@ -279,14 +279,9 @@ export function AvatarCropper({
   return (
     <div className="rounded-lg border border-line bg-surface-sunken/70 p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <div>
-          <p className="text-xs font-semibold text-foreground">
-            Encuadrá tu foto
-          </p>
-          <p className="text-[11px] text-muted">
-            Arrastrá o pellizcá para acomodar la imagen.
-          </p>
-        </div>
+        <p className="text-xs font-semibold text-foreground">
+          Encuadrar foto
+        </p>
         <button
           type="button"
           onClick={() => setCrop({ zoom: 1, offsetX: 0, offsetY: 0 })}

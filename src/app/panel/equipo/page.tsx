@@ -25,16 +25,12 @@ export default async function PanelStaffPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Staff"
-        description="Personas con acceso para administrar canchas y reservas."
-      />
+      <PageHeader title="Staff" />
 
       {venues.length === 0 ? (
         <EmptyState
           icon={Users}
           title="Todavía no tenés complejo"
-          description="Cuando crees tu complejo vas a poder gestionar acá a las personas con acceso."
           action={
             <Link
               href="/panel"

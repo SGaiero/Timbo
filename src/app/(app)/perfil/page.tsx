@@ -21,7 +21,6 @@ export default async function ProfilePage() {
     <div className="max-w-2xl space-y-8">
       <PageHeader
         title="Mi perfil"
-        description="Actualizá tus datos personales, tu ciudad y la seguridad de tu cuenta."
         action={
           <Badge tone="neutral">
             {profile.accountType === "venue" ? "Cuenta Complejo" : "Cuenta Jugador"}
@@ -30,14 +29,9 @@ export default async function ProfilePage() {
       />
 
       <section className="space-y-4">
-        <div className="space-y-0.5">
-          <h2 className="text-sm font-semibold text-foreground">
-            Datos personales
-          </h2>
-          <p className="text-xs text-muted">
-            Información visible en tus reservas, equipos y partidos.
-          </p>
-        </div>
+        <h2 className="text-sm font-semibold text-foreground">
+          Datos personales
+        </h2>
         <ProfileForm
           cities={cities}
           defaultName={profile.fullName}
@@ -48,25 +42,14 @@ export default async function ProfilePage() {
       </section>
 
       <section className="space-y-4 border-t border-line pt-7">
-        <div className="space-y-0.5">
-          <h2 className="text-sm font-semibold text-foreground">Seguridad</h2>
-          <p className="text-xs text-muted">
-            Cambiá tu contraseña. Si entrás con Google, también te sirve para
-            acceder con email.
-          </p>
-        </div>
+        <h2 className="text-sm font-semibold text-foreground">Seguridad</h2>
         <UpdatePasswordForm />
       </section>
 
       <section className="space-y-5 border-t border-line pt-7">
-        <div className="space-y-0.5">
-          <h2 className="text-sm font-semibold text-foreground">
-            Cuenta y legales
-          </h2>
-          <p className="text-xs text-muted">
-            Documentación legal y baja permanente de tu cuenta.
-          </p>
-        </div>
+        <h2 className="text-sm font-semibold text-foreground">
+          Cuenta y legales
+        </h2>
 
         <div className="flex flex-wrap gap-5 text-xs">
           <Link
@@ -84,11 +67,7 @@ export default async function ProfilePage() {
         </div>
 
         <div className="rounded-lg border border-danger/25 bg-danger-soft/40 p-4">
-          <p className="text-xs font-semibold text-danger">Eliminar cuenta</p>
-          <p className="mt-1 mb-3 text-xs leading-relaxed text-muted">
-            Si dejás de usar Timbo podés eliminar tu cuenta y tus datos de forma
-            permanente.
-          </p>
+          <p className="mb-3 text-xs font-semibold text-danger">Eliminar cuenta</p>
           <DeleteAccountButton />
         </div>
       </section>
