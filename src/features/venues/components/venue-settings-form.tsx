@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input, Label } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/select";
+import { Select, Textarea } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialFormState } from "@/core/forms/form-state";
 import { updateVenueSettings } from "@/features/venues/actions";
@@ -27,6 +27,30 @@ export function VenueSettingsForm({ venue }: { venue: VenueDetail }) {
         </div>
 
         <div className="max-w-xl space-y-5">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={`cover-${venue.id}`}>Foto de portada</Label>
+            {venue.coverUrl ? (
+              <div className="overflow-hidden rounded-lg border border-line bg-surface-sunken">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={venue.coverUrl}
+                  alt={`Portada de ${venue.name}`}
+                  className="h-36 w-full object-cover"
+                />
+              </div>
+            ) : null}
+            <Input
+              id={`cover-${venue.id}`}
+              name="cover"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="file:mr-3 file:rounded-md file:border-0 file:bg-surface-sunken file:px-3 file:py-1 file:text-xs file:font-semibold file:text-foreground"
+            />
+            <p className="text-[11px] text-muted">
+              JPG, PNG o WebP hasta 4 MB. Se muestra en el catálogo y en la página del complejo.
+            </p>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={`name-${venue.id}`}>Nombre del complejo</Label>
@@ -84,27 +108,48 @@ export function VenueSettingsForm({ venue }: { venue: VenueDetail }) {
             Reglas de reservas
           </h3>
           <p className="text-xs leading-relaxed text-muted">
-            Definí los plazos de cancelación y cómo se confirman los turnos.
+            Definí la seña online, los plazos de cancelación y cómo se confirman los turnos.
           </p>
         </div>
 
         <div className="max-w-xl space-y-6">
-          <div className="flex max-w-xs flex-col gap-1.5">
-            <Label htmlFor={`cancellation-${venue.id}`}>
-              Cancelación sin cargo (horas)
-            </Label>
-            <Input
-              id={`cancellation-${venue.id}`}
-              name="cancellationHours"
-              type="number"
-              min={0}
-              max={168}
-              defaultValue={venue.cancellationHours}
-              inputMode="numeric"
-            />
-            <p className="text-[11px] text-muted">
-              Horas previas al turno para cancelar sin penalidad.
-            </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={`deposit-${venue.id}`}>
+                Cobro online por Mercado Pago
+              </Label>
+              <Select
+                id={`deposit-${venue.id}`}
+                name="depositPercent"
+                defaultValue={String(venue.depositPercent ?? 100)}
+              >
+                <option value="100">100% (pago total)</option>
+                <option value="50">50% (seña)</option>
+                <option value="30">30% (seña)</option>
+                <option value="20">20% (seña)</option>
+              </Select>
+              <p className="text-[11px] text-muted">
+                Si elegís seña, el jugador abona el resto en la cancha.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={`cancellation-${venue.id}`}>
+                Cancelación sin cargo (horas)
+              </Label>
+              <Input
+                id={`cancellation-${venue.id}`}
+                name="cancellationHours"
+                type="number"
+                min={0}
+                max={168}
+                defaultValue={venue.cancellationHours}
+                inputMode="numeric"
+              />
+              <p className="text-[11px] text-muted">
+                Horas previas al turno para cancelar sin penalidad.
+              </p>
+            </div>
           </div>
 
           <label className="flex cursor-pointer items-start gap-3">

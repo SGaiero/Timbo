@@ -203,7 +203,18 @@ export default async function VenuesPage({
                   className="flex items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-surface-raised/60"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="size-1.5 shrink-0 rounded-full bg-accent" />
+                    {venue.coverUrl ? (
+                      <div className="size-11 shrink-0 overflow-hidden rounded-md border border-line bg-surface-sunken">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={venue.coverUrl}
+                          alt={venue.name}
+                          className="size-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <span className="size-1.5 shrink-0 rounded-full bg-accent" />
+                    )}
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-[13px] font-medium text-foreground">

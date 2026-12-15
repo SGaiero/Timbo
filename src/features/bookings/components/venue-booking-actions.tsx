@@ -1,26 +1,41 @@
 "use client";
 
-import { Ban, Check, Loader2, X } from "lucide-react";
+import { Banknote, Ban, Check, Loader2, Repeat, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { formatARS } from "@/core/utils/format";
 import type { Database } from "@/types/database.types";
 import {
   cancelBooking,
+  cancelBookingSeriesFuture,
   confirmBooking,
+  markBookingVenuePaid,
   setBookingOutcome,
 } from "@/features/bookings/actions";
 
 type BookingStatus = Database["public"]["Enums"]["booking_status"];
-type Action = "confirm" | "cancel" | "completed" | "no_show";
+type Action =
+  | "confirm"
+  | "cancel"
+  | "completed"
+  | "no_show"
+  | "venue_paid"
+  | "cancel_series";
 
 export function VenueBookingActions({
   bookingId,
   status,
   started,
+  seriesId = null,
+  canMarkVenuePaid = false,
+  remainingBalance = 0,
 }: {
   bookingId: string;
   status: BookingStatus;
   started: boolean;
+  seriesId?: string | null;
+  canMarkVenuePaid?: boolean;
+  remainingBalance?: number;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState<Action | null>(null);
@@ -28,6 +43,12 @@ export function VenueBookingActions({
 
   async function run(kind: Action) {
     if (kind === "cancel" && !window.confirm("¿Cancelar esta reserva?")) return;
+    if (
+      kind === "cancel_series" &&
+      !window.confirm("¿Dar de baja todos los turnos futuros de este turno fijo?")
+    ) {
+      return;
+    }
     if (kind === "no_show" && !window.confirm("¿Marcar que el equipo no se presentó?")) {
       return;
     }
@@ -40,7 +61,14 @@ export function VenueBookingActions({
         ? await confirmBooking(bookingId)
         : kind === "cancel"
           ? await cancelBooking(bookingId)
-          : await setBookingOutcome(bookingId, kind);
+          : kind === "venue_paid"
+            ? await markBookingVenuePaid(bookingId)
+            : kind === "cancel_series" && seriesId
+              ? await cancelBookingSeriesFuture(seriesId)
+              : await setBookingOutcome(
+                  bookingId,
+                  kind as "completed" | "no_show",
+                );
 
     setPending(null);
 
@@ -55,6 +83,22 @@ export function VenueBookingActions({
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex flex-wrap justify-end gap-2">
+        {canMarkVenuePaid && remainingBalance > 0 ? (
+          <button
+            type="button"
+            onClick={() => run("venue_paid")}
+            disabled={pending !== null}
+            className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-line px-3 text-xs font-semibold text-success transition-colors hover:bg-success-soft disabled:opacity-50"
+          >
+            {pending === "venue_paid" ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden />
+            ) : (
+              <Banknote className="size-3.5" aria-hidden />
+            )}
+            Cobrado en cancha ({formatARS(remainingBalance)})
+          </button>
+        ) : null}
+
         {status === "pending" ? (
           <button
             type="button"
@@ -115,6 +159,22 @@ export function VenueBookingActions({
               <X className="size-3.5" aria-hidden />
             )}
             Cancelar
+          </button>
+        ) : null}
+
+        {seriesId && !started && (status === "pending" || status === "confirmed") ? (
+          <button
+            type="button"
+            onClick={() => run("cancel_series")}
+            disabled={pending !== null}
+            className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-line px-3 text-xs font-medium text-muted transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
+          >
+            {pending === "cancel_series" ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden />
+            ) : (
+              <Repeat className="size-3.5" aria-hidden />
+            )}
+            Baja serie
           </button>
         ) : null}
       </div>

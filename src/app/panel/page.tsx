@@ -34,6 +34,7 @@ export default async function PanelPage() {
   ]);
 
   const today = todayInArgentina();
+  const currentMonth = today.slice(0, 7);
   const now = Date.now();
   const allBookings = bookingLists.flatMap((entry) =>
     entry.bookings.map((booking) => ({ ...booking, venueName: entry.venue.name })),
@@ -54,6 +55,34 @@ export default async function PanelPage() {
     )
     .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
     .slice(0, 8);
+
+  let todayMp = 0;
+  let todayVenue = 0;
+  let monthMp = 0;
+  let monthVenue = 0;
+  let pendingCollection = 0;
+
+  for (const booking of allBookings) {
+    if (booking.status === "cancelled" || booking.status === "expired") continue;
+
+    const slotDay = isoToArgentinaInput(booking.startsAt).slice(0, 10);
+    const slotMonth = slotDay.slice(0, 7);
+    const mpPaid = booking.paidAmount ?? 0;
+    const venuePaid = booking.venuePaidAmount ?? 0;
+
+    if (slotDay === today) {
+      todayMp += mpPaid;
+      todayVenue += venuePaid;
+    }
+    if (slotMonth === currentMonth) {
+      monthMp += mpPaid;
+      monthVenue += venuePaid;
+    }
+    if (["confirmed", "completed"].includes(booking.status) && booking.priceTotal > 0) {
+      const rest = Math.max(0, booking.priceTotal - mpPaid - venuePaid);
+      pendingCollection += rest;
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -105,6 +134,59 @@ export default async function PanelPage() {
             />
             <MetricCell label="Próximos" value={nextBookings.length} />
           </div>
+
+          <section className="overflow-hidden rounded-lg border border-line bg-surface">
+            <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                Caja (Mercado Pago + En cancha)
+              </span>
+              <Link
+                href="/panel/reservas"
+                className="text-xs font-medium text-muted transition-colors hover:text-foreground"
+              >
+                Registrar cobros
+              </Link>
+            </div>
+            <div className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              <div className="px-4 py-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                  Cobrado hoy
+                </p>
+                <p className="mt-1 text-lg font-semibold tabular-nums text-foreground">
+                  {formatARS(todayMp + todayVenue)}
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted tabular-nums">
+                  MP {formatARS(todayMp)} · Cancha {formatARS(todayVenue)}
+                </p>
+              </div>
+              <div className="px-4 py-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                  Cobrado este mes
+                </p>
+                <p className="mt-1 text-lg font-semibold tabular-nums text-foreground">
+                  {formatARS(monthMp + monthVenue)}
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted tabular-nums">
+                  MP {formatARS(monthMp)} · Cancha {formatARS(monthVenue)}
+                </p>
+              </div>
+              <div className="px-4 py-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                  Por cobrar en cancha
+                </p>
+                <p
+                  className={`mt-1 text-lg font-semibold tabular-nums ${
+                    pendingCollection > 0 ? "text-warning" : "text-foreground"
+                  }`}
+                >
+                  {formatARS(pendingCollection)}
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted">
+                  Turnos confirmados con saldo pendiente
+                </p>
+              </div>
+            </div>
+          </section>
 
           <section className="overflow-hidden rounded-lg border border-line bg-surface">
             <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">

@@ -35,6 +35,11 @@ function revalidateBookings() {
   revalidatePath("/panel/reservas");
 }
 
+function calculateOnlineAmount(priceTotal: number, depositPercent: number | null | undefined): number {
+  const pct = Math.min(100, Math.max(10, depositPercent ?? 100));
+  return Math.round((priceTotal * pct) / 100 * 100) / 100;
+}
+
 /**
  * Un fallo de notificaciones nunca debe tumbar la reserva: el flujo principal
  * ya quedó persistido y el cron reintenta lo que haya quedado en cola.
@@ -100,7 +105,7 @@ export async function createBooking(
 
   const { data: courtInfo } = await supabase
     .from("courts")
-    .select("name,format,venues(id,name,city_id,mp_connected)")
+    .select("name,format,venues(id,name,city_id,mp_connected,deposit_percent)")
     .eq("id", input.courtId)
     .maybeSingle();
 
@@ -230,12 +235,16 @@ export async function createBooking(
   if (requirePayment && venueInfo && data.price_total > 0) {
     try {
       const siteUrl = await getRequestSiteUrl();
+      const amountToPay = calculateOnlineAmount(
+        data.price_total,
+        venueInfo.deposit_percent,
+      );
       const checkout = await createBookingCheckoutPreference({
         bookingId: data.id,
         venueId: venueInfo.id,
         venueName: venueInfo.name,
         courtName: courtInfo?.name ?? "Cancha",
-        amount: data.price_total,
+        amount: amountToPay,
         payerEmail: user.email ?? null,
         siteUrl,
       });
@@ -283,7 +292,7 @@ export async function retryBookingPayment(
   const { data: booking, error } = await supabase
     .from("bookings")
     .select(
-      "id,status,payment_status,price_total,profile_id,courts(name,venues(id,name,mp_connected))",
+      "id,status,payment_status,price_total,profile_id,courts(name,venues(id,name,mp_connected,deposit_percent))",
     )
     .eq("id", bookingId)
     .maybeSingle();
@@ -305,12 +314,16 @@ export async function retryBookingPayment(
 
   try {
     const siteUrl = await getRequestSiteUrl();
+    const amountToPay = calculateOnlineAmount(
+      booking.price_total,
+      venueInfo.deposit_percent,
+    );
     const checkout = await createBookingCheckoutPreference({
       bookingId: booking.id,
       venueId: venueInfo.id,
       venueName: venueInfo.name,
       courtName: booking.courts?.name ?? "Cancha",
-      amount: booking.price_total,
+      amount: amountToPay,
       payerEmail: user.email ?? null,
       siteUrl,
     });
@@ -396,6 +409,178 @@ export async function createManualBooking(
 
   revalidateBookings();
   return ok(created);
+}
+
+export type CreateRecurringManualBookingsInput = CreateManualBookingInput & {
+  weeks: number;
+};
+
+export type RecurringManualBookingsResult = {
+  seriesId: string;
+  createdCount: number;
+  skippedDates: string[];
+};
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+export async function createRecurringManualBookings(
+  input: CreateRecurringManualBookingsInput,
+): Promise<Result<RecurringManualBookingsResult>> {
+  const customerName = input.customerName.trim();
+  if (customerName.length < 2) {
+    return err("Ingresá el nombre del cliente o equipo.");
+  }
+  const weeks = Math.min(24, Math.max(2, Math.floor(input.weeks)));
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return err("Iniciá sesión para cargar reservas.");
+
+  const { data: court } = await supabase
+    .from("courts")
+    .select("venue_id")
+    .eq("id", input.courtId)
+    .maybeSingle();
+  if (!court) return err("No encontramos esa cancha.");
+
+  const startDate = new Date(input.startsAt);
+  const endDate = new Date(input.endsAt);
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+    return err("Horario inválido.");
+  }
+
+  const startsArg = new Date(startDate.getTime() - 3 * 60 * 60 * 1000);
+  const endsArg = new Date(endDate.getTime() - 3 * 60 * 60 * 1000);
+  const weekday = startsArg.getUTCDay();
+  const startsTime = startsArg.toISOString().slice(11, 16);
+  const endsTime = endsArg.toISOString().slice(11, 16);
+
+  const { data: series, error: seriesError } = await supabase
+    .from("booking_series")
+    .insert({
+      venue_id: court.venue_id,
+      court_id: input.courtId,
+      customer_name: customerName,
+      customer_phone: input.customerPhone?.trim() || null,
+      notes: input.notes?.trim() || null,
+      weekday,
+      starts_time: startsTime,
+      ends_time: endsTime,
+      created_by: user.id,
+    })
+    .select("id")
+    .single();
+
+  if (seriesError || !series) {
+    return err(
+      seriesError
+        ? businessMessage(seriesError)
+        : "No pudimos crear la serie de turnos fijos.",
+    );
+  }
+
+  const formattedNotes = formatManualBookingNotes({
+    customerName,
+    ...(input.customerPhone ? { customerPhone: input.customerPhone } : {}),
+    ...(input.notes ? { notes: input.notes } : {}),
+  });
+
+  let createdCount = 0;
+  const skippedDates: string[] = [];
+
+  for (let i = 0; i < weeks; i++) {
+    const slotStart = new Date(startDate.getTime() + i * WEEK_MS).toISOString();
+    const slotEnd = new Date(endDate.getTime() + i * WEEK_MS).toISOString();
+
+    const { data: created, error: createError } = await supabase.rpc(
+      "create_booking",
+      {
+        p_court_id: input.courtId,
+        p_starts_at: slotStart,
+        p_ends_at: slotEnd,
+        p_notes: formattedNotes,
+      },
+    );
+
+    if (createError || !created) {
+      skippedDates.push(slotStart.slice(0, 10));
+      continue;
+    }
+
+    if (created.status === "pending") {
+      await supabase.rpc("confirm_booking", { p_booking_id: created.id });
+    }
+
+    await supabase
+      .from("bookings")
+      .update({ series_id: series.id })
+      .eq("id", created.id);
+
+    createdCount++;
+  }
+
+  if (createdCount === 0) {
+    await supabase.from("booking_series").delete().eq("id", series.id);
+    return err("Todos los horarios de esa serie ya están ocupados.");
+  }
+
+  revalidateBookings();
+  return ok({
+    seriesId: series.id,
+    createdCount,
+    skippedDates,
+  });
+}
+
+export async function cancelBookingSeriesFuture(
+  seriesId: string,
+): Promise<Result<{ cancelledCount: number }>> {
+  if (!seriesId) return err("Serie inválida.");
+
+  const supabase = await createClient();
+  const { data: upcoming, error } = await supabase
+    .from("bookings")
+    .select("id")
+    .eq("series_id", seriesId)
+    .in("status", ["pending", "confirmed"])
+    .gte("starts_at", new Date().toISOString());
+
+  if (error) return err(businessMessage(error));
+  if (!upcoming || upcoming.length === 0) {
+    return err("No hay turnos futuros activos en esta serie.");
+  }
+
+  let cancelledCount = 0;
+  for (const row of upcoming) {
+    const { error: cancelError } = await supabase.rpc("cancel_booking", {
+      p_booking_id: row.id,
+      p_reason: "Turno fijo dado de baja",
+    });
+    if (!cancelError) cancelledCount++;
+  }
+
+  revalidateBookings();
+  return ok({ cancelledCount });
+}
+
+export async function markBookingVenuePaid(
+  bookingId: string,
+  amount?: number,
+): Promise<Result<Booking>> {
+  if (!bookingId) return err("Reserva inválida.");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("mark_booking_venue_paid", {
+    p_booking_id: bookingId,
+    ...(amount !== undefined ? { p_amount: amount } : {}),
+  });
+
+  if (error) return err(businessMessage(error));
+  if (!data) return err("No pudimos registrar el cobro en cancha.");
+
+  revalidateBookings();
+  return ok(data);
 }
 
 export async function cancelBooking(bookingId: string): Promise<Result<Booking>> {

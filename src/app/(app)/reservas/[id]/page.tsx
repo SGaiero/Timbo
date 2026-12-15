@@ -215,6 +215,34 @@ export default async function BookingDetailPage({
                         : "Sin cargo"}
                     </span>
                   </dd>
+                  {booking.priceTotal > 0 &&
+                  booking.paidAmount !== null &&
+                  booking.paidAmount > 0 &&
+                  booking.paidAmount < booking.priceTotal ? (
+                    <dd className="mt-1 text-xs text-muted">
+                      Seña pagada online:{" "}
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {formatARS(booking.paidAmount)}
+                      </span>
+                      {" · "}
+                      {booking.venuePaidAt ? (
+                        <span className="font-medium text-success">
+                          Saldo abonado en cancha ({formatARS(booking.venuePaidAmount ?? booking.priceTotal - booking.paidAmount)})
+                        </span>
+                      ) : (
+                        <span>
+                          Saldo en cancha:{" "}
+                          <span className="font-semibold text-foreground tabular-nums">
+                            {formatARS(booking.priceTotal - booking.paidAmount)}
+                          </span>
+                        </span>
+                      )}
+                    </dd>
+                  ) : booking.venuePaidAt && booking.venuePaidAmount ? (
+                    <dd className="mt-1 text-xs font-medium text-success">
+                      Cobrado en cancha ({formatARS(booking.venuePaidAmount)})
+                    </dd>
+                  ) : null}
                 </div>
               </div>
 

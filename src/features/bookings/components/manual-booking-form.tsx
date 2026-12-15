@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarPlus, Check, Loader2 } from "lucide-react";
+import { CalendarPlus, Check, Loader2, Repeat } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/select";
 import { formatARS, formatTime } from "@/core/utils/format";
 import {
   createManualBooking,
+  createRecurringManualBookings,
   fetchAvailableSlots,
   type Slot,
 } from "@/features/bookings/actions";
@@ -38,6 +39,8 @@ export function ManualBookingForm({
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [notes, setNotes] = useState("");
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [weeks, setWeeks] = useState("4");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{
     tone: "ok" | "error";
@@ -77,6 +80,47 @@ export function ManualBookingForm({
 
     setPending(true);
     setMessage(null);
+
+    if (isRecurring) {
+      const result = await createRecurringManualBookings({
+        courtId,
+        startsAt: selected.start,
+        endsAt: selected.end,
+        customerName,
+        ...(customerPhone.trim() ? { customerPhone: customerPhone.trim() } : {}),
+        ...(notes.trim() ? { notes: notes.trim() } : {}),
+        weeks: Number(weeks) || 4,
+      });
+
+      setPending(false);
+
+      if (!result.ok) {
+        setMessage({ tone: "error", text: result.error });
+        return;
+      }
+
+      setSlots((current) =>
+        current.filter(
+          (slot) => slot.start !== selected.start || slot.end !== selected.end,
+        ),
+      );
+      setSelected(null);
+      setCustomerName("");
+      setCustomerPhone("");
+      setNotes("");
+      setIsRecurring(false);
+
+      const skippedMsg =
+        result.data.skippedDates.length > 0
+          ? ` (se omitieron ${result.data.skippedDates.length} fechas ocupadas)`
+          : "";
+      setMessage({
+        tone: "ok",
+        text: `Turno fijo creado: ${result.data.createdCount} semanas confirmadas${skippedMsg}.`,
+      });
+      router.refresh();
+      return;
+    }
 
     const result = await createManualBooking({
       courtId,
@@ -237,6 +281,37 @@ export function ManualBookingForm({
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface-sunken/50 px-3 py-2.5">
+        <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+          <input
+            type="checkbox"
+            checked={isRecurring}
+            onChange={(event) => setIsRecurring(event.target.checked)}
+            className="size-4 accent-[var(--accent-primary)]"
+          />
+          <Repeat className="size-3.5 text-accent" aria-hidden />
+          Repetir todas las semanas (Turno fijo)
+        </label>
+
+        {isRecurring ? (
+          <div className="flex items-center gap-2">
+            <Label htmlFor="manual-weeks" className="text-xs text-muted">
+              Duración
+            </Label>
+            <Select
+              id="manual-weeks"
+              value={weeks}
+              onChange={(event) => setWeeks(event.target.value)}
+              className="h-8 w-32 text-xs"
+            >
+              <option value="4">4 semanas</option>
+              <option value="8">8 semanas</option>
+              <option value="12">12 semanas</option>
+            </Select>
+          </div>
+        ) : null}
+      </div>
+
       {message ? (
         <p
           role="status"
@@ -265,7 +340,9 @@ export function ManualBookingForm({
           {pending
             ? "Cargando..."
             : selected
-              ? `Confirmar ${formatTime(selected.start)} (${formatARS(selected.price)})`
+              ? isRecurring
+                ? `Confirmar ${weeks} semanas (${formatTime(selected.start)})`
+                : `Confirmar ${formatTime(selected.start)} (${formatARS(selected.price)})`
               : "Elegí un horario"}
         </Button>
       </div>

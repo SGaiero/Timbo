@@ -33,6 +33,10 @@ export async function POST(request: Request) {
   }
 
   const resourceId = String(rawId);
+  if (!verifyMercadoPagoSignature(request, resourceId)) {
+    return new NextResponse("Firma inválida", { status: 401 });
+  }
+
   const venueId = url.searchParams.get("venue_id") ?? "";
 
   if (
@@ -45,10 +49,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: result.error }, { status: 500 });
     }
     return NextResponse.json({ ok: true, ...result });
-  }
-
-  if (!verifyMercadoPagoSignature(request, resourceId)) {
-    return new NextResponse("Firma inválida", { status: 401 });
   }
 
   if (

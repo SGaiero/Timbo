@@ -97,6 +97,28 @@ export function EditCourtForm({
         </label>
       </div>
 
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`edit-court-photo-${court.id}`}>Foto de la cancha</Label>
+        {court.photoUrl ? (
+          <div className="overflow-hidden rounded-lg border border-line bg-surface-sunken">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={court.photoUrl}
+              alt={court.name}
+              className="h-28 w-full object-cover"
+            />
+          </div>
+        ) : null}
+        <Input
+          id={`edit-court-photo-${court.id}`}
+          name="photo"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="file:mr-3 file:rounded-md file:border-0 file:bg-surface-sunken file:px-3 file:py-1 file:text-xs file:font-semibold file:text-foreground"
+        />
+        <p className="text-[11px] text-muted">JPG, PNG o WebP hasta 4 MB.</p>
+      </div>
+
       <FormAlert status={state.status} message={state.message} />
       <SubmitButton
         label="Guardar cambios"

@@ -13,6 +13,7 @@ export type VenueListItem = {
   slug: string;
   address: string;
   cityName: string;
+  coverUrl: string | null;
   status: VenueStatus;
   formats: FootballFormat[];
   minPrice: number | null;
@@ -52,6 +53,7 @@ export type VenueCourt = {
   isCovered: boolean;
   isActive: boolean;
   sortOrder: number;
+  photoUrl: string | null;
   rates: CourtRate[];
   availability: CourtAvailability[];
 };
@@ -63,12 +65,14 @@ export type VenueDetail = {
   address: string;
   description: string | null;
   phone: string | null;
+  coverUrl: string | null;
   cityId: number;
   cityName: string;
   status: VenueStatus;
   activeUntil: string | null;
   autoConfirm: boolean;
   cancellationHours: number;
+  depositPercent: number;
   mpConnected: boolean;
   courts: VenueCourt[];
 };
@@ -102,7 +106,7 @@ export async function listActiveVenues(
     let request = supabase
       .from("venues")
       .select(
-        "id,name,slug,address,status,city_id,cities(name),courts(id,format,surface,is_covered,is_active,court_rates(price_per_hour))",
+        "id,name,slug,address,cover_url,status,city_id,cities(name),courts(id,format,surface,is_covered,is_active,court_rates(price_per_hour))",
       )
       .eq("status", "active")
       .order("name", { ascending: true })
@@ -161,6 +165,7 @@ export async function listActiveVenues(
         slug: venue.slug,
         address: venue.address,
         cityName: venue.cities?.name ?? "",
+        coverUrl: venue.cover_url ?? null,
         status: venue.status,
         formats,
         minPrice,
@@ -181,7 +186,7 @@ export async function getVenueBySlug(slug: string): Promise<VenueDetail | null> 
     const { data: venue, error } = await supabase
       .from("venues")
       .select(
-        "id,name,slug,address,description,phone,city_id,status,active_until,auto_confirm,cancellation_hours,mp_connected,cities(name)",
+        "id,name,slug,address,description,phone,cover_url,city_id,status,active_until,auto_confirm,cancellation_hours,deposit_percent,mp_connected,cities(name)",
       )
       .eq("slug", slug)
       .maybeSingle();
@@ -200,7 +205,7 @@ export async function getVenueById(id: string): Promise<VenueDetail | null> {
     const { data: venue, error } = await supabase
       .from("venues")
       .select(
-        "id,name,slug,address,description,phone,city_id,status,active_until,auto_confirm,cancellation_hours,mp_connected,cities(name)",
+        "id,name,slug,address,description,phone,cover_url,city_id,status,active_until,auto_confirm,cancellation_hours,deposit_percent,mp_connected,cities(name)",
       )
       .eq("id", id)
       .maybeSingle();
@@ -219,11 +224,13 @@ type VenueRow = {
   address: string;
   description: string | null;
   phone: string | null;
+  cover_url: string | null;
   city_id: number;
   status: VenueStatus;
   active_until: string | null;
   auto_confirm: boolean;
   cancellation_hours: number;
+  deposit_percent: number;
   mp_connected: boolean;
   cities: { name: string } | null;
 };
@@ -234,7 +241,7 @@ async function withCourts(
 ): Promise<VenueDetail> {
   const { data: courts } = await supabase
     .from("courts")
-    .select("id,name,format,surface,is_covered,is_active,sort_order")
+    .select("id,name,format,surface,is_covered,is_active,sort_order,photo_url")
     .eq("venue_id", venue.id)
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
@@ -249,12 +256,14 @@ async function withCourts(
       address: venue.address,
       description: venue.description,
       phone: venue.phone,
+      coverUrl: venue.cover_url,
       cityId: venue.city_id,
       cityName: venue.cities?.name ?? "",
       status: venue.status,
       activeUntil: venue.active_until,
       autoConfirm: venue.auto_confirm,
       cancellationHours: venue.cancellation_hours,
+      depositPercent: venue.deposit_percent ?? 100,
       mpConnected: venue.mp_connected,
       courts: [],
     };
@@ -281,12 +290,14 @@ async function withCourts(
     address: venue.address,
     description: venue.description,
     phone: venue.phone,
+    coverUrl: venue.cover_url,
     cityId: venue.city_id,
     cityName: venue.cities?.name ?? "",
     status: venue.status,
     activeUntil: venue.active_until,
     autoConfirm: venue.auto_confirm,
     cancellationHours: venue.cancellation_hours,
+    depositPercent: venue.deposit_percent ?? 100,
     mpConnected: venue.mp_connected,
     courts: (courts ?? []).map((court) => ({
       id: court.id,
@@ -296,6 +307,7 @@ async function withCourts(
       isCovered: court.is_covered,
       isActive: court.is_active,
       sortOrder: court.sort_order,
+      photoUrl: court.photo_url,
       rates: (ratesResult.data ?? [])
         .filter((rate) => rate.court_id === court.id)
         .map((rate) => ({

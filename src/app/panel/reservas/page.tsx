@@ -377,6 +377,16 @@ function BookingRow({ booking }: { booking: VenueBookingListItem }) {
     : null;
   const displayNotes = manual ? manual.extraNotes : booking.notes;
 
+  const mpPaid = booking.paidAmount ?? 0;
+  const venuePaid = booking.venuePaidAmount ?? 0;
+  const remainingBalance = Math.max(0, booking.priceTotal - mpPaid - venuePaid);
+  const isPaidDepositOnly =
+    booking.paymentStatus === "approved" && mpPaid > 0 && mpPaid < booking.priceTotal;
+  const canMarkVenuePaid =
+    ["confirmed", "completed"].includes(booking.status) &&
+    booking.priceTotal > 0 &&
+    remainingBalance > 0;
+
   return (
     <li
       id={`reserva-${booking.id}`}
@@ -393,7 +403,9 @@ function BookingRow({ booking }: { booking: VenueBookingListItem }) {
               {booking.courtName}
             </span>
             <BookingStatusBadge status={booking.status} />
-            {booking.paymentStatus === "approved" ? (
+            {isPaidDepositOnly ? (
+              <Badge tone="info">Seña MP ({formatARS(mpPaid)})</Badge>
+            ) : booking.paymentStatus === "approved" ? (
               <Badge tone="success">Pagado MP</Badge>
             ) : booking.paymentStatus === "partial" &&
               booking.status === "pending" ? (
@@ -402,6 +414,10 @@ function BookingRow({ booking }: { booking: VenueBookingListItem }) {
               booking.status === "pending" ? (
               <Badge tone="warning">Pago pendiente</Badge>
             ) : null}
+            {booking.venuePaidAt && venuePaid > 0 ? (
+              <Badge tone="success">Cobrado cancha ({formatARS(venuePaid)})</Badge>
+            ) : null}
+            {booking.seriesId ? <Badge tone="info">Fijo</Badge> : null}
             {manual ? <Badge tone="neutral">Manual</Badge> : null}
           </div>
 
@@ -420,6 +436,11 @@ function BookingRow({ booking }: { booking: VenueBookingListItem }) {
             <span className="font-semibold tabular-nums text-foreground-secondary">
               {formatARS(booking.priceTotal)}
             </span>
+            {canMarkVenuePaid && isPaidDepositOnly ? (
+              <span className="ml-1 text-warning">
+                (resta {formatARS(remainingBalance)} en cancha)
+              </span>
+            ) : null}
           </p>
 
           {displayNotes ? (
@@ -443,6 +464,9 @@ function BookingRow({ booking }: { booking: VenueBookingListItem }) {
             bookingId={booking.id}
             status={booking.status}
             started={started}
+            seriesId={booking.seriesId}
+            canMarkVenuePaid={canMarkVenuePaid}
+            remainingBalance={remainingBalance}
           />
         </div>
       </div>

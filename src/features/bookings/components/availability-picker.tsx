@@ -26,6 +26,7 @@ type Props = {
   venueName: string;
   venueSlug: string;
   mpConnected?: boolean;
+  depositPercent?: number;
   teams: TeamOption[];
   isAuthed: boolean;
   defaultDate: string;
@@ -67,6 +68,7 @@ export function AvailabilityPicker({
   venueName,
   venueSlug,
   mpConnected = false,
+  depositPercent = 100,
   teams,
   isAuthed,
   defaultDate,
@@ -388,11 +390,40 @@ export function AvailabilityPicker({
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted">Total</span>
-            <span className="text-sm font-semibold tabular-nums text-foreground">
-              {selected ? formatARS(selected.price) : "—"}
-            </span>
+          <div className="space-y-1.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted">Total</span>
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                {selected ? formatARS(selected.price) : "—"}
+              </span>
+            </div>
+            {mpConnected &&
+            selected &&
+            selected.price > 0 &&
+            !splitWithRival &&
+            depositPercent < 100 ? (
+              <>
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-muted">Seña online ({depositPercent}%)</span>
+                  <span className="font-semibold tabular-nums text-accent">
+                    {formatARS(
+                      Math.round(((selected.price * depositPercent) / 100) * 100) /
+                        100,
+                    )}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-muted">Saldo en cancha</span>
+                  <span className="tabular-nums text-foreground-secondary">
+                    {formatARS(
+                      selected.price -
+                        Math.round(((selected.price * depositPercent) / 100) * 100) /
+                          100,
+                    )}
+                  </span>
+                </div>
+              </>
+            ) : null}
           </div>
           </div>
 
@@ -473,14 +504,18 @@ export function AvailabilityPicker({
                     : mpConnected && selected.price > 0
                       ? splitWithRival
                         ? `Pagar 50% (${formatARS(Math.round((selected.price / 2) * 100) / 100)})`
-                        : "Pagar y reservar"
+                        : depositPercent < 100
+                          ? `Pagar seña (${formatARS(Math.round(((selected.price * depositPercent) / 100) * 100) / 100)})`
+                          : "Pagar y reservar"
                       : "Confirmar reserva"}
                 </Button>
                 {mpConnected && selected.price > 0 ? (
                   <p className="text-center text-[11px] text-muted">
                     {splitWithRival
                       ? "Publica el partido y confirma cuando otro equipo pague su 50%."
-                      : "Pagás con Mercado Pago directo al complejo."}
+                      : depositPercent < 100
+                        ? "Pagás la seña online y el resto en el complejo."
+                        : "Pagás con Mercado Pago directo al complejo."}
                   </p>
                 ) : null}
               </>

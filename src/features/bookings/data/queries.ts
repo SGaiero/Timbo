@@ -23,6 +23,7 @@ export type BookingListItem = {
   venueCityId: number | null;
   venueCityName: string;
   venueMpConnected: boolean;
+  venueDepositPercent: number;
   teamId: string | null;
   teamName: string | null;
   startsAt: string;
@@ -32,6 +33,9 @@ export type BookingListItem = {
   paymentStatus: BookingPaymentStatus;
   paidAmount: number | null;
   paidAt: string | null;
+  venuePaidAmount: number | null;
+  venuePaidAt: string | null;
+  seriesId: string | null;
   notes: string | null;
   venueCancellationHours: number;
 };
@@ -48,10 +52,10 @@ export type BookingDetail = BookingListItem & {
 };
 
 const BOOKING_SELECT =
-  "id,court_id,team_id,starts_at,ends_at,status,price_total,payment_status,paid_amount,paid_at,notes,teams(name),courts(name,format,venue_id,venues(id,name,slug,mp_connected,cancellation_hours,cities(id,name)))";
+  "id,court_id,team_id,starts_at,ends_at,status,price_total,payment_status,paid_amount,paid_at,venue_paid_amount,venue_paid_at,series_id,notes,teams(name),courts(name,format,venue_id,venues(id,name,slug,mp_connected,deposit_percent,cancellation_hours,cities(id,name)))";
 
 const BOOKING_DETAIL_SELECT =
-  "id,court_id,team_id,starts_at,ends_at,status,price_total,payment_status,paid_amount,paid_at,notes,hold_expires_at,created_at,cancelled_at,cancellation_reason,teams(name),courts(name,format,venue_id,venues(id,name,slug,address,phone,mp_connected,cancellation_hours,cities(id,name)))";
+  "id,court_id,team_id,starts_at,ends_at,status,price_total,payment_status,paid_amount,paid_at,venue_paid_amount,venue_paid_at,series_id,notes,hold_expires_at,created_at,cancelled_at,cancellation_reason,teams(name),courts(name,format,venue_id,venues(id,name,slug,address,phone,mp_connected,deposit_percent,cancellation_hours,cities(id,name)))";
 
 type BookingRow = {
   id: string;
@@ -64,6 +68,9 @@ type BookingRow = {
   payment_status: string;
   paid_amount: number | null;
   paid_at: string | null;
+  venue_paid_amount: number | null;
+  venue_paid_at: string | null;
+  series_id: string | null;
   notes: string | null;
   teams: { name: string } | null;
   courts: {
@@ -75,6 +82,7 @@ type BookingRow = {
       name: string;
       slug: string;
       mp_connected?: boolean;
+      deposit_percent?: number;
       cancellation_hours: number;
       cities?: { id: number; name: string } | null;
     } | null;
@@ -106,6 +114,7 @@ function mapBooking(row: BookingRow): BookingListItem {
     venueCityId: row.courts?.venues?.cities?.id ?? null,
     venueCityName: row.courts?.venues?.cities?.name ?? "",
     venueMpConnected: Boolean(row.courts?.venues?.mp_connected),
+    venueDepositPercent: row.courts?.venues?.deposit_percent ?? 100,
     teamId: row.team_id,
     teamName: row.teams?.name ?? null,
     startsAt: row.starts_at,
@@ -115,6 +124,9 @@ function mapBooking(row: BookingRow): BookingListItem {
     paymentStatus: normalizePaymentStatus(row.payment_status),
     paidAmount: row.paid_amount,
     paidAt: row.paid_at,
+    venuePaidAmount: row.venue_paid_amount,
+    venuePaidAt: row.venue_paid_at,
+    seriesId: row.series_id,
     notes: row.notes,
     venueCancellationHours: row.courts?.venues?.cancellation_hours ?? 0,
   };
@@ -156,6 +168,9 @@ type BookingDetailRow = {
   payment_status: string;
   paid_amount: number | null;
   paid_at: string | null;
+  venue_paid_amount: number | null;
+  venue_paid_at: string | null;
+  series_id: string | null;
   notes: string | null;
   hold_expires_at: string | null;
   created_at: string;
@@ -173,6 +188,7 @@ type BookingDetailRow = {
       address: string;
       phone: string | null;
       mp_connected: boolean;
+      deposit_percent: number;
       cancellation_hours: number;
       cities: { id: number; name: string } | null;
     } | null;
@@ -263,6 +279,9 @@ async function getBookingContacts(
   );
 }
 
+const VENUE_BOOKING_SELECT =
+  "id,court_id,team_id,starts_at,ends_at,status,price_total,payment_status,paid_amount,paid_at,venue_paid_amount,venue_paid_at,series_id,notes,teams(name),courts!inner(name,format,venue_id,venues(id,name,slug,mp_connected,deposit_percent,cancellation_hours))";
+
 export async function listVenueBookings(
   venueId: string,
 ): Promise<VenueBookingListItem[]> {
@@ -272,9 +291,7 @@ export async function listVenueBookings(
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("bookings")
-      .select(
-        "id,court_id,team_id,starts_at,ends_at,status,price_total,payment_status,paid_amount,paid_at,notes,teams(name),courts!inner(name,format,venue_id,venues(id,name,slug,mp_connected,cancellation_hours))",
-      )
+      .select(VENUE_BOOKING_SELECT)
       .eq("courts.venue_id", venueId)
       .order("starts_at", { ascending: false })
       .limit(120);
@@ -309,9 +326,7 @@ export async function listVenueBookingsBetween(
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("bookings")
-      .select(
-        "id,court_id,team_id,starts_at,ends_at,status,price_total,payment_status,paid_amount,paid_at,notes,teams(name),courts!inner(name,format,venue_id,venues(id,name,slug,mp_connected,cancellation_hours))",
-      )
+      .select(VENUE_BOOKING_SELECT)
       .eq("courts.venue_id", venueId)
       .lt("starts_at", toIso)
       .gt("ends_at", fromIso)

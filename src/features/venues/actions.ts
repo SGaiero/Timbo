@@ -76,6 +76,41 @@ export async function createVenue(
   };
 }
 
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const ALLOWED_IMAGE_MIME = new Map<string, string>([
+  ["image/jpeg", "jpg"],
+  ["image/png", "png"],
+  ["image/webp", "webp"],
+]);
+
+async function uploadVenueImage(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  pathPrefix: string,
+  file: FormDataEntryValue | null,
+): Promise<{ url?: string; error?: string }> {
+  if (!(file instanceof File) || file.size === 0) return {};
+  const ext = ALLOWED_IMAGE_MIME.get(file.type);
+  if (!ext) {
+    return { error: "Formato inválido. Usá JPG, PNG o WebP." };
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    return { error: "La imagen no puede superar los 4 MB." };
+  }
+  const path = `${pathPrefix}-${Date.now()}.${ext}`;
+  const { error: uploadError } = await supabase.storage
+    .from("venues")
+    .upload(path, file, {
+      contentType: file.type,
+      cacheControl: "31536000",
+      upsert: false,
+    });
+  if (uploadError) {
+    return { error: businessMessage(uploadError) };
+  }
+  const { data } = supabase.storage.from("venues").getPublicUrl(path);
+  return { url: data.publicUrl };
+}
+
 const venueSettingsSchema = z.object({
   venueId: z.string().uuid(),
   name: z.string().trim().min(2, "Ingresá el nombre").max(80),
@@ -84,6 +119,7 @@ const venueSettingsSchema = z.object({
   description: z.string().trim().max(600).optional(),
   autoConfirm: z.coerce.boolean(),
   cancellationHours: z.coerce.number().int().min(0).max(168),
+  depositPercent: z.coerce.number().int().min(10).max(100),
 });
 
 /**
@@ -163,6 +199,7 @@ export async function updateVenueSettings(
     description: formData.get("description") ?? undefined,
     autoConfirm: formData.get("autoConfirm") === "on",
     cancellationHours: formData.get("cancellationHours"),
+    depositPercent: formData.get("depositPercent") ?? 100,
   });
 
   if (!parsed.success) {
@@ -174,6 +211,15 @@ export async function updateVenueSettings(
 
   const supabase = await createClient();
 
+  const coverUpload = await uploadVenueImage(
+    supabase,
+    `${parsed.data.venueId}/cover`,
+    formData.get("cover"),
+  );
+  if (coverUpload.error) {
+    return { status: "error", message: coverUpload.error };
+  }
+
   const { error } = await supabase
     .from("venues")
     .update({
@@ -183,6 +229,8 @@ export async function updateVenueSettings(
       description: parsed.data.description ? parsed.data.description : null,
       auto_confirm: parsed.data.autoConfirm,
       cancellation_hours: parsed.data.cancellationHours,
+      deposit_percent: parsed.data.depositPercent,
+      ...(coverUpload.url ? { cover_url: coverUpload.url } : {}),
     })
     .eq("id", parsed.data.venueId);
 
@@ -627,6 +675,31 @@ export async function updateCourt(
   }
 
   const supabase = await createClient();
+
+  let photoUrl: string | undefined;
+  const photoEntry = formData.get("photo");
+  if (photoEntry instanceof File && photoEntry.size > 0) {
+    const { data: courtRow } = await supabase
+      .from("courts")
+      .select("venue_id")
+      .eq("id", parsed.data.courtId)
+      .maybeSingle();
+
+    if (!courtRow) {
+      return { status: "error", message: "No encontramos esa cancha." };
+    }
+
+    const uploaded = await uploadVenueImage(
+      supabase,
+      `${courtRow.venue_id}/courts/${parsed.data.courtId}`,
+      photoEntry,
+    );
+    if (uploaded.error) {
+      return { status: "error", message: uploaded.error };
+    }
+    photoUrl = uploaded.url;
+  }
+
   const { error } = await supabase
     .from("courts")
     .update({
@@ -635,6 +708,7 @@ export async function updateCourt(
       surface: parsed.data.surface,
       is_covered: parsed.data.isCovered,
       sort_order: parsed.data.sortOrder,
+      ...(photoUrl ? { photo_url: photoUrl } : {}),
     })
     .eq("id", parsed.data.courtId);
 

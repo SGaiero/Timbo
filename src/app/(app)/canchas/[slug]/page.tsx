@@ -65,6 +65,17 @@ export default async function VenuePage({
           className="mb-3"
         />
 
+        {venue.coverUrl ? (
+          <div className="mb-4 overflow-hidden rounded-xl border border-line bg-surface-sunken">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={venue.coverUrl}
+              alt={venue.name}
+              className="h-44 w-full object-cover sm:h-56"
+            />
+          </div>
+        ) : null}
+
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-muted">
           <span className="inline-flex items-center gap-1.5">
             <MapPin className="size-3.5 text-accent" aria-hidden />
@@ -92,6 +103,11 @@ export default async function VenuePage({
             <Clock className="size-3.5 text-accent" aria-hidden />
             Cancelación sin cargo hasta {venue.cancellationHours} h antes
           </span>
+          {venue.mpConnected && venue.depositPercent < 100 ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
+              Seña online {venue.depositPercent}%
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -132,6 +148,16 @@ export default async function VenuePage({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-sunken/70 px-3.5 py-2.5">
                   <div className="flex flex-wrap items-center gap-2">
+                    {court.photoUrl ? (
+                      <div className="size-8 shrink-0 overflow-hidden rounded border border-line bg-surface">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={court.photoUrl}
+                          alt={court.name}
+                          className="size-full object-cover"
+                        />
+                      </div>
+                    ) : null}
                     <h2 className="text-[13px] font-semibold text-foreground">
                       {court.name}
                     </h2>
@@ -183,6 +209,7 @@ export default async function VenuePage({
                       venueName={venue.name}
                       venueSlug={venue.slug}
                       mpConnected={venue.mpConnected}
+                      depositPercent={venue.depositPercent}
                       teams={compatibleTeams}
                       isAuthed={Boolean(user)}
                       defaultDate={defaultDate}
