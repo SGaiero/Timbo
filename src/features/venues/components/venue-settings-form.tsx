@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { FormAlert } from "@/components/ui/form-alert";
+import { ImagePicker } from "@/components/ui/image-picker";
 import { Input, Label } from "@/components/ui/input";
 import { Select, Textarea } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -23,22 +24,13 @@ export function VenueSettingsForm({ venue }: { venue: VenueDetail }) {
 
         <div className="flex flex-col gap-2">
           <Label htmlFor={`cover-${venue.id}`}>Portada</Label>
-          {venue.coverUrl ? (
-            <div className="overflow-hidden rounded-md border border-line bg-surface-sunken">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={venue.coverUrl}
-                alt={`Portada de ${venue.name}`}
-                className="h-36 w-full object-cover"
-              />
-            </div>
-          ) : null}
-          <Input
+          <ImagePicker
             id={`cover-${venue.id}`}
             name="cover"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="file:mr-3 file:rounded-md file:border-0 file:bg-surface-sunken file:px-3 file:py-1 file:text-xs file:font-semibold file:text-foreground"
+            currentUrl={venue.coverUrl}
+            alt={`Portada de ${venue.name}`}
+            aspect="cover"
+            emptyLabel="Elegir foto de portada"
           />
         </div>
 
