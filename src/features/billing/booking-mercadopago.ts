@@ -1,5 +1,15 @@
 import crypto from "node:crypto";
+import { cookies } from "next/headers";
 import { env } from "@/core/config/env";
+
+async function getAppReturnSuffix(): Promise<string> {
+  try {
+    const store = await cookies();
+    return store.get("timbo_native")?.value === "1" ? "&app=1" : "";
+  } catch {
+    return "";
+  }
+}
 import { createAdminClient, getServiceRoleKey } from "@/lib/supabase/admin";
 import type { Json } from "@/types/database.types";
 
@@ -275,11 +285,12 @@ export async function createBookingCheckoutPreference(input: {
   const isPublicSite =
     siteUrl.startsWith("https://") && !siteUrl.includes("localhost");
 
+  const appSuffix = await getAppReturnSuffix();
   const title = `Reserva ${input.courtName} · ${input.venueName}`.slice(0, 120);
   const backUrls = {
-    success: `${siteUrl}/reservas/${input.bookingId}?pago=ok`,
-    pending: `${siteUrl}/reservas/${input.bookingId}?pago=pendiente`,
-    failure: `${siteUrl}/reservas/${input.bookingId}?pago=error`,
+    success: `${siteUrl}/reservas/${input.bookingId}?pago=ok${appSuffix}`,
+    pending: `${siteUrl}/reservas/${input.bookingId}?pago=pendiente${appSuffix}`,
+    failure: `${siteUrl}/reservas/${input.bookingId}?pago=error${appSuffix}`,
   };
 
   const body: Record<string, unknown> = {
@@ -376,10 +387,11 @@ export async function createMatchSplitCheckoutPreference(input: {
       0,
       120,
     );
+  const appSuffix = await getAppReturnSuffix();
   const backUrls = {
-    success: `${siteUrl}/partidos/${input.matchId}?pago=ok`,
-    pending: `${siteUrl}/partidos/${input.matchId}?pago=pendiente`,
-    failure: `${siteUrl}/partidos/${input.matchId}?pago=error`,
+    success: `${siteUrl}/partidos/${input.matchId}?pago=ok${appSuffix}`,
+    pending: `${siteUrl}/partidos/${input.matchId}?pago=pendiente${appSuffix}`,
+    failure: `${siteUrl}/partidos/${input.matchId}?pago=error${appSuffix}`,
   };
 
   const body: Record<string, unknown> = {
@@ -477,10 +489,11 @@ export async function createChallengeSplitCheckoutPreference(input: {
       0,
       120,
     );
+  const appSuffix = await getAppReturnSuffix();
   const backUrls = {
-    success: `${siteUrl}/buscar-partido/${input.challengeId}?pago=ok`,
-    pending: `${siteUrl}/buscar-partido/${input.challengeId}?pago=pendiente`,
-    failure: `${siteUrl}/buscar-partido/${input.challengeId}?pago=error`,
+    success: `${siteUrl}/buscar-partido/${input.challengeId}?pago=ok${appSuffix}`,
+    pending: `${siteUrl}/buscar-partido/${input.challengeId}?pago=pendiente${appSuffix}`,
+    failure: `${siteUrl}/buscar-partido/${input.challengeId}?pago=error${appSuffix}`,
   };
 
   const body: Record<string, unknown> = {

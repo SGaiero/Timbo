@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, League_Spartan, Plus_Jakarta_Sans } from "next/font/google";
 import { Suspense } from "react";
 import type * as React from "react";
+import { NativeDeepLink } from "@/components/layout/native-deep-link";
 import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { SwRegister } from "@/components/layout/sw-register";
 import "./globals.css";
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <NavigationProgress />
         </Suspense>
         <SwRegister />
+        <NativeDeepLink />
         {children}
       </body>
     </html>
