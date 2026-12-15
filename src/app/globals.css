@@ -152,6 +152,7 @@
     scroll-behavior: smooth;
     overflow-x: clip;
     overscroll-behavior-y: none;
+    background-color: var(--bg-primary);
   }
 
   body {

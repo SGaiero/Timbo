@@ -1,5 +1,7 @@
 "use client";
 
+import { Capacitor } from "@capacitor/core";
+import { StatusBar, Style } from "@capacitor/status-bar";
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -10,8 +12,20 @@ function syncNativeTheme(next: Theme) {
   try {
     const win = window as Window & {
       TimboNative?: { setTheme?: (light: boolean) => void };
+      webkit?: {
+        messageHandlers?: {
+          timboTheme?: { postMessage?: (light: boolean) => void };
+        };
+      };
     };
     win.TimboNative?.setTheme?.(isLight);
+    win.webkit?.messageHandlers?.timboTheme?.postMessage?.(isLight);
+
+    if (Capacitor.isNativePlatform()) {
+      void StatusBar.setStyle({
+        style: isLight ? Style.Light : Style.Dark,
+      }).catch(() => {});
+    }
 
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
