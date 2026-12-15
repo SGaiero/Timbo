@@ -85,6 +85,7 @@ const ALLOWED_IMAGE_MIME = new Map<string, string>([
 
 async function uploadVenueImage(
   supabase: Awaited<ReturnType<typeof createClient>>,
+  venueId: string,
   pathPrefix: string,
   file: FormDataEntryValue | null,
 ): Promise<{ url?: string; error?: string }> {
@@ -96,18 +97,53 @@ async function uploadVenueImage(
   if (file.size > MAX_IMAGE_BYTES) {
     return { error: "La imagen no puede superar los 4 MB." };
   }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Tu sesión venció. Volvé a entrar." };
+
+  const { data: staff } = await supabase
+    .from("venue_staff")
+    .select("staff_role")
+    .eq("venue_id", venueId)
+    .eq("profile_id", user.id)
+    .maybeSingle();
+  if (!staff) {
+    return { error: "No tenés permiso para editar este complejo." };
+  }
+
   const path = `${pathPrefix}-${Date.now()}.${ext}`;
-  const { error: uploadError } = await supabase.storage
+  const storageClient = getServiceRoleKey() ? createAdminClient() : supabase;
+
+  let { error: uploadError } = await storageClient.storage
     .from("venues")
     .upload(path, file, {
       contentType: file.type,
       cacheControl: "31536000",
       upsert: false,
     });
+
+  if (
+    uploadError &&
+    getServiceRoleKey() &&
+    uploadError.message.toLowerCase().includes("bucket")
+  ) {
+    await storageClient.storage.createBucket("venues", { public: true });
+    const retry = await storageClient.storage
+      .from("venues")
+      .upload(path, file, {
+        contentType: file.type,
+        cacheControl: "31536000",
+        upsert: false,
+      });
+    uploadError = retry.error;
+  }
+
   if (uploadError) {
     return { error: businessMessage(uploadError) };
   }
-  const { data } = supabase.storage.from("venues").getPublicUrl(path);
+  const { data } = storageClient.storage.from("venues").getPublicUrl(path);
   return { url: data.publicUrl };
 }
 
@@ -213,6 +249,7 @@ export async function updateVenueSettings(
 
   const coverUpload = await uploadVenueImage(
     supabase,
+    parsed.data.venueId,
     `${parsed.data.venueId}/cover`,
     formData.get("cover"),
   );
@@ -691,6 +728,7 @@ export async function updateCourt(
 
     const uploaded = await uploadVenueImage(
       supabase,
+      courtRow.venue_id,
       `${courtRow.venue_id}/courts/${parsed.data.courtId}`,
       photoEntry,
     );

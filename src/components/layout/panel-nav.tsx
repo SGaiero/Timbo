@@ -8,8 +8,11 @@ import {
   CalendarRange,
   CreditCard,
   LayoutGrid,
+  MoreHorizontal,
   Users,
+  X,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { cn } from "@/core/utils/cn";
 
 const items = [
@@ -18,7 +21,19 @@ const items = [
   { href: "/panel/reservas", label: "Reservas", icon: CalendarDays },
   { href: "/panel/equipo", label: "Staff", icon: Users },
   { href: "/panel/abono", label: "Cobros", icon: CreditCard },
-  { href: "/panel/configuracion", label: "Complejo", icon: Building2 },
+  { href: "/panel/configuracion", label: "Mi complejo", icon: Building2 },
+] as const;
+
+const mobilePrimaryItems = [
+  { href: "/panel", label: "Agenda", icon: CalendarRange },
+  { href: "/panel/canchas", label: "Canchas", icon: LayoutGrid },
+  { href: "/panel/reservas", label: "Reservas", icon: CalendarDays },
+  { href: "/panel/abono", label: "Cobros", icon: CreditCard },
+] as const;
+
+const mobileMoreItems = [
+  { href: "/panel/configuracion", label: "Mi complejo", icon: Building2 },
+  { href: "/panel/equipo", label: "Staff", icon: Users },
 ] as const;
 
 export function PanelNav({
@@ -30,57 +45,160 @@ export function PanelNav({
 }) {
   const pathname = usePathname();
   const sidebar = variant === "sidebar";
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setMoreOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [moreOpen]);
 
   if (!sidebar) {
+    const moreActive = mobileMoreItems.some((item) =>
+      pathname.startsWith(item.href),
+    );
+
     return (
-      <nav
-        aria-label="Navegación del complejo"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-line/80 bg-background/85 pb-safe backdrop-blur-md md:hidden"
-      >
-        <ul className="mx-auto flex w-full max-w-3xl items-center justify-around px-1">
-          {items.map((item) => {
-            const active =
-              item.href === "/panel"
-                ? pathname === "/panel"
-                : pathname.startsWith(item.href);
-            const Icon = item.icon;
-            const showPending =
-              item.href === "/panel/reservas" && pendingBookingsCount > 0;
-            return (
-              <li key={item.href} className="min-w-0 flex-1">
-                <Link
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative flex min-touch w-full flex-col items-center justify-center gap-1 py-2.5 text-center text-[10.5px] font-medium leading-none transition-colors",
-                    active
-                      ? "text-foreground"
-                      : "text-muted hover:text-foreground",
-                  )}
+      <>
+        {moreOpen ? (
+          <div
+            className="fixed inset-0 z-30 bg-black/45 backdrop-blur-[1px] md:hidden"
+            onClick={() => setMoreOpen(false)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Más opciones del complejo"
+              className="fixed inset-x-0 bottom-0 z-40 rounded-t-2xl border-t border-line bg-surface px-4 pb-safe pt-3 shadow-float"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-strong" />
+              <div className="mb-2 flex items-center justify-between px-1">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  Complejo
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(false)}
+                  aria-label="Cerrar menú"
+                  className="grid size-7 place-items-center rounded-full text-muted hover:bg-surface-raised hover:text-foreground"
                 >
-                  <span className="relative">
-                    <Icon
-                      className={cn(
-                        "size-[18px] shrink-0",
-                        active && "text-accent",
-                      )}
-                      aria-hidden
-                    />
-                    {showPending ? (
-                      <span className="absolute -right-2 -top-1 rounded-full bg-warning px-1 text-[9px] font-bold leading-3 text-background tabular-nums">
-                        {pendingBookingsCount > 99 ? "99+" : pendingBookingsCount}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="max-w-full truncate px-0.5">
-                    {item.label}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+              <ul className="space-y-1 pb-4">
+                {mobileMoreItems.map((item) => {
+                  const active = pathname.startsWith(item.href);
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={() => setMoreOpen(false)}
+                        className={cn(
+                          "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
+                          active
+                            ? "bg-surface-raised text-foreground"
+                            : "text-foreground-secondary hover:bg-surface-raised/60 hover:text-foreground",
+                        )}
+                      >
+                        <Icon
+                          className={cn(
+                            "size-4 shrink-0",
+                            active ? "text-accent" : "text-muted",
+                          )}
+                          aria-hidden
+                        />
+                        <span>{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>
+        ) : null}
+
+        <nav
+          aria-label="Navegación del complejo"
+          className="fixed inset-x-0 bottom-0 z-20 border-t border-line/80 bg-background/85 pb-safe backdrop-blur-md md:hidden"
+        >
+          <ul className="mx-auto flex w-full max-w-3xl items-center justify-around px-2">
+            {mobilePrimaryItems.map((item) => {
+              const active =
+                item.href === "/panel"
+                  ? pathname === "/panel"
+                  : pathname.startsWith(item.href);
+              const Icon = item.icon;
+              const showPending =
+                item.href === "/panel/reservas" && pendingBookingsCount > 0;
+              return (
+                <li key={item.href} className="min-w-0 flex-1">
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "relative flex min-touch w-full flex-col items-center justify-center gap-1 py-2.5 text-center text-[11px] font-medium leading-none transition-colors",
+                      active
+                        ? "text-foreground"
+                        : "text-muted hover:text-foreground",
+                    )}
+                  >
+                    <span className="relative">
+                      <Icon
+                        className={cn(
+                          "size-[18px] shrink-0",
+                          active && "text-accent",
+                        )}
+                        aria-hidden
+                      />
+                      {showPending ? (
+                        <span className="absolute -right-2 -top-1 rounded-full bg-warning px-1 text-[9px] font-bold leading-3 text-background tabular-nums">
+                          {pendingBookingsCount > 99
+                            ? "99+"
+                            : pendingBookingsCount}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+
+            <li className="min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => setMoreOpen(true)}
+                aria-expanded={moreOpen}
+                aria-haspopup="dialog"
+                className={cn(
+                  "relative flex min-touch w-full flex-col items-center justify-center gap-1 py-2.5 text-center text-[11px] font-medium leading-none transition-colors",
+                  moreActive
+                    ? "text-foreground"
+                    : "text-muted hover:text-foreground",
+                )}
+              >
+                <MoreHorizontal
+                  className={cn(
+                    "size-[18px] shrink-0",
+                    moreActive && "text-accent",
+                  )}
+                  aria-hidden
+                />
+                <span className="truncate">Más</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </>
     );
   }
 
