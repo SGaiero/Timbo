@@ -5,22 +5,48 @@ import { useEffect, useState } from "react";
 
 type Theme = "dark" | "light";
 
+function syncNativeTheme(next: Theme) {
+  const isLight = next === "light";
+  try {
+    const win = window as Window & {
+      TimboNative?: { setTheme?: (light: boolean) => void };
+    };
+    win.TimboNative?.setTheme?.(isLight);
+
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute("content", isLight ? "#f8fafc" : "#10141d");
+    }
+  } catch {
+    // Ignorar fuera de Capacitor / DOM.
+  }
+}
+
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {
     const stored = window.localStorage.getItem("timbo-theme");
-    if (stored === "light" || stored === "dark") {
-      setTheme(stored);
-      document.documentElement.dataset.theme = stored;
+    const resolved: Theme = stored === "light" ? "light" : "dark";
+    setTheme(resolved);
+    if (resolved === "light") {
+      document.documentElement.dataset.theme = "light";
+    } else {
+      delete document.documentElement.dataset.theme;
     }
+    syncNativeTheme(resolved);
   }, []);
 
   function toggle() {
     const next: Theme = theme === "dark" ? "light" : "dark";
     setTheme(next);
-    document.documentElement.dataset.theme = next;
+    if (next === "light") {
+      document.documentElement.dataset.theme = "light";
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
     window.localStorage.setItem("timbo-theme", next);
+    syncNativeTheme(next);
   }
 
   return (

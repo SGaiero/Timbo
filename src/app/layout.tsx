@@ -50,7 +50,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-const themeScript = `(function(){try{var t=localStorage.getItem("timbo-theme");if(t==="light"){document.documentElement.dataset.theme="light"}}catch(e){}})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem("timbo-theme");var isLight=t==="light";if(isLight){document.documentElement.dataset.theme="light"}if(window.TimboNative&&typeof window.TimboNative.setTheme==="function"){window.TimboNative.setTheme(isLight)}}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
