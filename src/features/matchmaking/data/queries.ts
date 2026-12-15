@@ -282,6 +282,7 @@ export async function listMyAppliedChallenges(
       )
       .in("team_id", teamIds)
       .neq("status", "withdrawn")
+      .in("challenges.status", ["open", "negotiating", "matched"])
       .order("created_at", { ascending: false })
       .limit(30);
 
@@ -476,6 +477,37 @@ export async function listChallengeInvitations(
     }));
   } catch {
     return [];
+  }
+}
+
+export async function getMyPendingChallengeInvitation(
+  challengeId: string,
+  captainTeamIds: string[],
+): Promise<{ id: string; teamId: string; teamName: string; message: string | null } | null> {
+  if (!isSupabaseConfigured || !challengeId || captainTeamIds.length === 0) {
+    return null;
+  }
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("challenge_invitations")
+      .select("id,team_id,message,teams(name)")
+      .eq("challenge_id", challengeId)
+      .in("team_id", captainTeamIds)
+      .eq("status", "pending")
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data) return null;
+
+    return {
+      id: data.id,
+      teamId: data.team_id,
+      teamName: data.teams?.name ?? "Tu equipo",
+      message: data.message,
+    };
+  } catch {
+    return null;
   }
 }
 

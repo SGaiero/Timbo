@@ -23,9 +23,11 @@ import { CancelChallengeInvitationButton } from "@/features/matchmaking/componen
 import { ChallengeSplitPaymentCard } from "@/features/matchmaking/components/challenge-split-payment-card";
 import { InviteTeamForm } from "@/features/matchmaking/components/invite-team-form";
 import { RespondApplicationForm } from "@/features/matchmaking/components/respond-application-form";
+import { RespondChallengeInvitationButtons } from "@/features/matchmaking/components/respond-challenge-invitation-buttons";
 import {
   getChallenge,
   getMatchIdByChallengeId,
+  getMyPendingChallengeInvitation,
   listChallengeInvitations,
 } from "@/features/matchmaking/data/queries";
 import { listMyTeams } from "@/features/teams/data/queries";
@@ -133,11 +135,17 @@ export default async function ChallengePage({
       !appliedTeamIds.has(team.id),
   );
 
-  const [bookings, challengeInvitations] = await Promise.all([
+  const captainTeamIds = teams
+    .filter((team) => team.role === "captain")
+    .map((team) => team.id);
+  const [bookings, challengeInvitations, pendingInvitation] = await Promise.all([
     isHomeCaptain ? listTeamBookings(challenge.teamId) : Promise.resolve([]),
     isHomeCaptain
       ? listChallengeInvitations(challenge.id)
       : Promise.resolve([]),
+    !isHomeCaptain && isOpen
+      ? getMyPendingChallengeInvitation(challenge.id, captainTeamIds)
+      : Promise.resolve(null),
   ]);
   const eligibleBookings = bookings.filter(
     (booking) =>
@@ -181,6 +189,23 @@ export default async function ChallengePage({
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">
+          {pendingInvitation ? (
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/40 bg-accent/5 p-3.5">
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-[13px] font-semibold text-foreground">
+                  Te invitaron con {pendingInvitation.teamName}
+                </p>
+                {pendingInvitation.message ? (
+                  <p className="text-xs italic text-muted">
+                    “{pendingInvitation.message}”
+                  </p>
+                ) : null}
+              </div>
+              <RespondChallengeInvitationButtons
+                invitationId={pendingInvitation.id}
+              />
+            </section>
+          ) : null}
           {isHomeCaptain && isOpen ? (
             <section
               id="invitar"

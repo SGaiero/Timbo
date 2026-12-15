@@ -378,6 +378,44 @@ export async function notifyBookingCancelled(
   return dispatchBookingEvent("cancelled", bookingId, actorId);
 }
 
+/**
+ * Envía una notificación in-app (campana) y/o push nativo a los perfiles indicados.
+ */
+export async function notifyUsersWithPush(input: {
+  profileIds: string[];
+  kind: string;
+  title: string;
+  body?: string | null;
+  href?: string | null;
+  saveInApp?: boolean;
+}): Promise<void> {
+  const uniqueIds = [...new Set(input.profileIds.filter(Boolean))];
+  if (uniqueIds.length === 0) return;
+
+  const admin = adminOrNull();
+  if (admin && input.saveInApp !== false) {
+    const rows = uniqueIds.map((profileId) => ({
+      profile_id: profileId,
+      kind: input.kind,
+      title: input.title,
+      body: input.body ?? null,
+      href: input.href ?? null,
+    }));
+    const { error } = await admin.from("user_notifications").insert(rows);
+    if (error) {
+      console.error("[notifications] error guardando user_notifications:", error.message);
+    }
+  }
+
+  after(async () => {
+    await sendPushToProfiles(uniqueIds, {
+      title: input.title,
+      body: input.body ?? "",
+      ...(input.href ? { href: input.href } : {}),
+    });
+  });
+}
+
 /** Programa un flush best-effort después de responder (el cron reintenta). */
 export function flushNotificationsSoon(limit = 25): void {
   after(() => processNotificationQueue(limit));

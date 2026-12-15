@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, CalendarCheck2, Check, X } from "lucide-react";
+import { Bell, CalendarCheck2, Check, Swords, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -159,7 +159,7 @@ export function InvitationsBell({
                 <section className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                      Reservas
+                      Avisos
                     </p>
                     <button
                       type="button"
@@ -171,7 +171,10 @@ export function InvitationsBell({
                     </button>
                   </div>
                   <ul className="space-y-2">
-                    {bookingNotifications.map((notification) => (
+                    {bookingNotifications.map((notification) => {
+                      const isMatch = notification.kind.startsWith("challenge_");
+                      const Icon = isMatch ? Swords : CalendarCheck2;
+                      return (
                       <li
                         key={notification.id}
                         className="rounded-sm border border-line bg-surface-sunken p-2.5"
@@ -185,7 +188,7 @@ export function InvitationsBell({
                             }}
                             className="flex min-w-0 items-start gap-2 text-left hover:underline"
                           >
-                            <CalendarCheck2
+                            <Icon
                               className="mt-0.5 size-3.5 shrink-0 text-accent"
                               aria-hidden
                             />
@@ -211,7 +214,8 @@ export function InvitationsBell({
                           </button>
                         </div>
                       </li>
-                    ))}
+                      );
+                    })}
                   </ul>
                 </section>
               ) : null}

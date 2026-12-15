@@ -7,6 +7,7 @@ import { businessMessage } from "@/core/errors/business-errors";
 import type { FormState } from "@/core/forms/form-state";
 import { err, ok, type Result } from "@/core/result/result";
 import { argentinaLocalToIso } from "@/core/utils/datetime";
+import { formatDate, formatTime } from "@/core/utils/format";
 import { getRequestSiteUrl } from "@/core/config/site-url";
 import {
   createChallengeSplitCheckoutPreference,
@@ -17,8 +18,27 @@ import {
   searchTeamsForChallenge,
   type TeamSearchResult,
 } from "@/features/matchmaking/data/queries";
+import { notifyUsersWithPush } from "@/features/notifications/service";
 import { createAdminClient, getServiceRoleKey } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+
+async function getTeamCaptainIds(
+  teamIds: string[],
+  excludeProfileId?: string | null,
+): Promise<string[]> {
+  const uniqueTeamIds = [...new Set(teamIds.filter(Boolean))];
+  if (uniqueTeamIds.length === 0 || !getServiceRoleKey()) return [];
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("team_members")
+    .select("profile_id")
+    .in("team_id", uniqueTeamIds)
+    .eq("member_role", "captain")
+    .eq("status", "active");
+  return [...new Set((data ?? []).map((row) => row.profile_id))].filter(
+    (id) => id !== excludeProfileId,
+  );
+}
 
 function fail(error: unknown): FormState {
   return { status: "error", message: businessMessage(error as never) };
@@ -218,6 +238,10 @@ export async function applyToChallenge(
   }
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   const { error } = await supabase.rpc("apply_to_challenge", {
     p_challenge_id: challengeId,
     p_team_id: teamId,
@@ -225,6 +249,36 @@ export async function applyToChallenge(
   });
 
   if (error) return fail(error);
+
+  if (getServiceRoleKey()) {
+    try {
+      const admin = createAdminClient();
+      const [{ data: challenge }, { data: applicantTeam }] = await Promise.all([
+        admin
+          .from("challenges")
+          .select("team_id,window_start")
+          .eq("id", challengeId)
+          .maybeSingle(),
+        admin.from("teams").select("name").eq("id", teamId).maybeSingle(),
+      ]);
+      if (challenge) {
+        const captainIds = await getTeamCaptainIds(
+          [challenge.team_id],
+          user?.id,
+        );
+        const when = `${formatDate(challenge.window_start)} · ${formatTime(challenge.window_start)}`;
+        await notifyUsersWithPush({
+          profileIds: captainIds,
+          kind: "challenge_application",
+          title: "Nueva postulación",
+          body: `${applicantTeam?.name ?? "Un equipo"} se postuló para el ${when}.`,
+          href: `/buscar-partido/${challengeId}`,
+        });
+      }
+    } catch (notifyError) {
+      console.error("[challenges] Error notificando postulación:", notifyError);
+    }
+  }
 
   revalidateChallenges(challengeId);
   return { status: "success", message: "Postulación enviada. Ahora esperá respuesta." };
@@ -240,12 +294,81 @@ export async function respondApplication(
   if (!applicationId) return { status: "error", message: "Postulación inválida." };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("respond_application", {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  let appContext: {
+    applicantTeamId: string;
+    appliedBy: string;
+    applicantTeamName: string;
+    homeTeamName: string;
+    windowStart: string;
+    resolvedChallengeId: string;
+  } | null = null;
+
+  if (getServiceRoleKey()) {
+    try {
+      const admin = createAdminClient();
+      const { data: app } = await admin
+        .from("challenge_applications")
+        .select(
+          "team_id,applied_by,challenge_id,teams(name),challenges(window_start,teams(name))",
+        )
+        .eq("id", applicationId)
+        .maybeSingle();
+      if (app?.challenges) {
+        appContext = {
+          applicantTeamId: app.team_id,
+          appliedBy: app.applied_by,
+          applicantTeamName: app.teams?.name ?? "Tu equipo",
+          homeTeamName: app.challenges.teams?.name ?? "El local",
+          windowStart: app.challenges.window_start,
+          resolvedChallengeId: app.challenge_id,
+        };
+      }
+    } catch {
+      // best effort
+    }
+  }
+
+  const { data: match, error } = await supabase.rpc("respond_application", {
     p_application_id: applicationId,
     p_accept: accept,
   });
 
   if (error) return fail(error);
+
+  if (appContext && getServiceRoleKey()) {
+    try {
+      const captainIds = await getTeamCaptainIds(
+        [appContext.applicantTeamId],
+        user?.id,
+      );
+      const recipientIds = [...new Set([...captainIds, appContext.appliedBy])].filter(
+        (id) => id !== user?.id,
+      );
+      const when = `${formatDate(appContext.windowStart)} · ${formatTime(appContext.windowStart)}`;
+      const matchId = match?.id ?? null;
+      await notifyUsersWithPush({
+        profileIds: recipientIds,
+        kind: accept
+          ? "challenge_application_accepted"
+          : "challenge_application_rejected",
+        title: accept ? "¡Postulación aceptada!" : "Postulación rechazada",
+        body: accept
+          ? `${appContext.homeTeamName} aceptó jugar contra ${appContext.applicantTeamName} el ${when}.`
+          : `${appContext.homeTeamName} eligió otra opción para el ${when}.`,
+        href: accept
+          ? matchId
+            ? `/partidos/${matchId}`
+            : `/buscar-partido/${appContext.resolvedChallengeId}`
+          : "/buscar-partido",
+      });
+    } catch (notifyError) {
+      console.error("[challenges] Error notificando respuesta:", notifyError);
+    }
+  }
 
   revalidateChallenges(challengeId || undefined);
   return {
@@ -270,12 +393,44 @@ export async function inviteTeam(
   }
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   const { error } = await supabase.rpc("invite_team_to_challenge", {
     p_challenge_id: challengeId,
     p_team_id: teamId,
   });
 
   if (error) return fail(error);
+
+  if (getServiceRoleKey()) {
+    try {
+      const admin = createAdminClient();
+      const { data: challenge } = await admin
+        .from("challenges")
+        .select("window_start,visibility,teams(name)")
+        .eq("id", challengeId)
+        .maybeSingle();
+      if (challenge) {
+        const captainIds = await getTeamCaptainIds([teamId], user?.id);
+        const when = `${formatDate(challenge.window_start)} · ${formatTime(challenge.window_start)}`;
+        await notifyUsersWithPush({
+          profileIds: captainIds,
+          kind: "challenge_invitation",
+          title:
+            challenge.visibility === "private"
+              ? "Invitación a partido privado"
+              : "Invitación a partido",
+          body: `${challenge.teams?.name ?? "Un equipo"} te invitó a jugar el ${when}.`,
+          href: `/buscar-partido/${challengeId}`,
+          saveInApp: false,
+        });
+      }
+    } catch (notifyError) {
+      console.error("[challenges] Error notificando invitación:", notifyError);
+    }
+  }
 
   revalidateChallenges(challengeId);
   return { status: "success", message: "Invitación enviada al equipo." };
@@ -290,6 +445,38 @@ export async function respondChallengeInvitation(
   }
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  let inviteContext: {
+    challengeId: string;
+    homeTeamId: string;
+    invitedTeamName: string;
+    windowStart: string;
+  } | null = null;
+
+  if (getServiceRoleKey()) {
+    try {
+      const admin = createAdminClient();
+      const { data: invite } = await admin
+        .from("challenge_invitations")
+        .select("challenge_id,teams(name),challenges(team_id,window_start)")
+        .eq("id", invitationId)
+        .maybeSingle();
+      if (invite?.challenges) {
+        inviteContext = {
+          challengeId: invite.challenge_id,
+          homeTeamId: invite.challenges.team_id,
+          invitedTeamName: invite.teams?.name ?? "El rival",
+          windowStart: invite.challenges.window_start,
+        };
+      }
+    } catch {
+      // best effort
+    }
+  }
+
   const { data, error } = await supabase.rpc("respond_challenge_invitation", {
     p_invitation_id: invitationId,
     p_accept: accept,
@@ -297,14 +484,40 @@ export async function respondChallengeInvitation(
 
   if (error) return fail(error);
 
-  revalidateChallenges();
+  if (inviteContext && getServiceRoleKey()) {
+    try {
+      const captainIds = await getTeamCaptainIds(
+        [inviteContext.homeTeamId],
+        user?.id,
+      );
+      const when = `${formatDate(inviteContext.windowStart)} · ${formatTime(inviteContext.windowStart)}`;
+      await notifyUsersWithPush({
+        profileIds: captainIds,
+        kind: accept
+          ? "challenge_invitation_accepted"
+          : "challenge_invitation_declined",
+        title: accept ? "Invitación aceptada" : "Invitación rechazada",
+        body: accept
+          ? `${inviteContext.invitedTeamName} aceptó tu invitación para el ${when}. Confirmá el partido.`
+          : `${inviteContext.invitedTeamName} rechazó tu invitación para el ${when}.`,
+        href: `/buscar-partido/${inviteContext.challengeId}`,
+      });
+    } catch (notifyError) {
+      console.error(
+        "[challenges] Error notificando respuesta a invitación:",
+        notifyError,
+      );
+    }
+  }
+
+  revalidateChallenges(inviteContext?.challengeId);
   return {
     status: "success",
     message: !accept
       ? "Invitación rechazada."
       : data?.status === "accepted"
         ? "Invitación aceptada. ¡Partido cerrado!"
-        : "Invitación aceptada. Falta que el local elija la cancha.",
+        : "Invitación aceptada. El local ya puede confirmar el partido.",
   };
 }
 
@@ -328,16 +541,88 @@ export async function cancelChallenge(challengeId: string): Promise<Result<null>
   if (!challengeId) return err("Partido inválido.");
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   const { data: challengeBefore } = await supabase
     .from("challenges")
     .select("booking_id")
     .eq("id", challengeId)
     .maybeSingle();
 
+  // Recolectamos postulantes e invitados pendientes antes de cancelar/borrar.
+  let cancelNotifyContext: {
+    recipientIds: string[];
+    homeTeamName: string;
+    windowStart: string;
+  } | null = null;
+
+  if (getServiceRoleKey()) {
+    try {
+      const admin = createAdminClient();
+      const [{ data: challengeInfo }, { data: apps }, { data: invites }] =
+        await Promise.all([
+          admin
+            .from("challenges")
+            .select("window_start,teams(name)")
+            .eq("id", challengeId)
+            .maybeSingle(),
+          admin
+            .from("challenge_applications")
+            .select("team_id,applied_by")
+            .eq("challenge_id", challengeId)
+            .neq("status", "withdrawn"),
+          admin
+            .from("challenge_invitations")
+            .select("team_id")
+            .eq("challenge_id", challengeId)
+            .eq("status", "pending"),
+        ]);
+
+      const affectedTeamIds = [
+        ...(apps ?? []).map((a) => a.team_id),
+        ...(invites ?? []).map((i) => i.team_id),
+      ];
+      const captainIds = await getTeamCaptainIds(affectedTeamIds, user?.id);
+      const applicantProfileIds = (apps ?? []).map((a) => a.applied_by);
+      const recipientIds = [...new Set([...captainIds, ...applicantProfileIds])].filter(
+        (id) => id !== user?.id,
+      );
+
+      if (challengeInfo && recipientIds.length > 0) {
+        cancelNotifyContext = {
+          recipientIds,
+          homeTeamName: challengeInfo.teams?.name ?? "El equipo local",
+          windowStart: challengeInfo.window_start,
+        };
+      }
+    } catch {
+      // best effort
+    }
+  }
+
   const { error } = await supabase.rpc("cancel_challenge", {
     p_challenge_id: challengeId,
   });
   if (error) return err(businessMessage(error));
+
+  if (cancelNotifyContext) {
+    try {
+      const when = `${formatDate(cancelNotifyContext.windowStart)} · ${formatTime(cancelNotifyContext.windowStart)}`;
+      await notifyUsersWithPush({
+        profileIds: cancelNotifyContext.recipientIds,
+        kind: "challenge_cancelled",
+        title: "Partido cancelado",
+        body: `${cancelNotifyContext.homeTeamName} canceló el partido del ${when}.`,
+        href: "/buscar-partido",
+      });
+    } catch (notifyError) {
+      console.error(
+        "[challenges] Error notificando cancelación de partido:",
+        notifyError,
+      );
+    }
+  }
 
   if (challengeBefore?.booking_id && getServiceRoleKey()) {
     try {
