@@ -146,14 +146,7 @@ export default async function MatchmakingPage({
               initialBookingId={params.bookingId ?? ""}
               defaultOpen={openCreate}
             />
-          ) : (
-            <Link
-              href="/equipos"
-              className="inline-flex h-8 items-center rounded-md border border-line bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:border-line-strong hover:bg-surface-raised"
-            >
-              Crear equipo para publicar
-            </Link>
-          )
+          ) : null
         }
       />
 
