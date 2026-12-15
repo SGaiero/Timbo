@@ -222,3 +222,108 @@
     font-size: 16px !important;
   }
 }
+
+/* ============================================================
+   Splash Loader (T. haciendo jueguitos con el punto)
+   ============================================================ */
+html[data-splash="0"] #timbo-splash {
+  display: none;
+}
+
+.timbo-splash-t {
+  display: inline-block;
+  transform-origin: bottom center;
+  animation: timbo-t-juggle 2.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.timbo-splash-ball {
+  animation: timbo-ball-juggle 2.35s linear forwards;
+  will-change: transform;
+}
+
+@keyframes timbo-t-juggle {
+  0%, 8% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  14% {
+    transform: translate3d(2px, 2px, 0) rotate(9deg);
+  }
+  22% {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+  }
+  29% {
+    transform: translate3d(0, -6px, 0) rotate(-3deg);
+  }
+  35% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  44% {
+    transform: translate3d(0, -7px, 0) rotate(3deg);
+  }
+  51% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  60% {
+    transform: translate3d(0, -6px, 0) rotate(-2deg);
+  }
+  67% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  78% {
+    transform: translate3d(1px, 1px, 0) rotate(4deg);
+  }
+  88%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes timbo-ball-juggle {
+  0%, 8% {
+    transform: translate3d(0, 0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+  14% {
+    transform: translate3d(4px, 0, 0) scale(1.08, 0.88);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  22% {
+    transform: translate3d(-24px, -78px, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.45);
+  }
+  29% {
+    transform: translate3d(-26px, -62px, 0) scale(1.12, 0.88);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.35, 1);
+  }
+  37% {
+    transform: translate3d(-26px, -100px, 0) scale(0.96, 1.04);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.45);
+  }
+  44% {
+    transform: translate3d(-24px, -63px, 0) scale(1.12, 0.88);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.35, 1);
+  }
+  52% {
+    transform: translate3d(-25px, -106px, 0) scale(0.96, 1.04);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.45);
+  }
+  60% {
+    transform: translate3d(-26px, -62px, 0) scale(1.12, 0.88);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.35, 1);
+  }
+  68% {
+    transform: translate3d(-14px, -92px, 0) scale(0.98, 1.02);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.55);
+  }
+  80% {
+    transform: translate3d(0, 0, 0) scale(1.1, 0.9);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1);
+  }
+  85% {
+    transform: translate3d(0, -6px, 0) scale(1);
+    animation-timing-function: ease-in;
+  }
+  90%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import type * as React from "react";
 import { NativeDeepLink } from "@/components/layout/native-deep-link";
 import { NavigationProgress } from "@/components/layout/navigation-progress";
+import { SplashLoader } from "@/components/layout/splash-loader";
 import { SwRegister } from "@/components/layout/sw-register";
 import "./globals.css";
 
@@ -51,7 +52,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-const themeScript = `(function(){try{var t=localStorage.getItem("timbo-theme");var isLight=t==="light";if(isLight){document.documentElement.dataset.theme="light"}if(window.TimboNative&&typeof window.TimboNative.setTheme==="function"){window.TimboNative.setTheme(isLight)}}catch(e){}})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem("timbo-theme");var isLight=t==="light";if(isLight){document.documentElement.dataset.theme="light"}if(window.TimboNative&&typeof window.TimboNative.setTheme==="function"){window.TimboNative.setTheme(isLight)}if(sessionStorage.getItem("timbo-splash-seen")==="1"){document.documentElement.dataset.splash="0"}}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Suspense fallback={null}>
           <NavigationProgress />
         </Suspense>
+        <SplashLoader />
         <SwRegister />
         <NativeDeepLink />
         {children}
