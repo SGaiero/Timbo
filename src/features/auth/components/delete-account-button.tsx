@@ -28,19 +28,19 @@ export function DeleteAccountButton() {
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5 text-right">
       <button
         type="button"
         onClick={handleDelete}
         disabled={pending}
-        className="inline-flex h-10 items-center gap-2 rounded-md border border-danger/40 px-4 text-sm font-semibold text-danger transition-colors hover:bg-danger-soft disabled:opacity-50"
+        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-danger/35 px-3 text-xs font-medium text-danger transition-colors hover:bg-danger-soft disabled:opacity-50"
       >
         {pending ? (
-          <Loader2 className="size-4 animate-spin" aria-hidden />
+          <Loader2 className="size-3.5 animate-spin" aria-hidden />
         ) : (
-          <Trash2 className="size-4" aria-hidden />
+          <Trash2 className="size-3.5" aria-hidden />
         )}
-        {pending ? "Eliminando cuenta..." : "Eliminar mi cuenta"}
+        {pending ? "Eliminando..." : "Eliminar cuenta"}
       </button>
       {error ? <p className="text-xs text-danger">{error}</p> : null}
     </div>

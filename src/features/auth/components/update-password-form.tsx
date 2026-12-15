@@ -59,12 +59,12 @@ export function UpdatePasswordForm() {
         />
       </div>
 
-      <SubmitButton
-        label="Guardar contraseña"
-        pendingLabel="Guardando..."
-        size="lg"
-        className="w-full"
-      />
+      <div className="flex justify-end pt-1">
+        <SubmitButton
+          label="Guardar contraseña"
+          pendingLabel="Guardando..."
+        />
+      </div>
 
       <FormAlert
         status={state.status === "ok" ? "success" : state.status}

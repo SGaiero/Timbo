@@ -122,8 +122,8 @@ export function ProfileForm({
       ) : null}
 
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface-sunken/40 p-4">
-          <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface-raised text-lg font-black ring-2 ring-line/60 ring-offset-2 ring-offset-surface">
+        <div className="flex items-center gap-4 border-b border-line pb-4">
+          <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface-raised text-lg font-bold text-foreground">
             {preview ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={preview} alt="" className="size-full object-cover" />
@@ -133,8 +133,8 @@ export function ProfileForm({
           </span>
 
           <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-sm font-semibold text-foreground">
-              {defaultName || "Tu foto de perfil"}
+            <p className="truncate text-sm font-semibold text-foreground">
+              {defaultName || "Tu perfil"}
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <input
@@ -148,7 +148,7 @@ export function ProfileForm({
               />
               <label
                 htmlFor="avatar"
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-line-strong hover:bg-surface-raised"
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface-sunken px-3 text-xs font-medium text-foreground transition-colors hover:border-line-strong hover:bg-surface-raised"
               >
                 <Camera className="size-3.5 text-muted" aria-hidden />
                 Cambiar foto
@@ -157,7 +157,7 @@ export function ProfileForm({
                 <button
                   type="button"
                   onClick={() => setIsCropping(true)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground-secondary transition-colors hover:border-line-strong hover:text-foreground"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface-sunken px-3 text-xs font-medium text-foreground-secondary transition-colors hover:border-line-strong hover:text-foreground"
                 >
                   <Crop className="size-3.5 text-muted" aria-hidden />
                   Reencuadrar

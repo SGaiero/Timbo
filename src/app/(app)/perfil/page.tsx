@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronRight, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -18,20 +19,17 @@ export default async function ProfilePage() {
   const cities = await listCities();
 
   return (
-    <div className="max-w-2xl space-y-8">
+    <div className="mx-auto max-w-xl space-y-5">
       <PageHeader
         title="Mi perfil"
         action={
           <Badge tone="neutral">
-            {profile.accountType === "venue" ? "Cuenta Complejo" : "Cuenta Jugador"}
+            {profile.accountType === "venue" ? "Complejo" : "Jugador"}
           </Badge>
         }
       />
 
-      <section className="space-y-4">
-        <h2 className="text-sm font-semibold text-foreground">
-          Datos personales
-        </h2>
+      <section className="rounded-xl border border-line bg-surface p-4 sm:p-5">
         <ProfileForm
           cities={cities}
           defaultName={profile.fullName}
@@ -41,34 +39,42 @@ export default async function ProfilePage() {
         />
       </section>
 
-      <section className="space-y-4 border-t border-line pt-7">
-        <h2 className="text-sm font-semibold text-foreground">Seguridad</h2>
-        <UpdatePasswordForm />
-      </section>
+      <details className="group overflow-hidden rounded-xl border border-line bg-surface">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium text-foreground transition-colors hover:bg-surface-raised/50 [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2.5">
+            <Lock className="size-4 text-muted" aria-hidden />
+            Cambiar contraseña
+          </span>
+          <ChevronDown
+            className="size-4 text-muted transition-transform duration-200 group-open:rotate-180"
+            aria-hidden
+          />
+        </summary>
+        <div className="border-t border-line px-4 py-4 sm:px-5">
+          <UpdatePasswordForm />
+        </div>
+      </details>
 
-      <section className="space-y-5 border-t border-line pt-7">
-        <h2 className="text-sm font-semibold text-foreground">
-          Cuenta y legales
-        </h2>
-
-        <div className="flex flex-wrap gap-5 text-xs">
+      <section className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="divide-y divide-line">
           <Link
             href="/terminos"
-            className="font-medium text-foreground underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
+            className="flex items-center justify-between px-4 py-3 text-xs font-medium text-foreground-secondary transition-colors hover:bg-surface-raised/50 hover:text-foreground"
           >
-            Términos y Condiciones
+            <span>Términos y Condiciones</span>
+            <ChevronRight className="size-3.5 text-muted" aria-hidden />
           </Link>
           <Link
             href="/privacidad"
-            className="font-medium text-foreground underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
+            className="flex items-center justify-between px-4 py-3 text-xs font-medium text-foreground-secondary transition-colors hover:bg-surface-raised/50 hover:text-foreground"
           >
-            Política de Privacidad
+            <span>Política de Privacidad</span>
+            <ChevronRight className="size-3.5 text-muted" aria-hidden />
           </Link>
-        </div>
-
-        <div className="rounded-lg border border-danger/25 bg-danger-soft/40 p-4">
-          <p className="mb-3 text-xs font-semibold text-danger">Eliminar cuenta</p>
-          <DeleteAccountButton />
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <span className="text-xs font-medium text-muted">Cuenta</span>
+            <DeleteAccountButton />
+          </div>
         </div>
       </section>
     </div>
