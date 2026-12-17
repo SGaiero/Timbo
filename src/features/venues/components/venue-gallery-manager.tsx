@@ -143,9 +143,12 @@ export function VenueGalleryManager({
   return (
     <section className="space-y-3 rounded-lg border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
-          Galería ({urls.length})
-        </h3>
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
+            Galería ({urls.length})
+          </h3>
+          <p className="text-[11px] text-muted">Se guardan al instante.</p>
+        </div>
         <button
           type="button"
           onClick={() => inputRef.current?.click()}

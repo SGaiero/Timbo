@@ -246,6 +246,36 @@ export async function updateVenueSettings(
   }
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { status: "error", message: "Tu sesión venció. Volvé a entrar." };
+  }
+
+  const hasServiceRole = Boolean(getServiceRoleKey());
+  const db = hasServiceRole ? createAdminClient() : supabase;
+
+  const [{ data: staff }, { data: profile }] = await Promise.all([
+    db
+      .from("venue_staff")
+      .select("staff_role")
+      .eq("venue_id", parsed.data.venueId)
+      .eq("profile_id", user.id)
+      .maybeSingle(),
+    db
+      .from("profiles")
+      .select("is_admin")
+      .eq("id", user.id)
+      .maybeSingle(),
+  ]);
+
+  if (!staff && !profile?.is_admin) {
+    return {
+      status: "error",
+      message: "No tenés permiso para editar este complejo.",
+    };
+  }
 
   const rawCoverUrl = String(formData.get("coverUrl") ?? "").trim();
   let coverUrl: string | undefined =
@@ -266,7 +296,7 @@ export async function updateVenueSettings(
     coverUrl = coverUpload.url;
   }
 
-  const { error } = await supabase
+  const { error } = await db
     .from("venues")
     .update({
       name: parsed.data.name,
