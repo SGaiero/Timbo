@@ -36,10 +36,22 @@ export default async function BookingsPage() {
 
   const bookings = await listMyBookings();
   const now = Date.now();
+  const HISTORY_BOOKING_STATUSES = new Set([
+    "cancelled",
+    "expired",
+    "completed",
+    "no_show",
+  ]);
+  const isHistoryBooking = (booking: (typeof bookings)[number]) =>
+    HISTORY_BOOKING_STATUSES.has(booking.status) ||
+    new Date(booking.endsAt).getTime() < now;
+
   const upcoming = bookings
-    .filter((booking) => new Date(booking.endsAt).getTime() >= now)
+    .filter((booking) => !isHistoryBooking(booking))
     .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
-  const past = bookings.filter((booking) => new Date(booking.endsAt).getTime() < now);
+  const past = bookings
+    .filter((booking) => isHistoryBooking(booking))
+    .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
 
   return (
     <div className="space-y-6">

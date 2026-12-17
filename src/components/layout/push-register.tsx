@@ -18,6 +18,18 @@ export function PushRegister() {
 
     async function setup() {
       try {
+        if (platform === "android") {
+          await PushNotifications.createChannel({
+            id: "default",
+            name: "Timbo",
+            description: "Notificaciones de partidos, reservas e invitaciones",
+            importance: 4,
+            visibility: 1,
+            sound: "default",
+            vibration: true,
+          }).catch(() => {});
+        }
+
         let perm = await PushNotifications.checkPermissions();
         if (perm.receive === "prompt") {
           perm = await PushNotifications.requestPermissions();
@@ -40,6 +52,22 @@ export function PushRegister() {
         );
         handles.push(regHandle);
 
+        const regErrHandle = await PushNotifications.addListener(
+          "registrationError",
+          (err) => {
+            console.warn("[PushRegister] Error de registro:", err.error);
+          },
+        );
+        handles.push(regErrHandle);
+
+        const recvHandle = await PushNotifications.addListener(
+          "pushNotificationReceived",
+          () => {
+            router.refresh();
+          },
+        );
+        handles.push(recvHandle);
+
         const actionHandle = await PushNotifications.addListener(
           "pushNotificationActionPerformed",
           (action) => {
@@ -52,8 +80,8 @@ export function PushRegister() {
         handles.push(actionHandle);
 
         await PushNotifications.register();
-      } catch {
-        // Ignorar si Firebase / APNs aún no está configurado en el binario.
+      } catch (err) {
+        console.warn("[PushRegister] No se pudo inicializar push:", err);
       }
     }
 

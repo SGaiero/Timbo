@@ -123,11 +123,34 @@ export default async function MatchmakingPage({
       endsAt: booking.endsAt,
     }));
 
+  const isHistoryChallenge = (challenge: (typeof myChallenges)[number]) =>
+    !["open", "negotiating"].includes(challenge.status) ||
+    new Date(challenge.windowEnd).getTime() < now;
+
+  const activeMyChallenges = myChallenges.filter((c) => !isHistoryChallenge(c));
+  const historyMyChallenges = myChallenges.filter((c) => isHistoryChallenge(c));
+
+  const activeAppliedChallenges = appliedChallenges.filter(
+    (item) =>
+      ["open", "negotiating", "matched"].includes(item.challengeStatus) &&
+      new Date(item.windowEnd).getTime() >= now,
+  );
+
+  const isHistoryMatch = (match: (typeof matches)[number]) =>
+    ["completed", "cancelled", "no_show"].includes(match.status) ||
+    (match.endsAt !== null && new Date(match.endsAt).getTime() < now);
+
+  const activeMatches = matches.filter((m) => !isHistoryMatch(m));
+  const historyMatches = matches.filter((m) => isHistoryMatch(m));
+
+  const historyCount = historyMyChallenges.length + historyMatches.length;
+
   const hasSidebar =
     challengeInvitations.length > 0 ||
-    appliedChallenges.length > 0 ||
-    myChallenges.length > 0 ||
-    matches.length > 0;
+    activeAppliedChallenges.length > 0 ||
+    activeMyChallenges.length > 0 ||
+    activeMatches.length > 0 ||
+    historyCount > 0;
 
   return (
     <div className="space-y-6">
@@ -374,15 +397,15 @@ export default async function MatchmakingPage({
               </section>
             ) : null}
 
-            {appliedChallenges.length > 0 ? (
+            {activeAppliedChallenges.length > 0 ? (
               <section className="overflow-hidden rounded-lg border border-line bg-surface">
                 <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
                   <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
-                    Mis postulaciones ({appliedChallenges.length})
+                    Mis postulaciones ({activeAppliedChallenges.length})
                   </span>
                 </div>
                 <ul className="divide-y divide-line">
-                  {appliedChallenges.map((item) => {
+                  {activeAppliedChallenges.map((item) => {
                     const venueLabel = item.bookingVenueName
                       ? `${item.bookingVenueName}${
                           item.bookingCourtName ? ` · ${item.bookingCourtName}` : ""
@@ -421,15 +444,15 @@ export default async function MatchmakingPage({
               </section>
             ) : null}
 
-            {myChallenges.length > 0 ? (
+            {activeMyChallenges.length > 0 ? (
               <section className="overflow-hidden rounded-lg border border-line bg-surface">
                 <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
                   <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
-                    Partidos publicados ({myChallenges.length})
+                    Partidos publicados ({activeMyChallenges.length})
                   </span>
                 </div>
                 <ul className="divide-y divide-line">
-                  {myChallenges.map((challenge) => (
+                  {activeMyChallenges.map((challenge) => (
                     <li key={challenge.id}>
                       <Link
                         href={`/buscar-partido/${challenge.id}`}
@@ -453,15 +476,15 @@ export default async function MatchmakingPage({
               </section>
             ) : null}
 
-            {matches.length > 0 ? (
+            {activeMatches.length > 0 ? (
               <section className="overflow-hidden rounded-lg border border-line bg-surface">
                 <div className="flex items-center justify-between border-b border-line bg-surface-sunken/70 px-3.5 py-2">
                   <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
-                    Mis partidos ({matches.length})
+                    Mis partidos ({activeMatches.length})
                   </span>
                 </div>
                 <ul className="divide-y divide-line">
-                  {matches.map((match) => (
+                  {activeMatches.map((match) => (
                     <li key={match.id}>
                       <Link
                         href={`/partidos/${match.id}`}
@@ -484,6 +507,61 @@ export default async function MatchmakingPage({
                   ))}
                 </ul>
               </section>
+            ) : null}
+
+            {historyCount > 0 ? (
+              <details className="group overflow-hidden rounded-lg border border-line bg-surface">
+                <summary className="flex cursor-pointer list-none items-center justify-between bg-surface-sunken/70 px-3.5 py-2 text-[11px] font-medium uppercase tracking-wider text-muted transition-colors hover:text-foreground">
+                  <span>Historial ({historyCount})</span>
+                  <ChevronRight
+                    className="size-3.5 transition-transform group-open:rotate-90"
+                    aria-hidden
+                  />
+                </summary>
+                <ul className="divide-y divide-line border-t border-line">
+                  {historyMatches.map((match) => (
+                    <li key={`match-${match.id}`}>
+                      <Link
+                        href={`/partidos/${match.id}`}
+                        className="block px-3.5 py-2.5 opacity-80 transition-colors hover:bg-surface-raised/60 hover:opacity-100"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-[13px] font-medium text-foreground">
+                            {match.homeTeamName} vs {match.awayTeamName}
+                          </p>
+                          <MatchStatusBadge status={match.status} />
+                        </div>
+                        <p className="mt-0.5 text-xs text-muted">
+                          {match.startsAt ? formatDate(match.startsAt) : "Sin fecha"}
+                          {match.courtName
+                            ? ` · ${match.venueName} · ${match.courtName}`
+                            : ""}
+                        </p>
+                      </Link>
+                    </li>
+                  ))}
+                  {historyMyChallenges.map((challenge) => (
+                    <li key={`challenge-${challenge.id}`}>
+                      <Link
+                        href={`/buscar-partido/${challenge.id}`}
+                        className="flex flex-col gap-1 px-3.5 py-2.5 opacity-80 transition-colors hover:bg-surface-raised/60 hover:opacity-100"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-medium text-foreground">
+                            {challenge.teamName}
+                          </span>
+                          <ChallengeStatusBadge status={challenge.status} />
+                        </div>
+                        <p className="text-xs tabular-nums text-muted">
+                          {formatDate(challenge.windowStart)} ·{" "}
+                          {formatTime(challenge.windowStart)}–
+                          {formatTime(challenge.windowEnd)}
+                        </p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             ) : null}
           </aside>
         ) : null}
