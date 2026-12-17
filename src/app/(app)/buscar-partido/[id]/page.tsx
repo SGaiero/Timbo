@@ -503,7 +503,9 @@ export default async function ChallengePage({
               <div className="border-t border-line px-3.5 py-2.5">
                 <CopyLinkButton
                   path={`/buscar-partido/${challenge.id}`}
-                  label={isPrivate ? "Copiar link privado" : "Compartir partido"}
+                  label={isPrivate ? "Compartir link privado" : "Compartir partido"}
+                  title={`Partido contra ${challenge.teamName}`}
+                  text={`Sumate a jugar contra ${challenge.teamName} (${formatDate(challenge.windowStart)} · ${formatTime(challenge.windowStart)}) en Timbo.`}
                 />
               </div>
             </section>

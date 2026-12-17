@@ -1,6 +1,8 @@
 import { ArrowRight, Building2, CalendarCheck, Swords, Wallet } from "lucide-react";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { NativeRootRedirect } from "@/components/layout/native-root-redirect";
 import { getCurrentProfile, homeFor } from "@/core/auth/session";
 
 export default async function RootPage() {
@@ -9,8 +11,14 @@ export default async function RootPage() {
     redirect(homeFor(profile.accountType));
   }
 
+  const cookieStore = await cookies();
+  if (cookieStore.get("timbo_native")?.value === "1") {
+    redirect("/login");
+  }
+
   return (
     <div className="min-h-screen bg-canvas text-foreground">
+      <NativeRootRedirect />
       <header className="border-b border-line bg-surface/80 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
           <Link

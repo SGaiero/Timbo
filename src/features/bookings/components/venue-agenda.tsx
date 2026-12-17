@@ -1,7 +1,7 @@
 "use client";
 
 import { Columns3, LayoutList, Lock } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/core/utils/cn";
 import { isoToArgentinaInput } from "@/core/utils/datetime";
 import { formatTime } from "@/core/utils/format";
@@ -137,6 +137,14 @@ export function VenueAgenda({
   const [viewMode, setViewMode] = useState<"grid" | "list">(() =>
     availableCourts.length >= 6 ? "list" : "grid",
   );
+  const [userPickedView, setUserPickedView] = useState(false);
+
+  useEffect(() => {
+    if (userPickedView) return;
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setViewMode("list");
+    }
+  }, [userPickedView]);
 
   if (availableCourts.length === 0) {
     return (
@@ -193,13 +201,13 @@ export function VenueAgenda({
   return (
     <div className="space-y-3">
       {availableCourts.length > 1 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => setSelectedCourtId("all")}
               className={cn(
-                "inline-flex h-7 items-center rounded-md px-2.5 text-xs font-medium transition-colors",
+                "inline-flex h-8 shrink-0 items-center rounded-full px-3 text-xs font-medium transition-colors",
                 effectiveCourtId === "all"
                   ? "bg-accent text-accent-contrast"
                   : "border border-line bg-surface-sunken text-muted hover:text-foreground",
@@ -216,7 +224,7 @@ export function VenueAgenda({
                   type="button"
                   onClick={() => setSelectedCourtId(court.id)}
                   className={cn(
-                    "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
+                    "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors",
                     active
                       ? "bg-accent text-accent-contrast"
                       : "border border-line bg-surface-sunken text-muted hover:text-foreground",
@@ -244,13 +252,32 @@ export function VenueAgenda({
           <div
             role="group"
             aria-label="Modo de vista"
-            className="inline-flex rounded-md border border-line bg-surface-sunken p-0.5"
+            className="inline-flex w-fit shrink-0 rounded-full border border-line bg-surface-sunken p-0.5"
           >
             <button
               type="button"
-              onClick={() => setViewMode("grid")}
+              onClick={() => {
+                setUserPickedView(true);
+                setViewMode("list");
+              }}
               className={cn(
-                "inline-flex h-6 items-center gap-1 rounded-sm px-2 text-[11px] font-medium transition-colors",
+                "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium transition-colors",
+                viewMode === "list"
+                  ? "bg-surface-raised text-foreground"
+                  : "text-muted hover:text-foreground",
+              )}
+            >
+              <LayoutList className="size-3" aria-hidden />
+              Lista
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setUserPickedView(true);
+                setViewMode("grid");
+              }}
+              className={cn(
+                "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium transition-colors",
                 viewMode === "grid"
                   ? "bg-surface-raised text-foreground"
                   : "text-muted hover:text-foreground",
@@ -258,19 +285,6 @@ export function VenueAgenda({
             >
               <Columns3 className="size-3" aria-hidden />
               Grilla
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
-              className={cn(
-                "inline-flex h-6 items-center gap-1 rounded-sm px-2 text-[11px] font-medium transition-colors",
-                viewMode === "list"
-                  ? "bg-surface-raised text-foreground"
-                  : "text-muted hover:text-foreground",
-              )}
-            >
-              <LayoutList className="size-3" aria-hidden />
-              Por cancha
             </button>
           </div>
         </div>

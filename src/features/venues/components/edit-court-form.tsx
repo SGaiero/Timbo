@@ -102,7 +102,9 @@ export function EditCourtForm({
         <Label htmlFor={`edit-court-photo-${court.id}`}>Foto de la cancha</Label>
         <ImagePicker
           id={`edit-court-photo-${court.id}`}
-          name="photo"
+          name="photoUrl"
+          venueId={court.venueId}
+          courtId={court.id}
           currentUrl={court.photoUrl}
           alt={court.name}
           aspect="court"

@@ -71,8 +71,7 @@ export function SplashLoader() {
           aria-hidden="true"
           className="timbo-splash-t text-foreground"
         >
-          <rect x="0" y="0" width="75" height="17.44" />
-          <rect x="27.75" y="17.44" width="19.5" height="62.56" />
+          <path d="M0 0H75V17.44H47.25V80H27.75V17.44H0Z" />
         </svg>
         <span className="timbo-splash-ball -ml-[10px] inline-block size-[20px] rounded-full bg-foreground" />
       </div>

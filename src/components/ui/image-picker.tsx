@@ -1,12 +1,14 @@
 "use client";
 
-import { Camera, ImagePlus, Loader2 } from "lucide-react";
+import { Camera, Check, ImagePlus, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/core/utils/cn";
 
 type Props = {
   id: string;
   name: string;
+  venueId: string;
+  courtId?: string;
   currentUrl?: string | null;
   alt: string;
   aspect?: "cover" | "court";
@@ -58,6 +60,8 @@ async function compressImageFile(file: File): Promise<File> {
 export function ImagePicker({
   id,
   name,
+  venueId,
+  courtId,
   currentUrl,
   alt,
   aspect = "cover",
@@ -65,7 +69,10 @@ export function ImagePicker({
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [processing, setProcessing] = useState(false);
+  const [uploadedUrl, setUploadedUrl] = useState<string>(currentUrl ?? "");
+  const [justUploaded, setJustUploaded] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     return () => {
@@ -77,32 +84,58 @@ export function ImagePicker({
     const file = event.target.files?.[0];
     if (!file) return;
 
-    setProcessing(true);
+    setError(null);
+    setJustUploaded(false);
+    setUploading(true);
+
+    const localPreview = URL.createObjectURL(file);
+    setPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return localPreview;
+    });
+
     try {
-      const compressed = await compressImageFile(file);
-      if (inputRef.current && typeof DataTransfer !== "undefined") {
-        const dt = new DataTransfer();
-        dt.items.add(compressed);
-        inputRef.current.files = dt.files;
-      }
-      const nextUrl = URL.createObjectURL(compressed);
-      setPreviewUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-        return nextUrl;
+      const prepared = await compressImageFile(file);
+      const fd = new FormData();
+      fd.append("venueId", venueId);
+      if (courtId) fd.append("courtId", courtId);
+      fd.append("file", prepared);
+
+      const response = await fetch("/api/venues/upload-image", {
+        method: "POST",
+        body: fd,
       });
+      const json = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        url?: string;
+        error?: string;
+      } | null;
+
+      if (!response.ok || !json?.ok || !json.url) {
+        setError(json?.error || "No pudimos subir la foto. Probá de nuevo.");
+        setPreviewUrl(null);
+        return;
+      }
+
+      setUploadedUrl(json.url);
+      setJustUploaded(true);
+    } catch {
+      setError("No pudimos subir la foto. Revisá tu conexión y probá de nuevo.");
+      setPreviewUrl(null);
     } finally {
-      setProcessing(false);
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
     }
   }
 
-  const displayUrl = previewUrl ?? currentUrl ?? null;
+  const displayUrl = previewUrl ?? (uploadedUrl || currentUrl || null);
 
   return (
     <div className="space-y-1.5">
+      <input type="hidden" name={name} value={uploadedUrl} />
       <input
         ref={inputRef}
         id={id}
-        name={name}
         type="file"
         accept="image/*"
         onChange={handleChange}
@@ -112,9 +145,9 @@ export function ImagePicker({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        disabled={processing}
+        disabled={uploading}
         className={cn(
-          "group relative block w-full overflow-hidden rounded-xl border border-line bg-surface-sunken text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "group relative block w-full overflow-hidden rounded-xl border border-line bg-surface-sunken text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-80",
           aspect === "cover" ? "aspect-[16/9]" : "aspect-[16/10]",
         )}
       >
@@ -124,42 +157,49 @@ export function ImagePicker({
             <img
               src={displayUrl}
               alt={alt}
-              className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              className={cn(
+                "size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]",
+                uploading && "opacity-70",
+              )}
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
             <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
-              {previewUrl ? (
-                <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-contrast shadow-sm">
+              {uploading ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+                  <Loader2 className="size-3 animate-spin" aria-hidden />
+                  Subiendo...
+                </span>
+              ) : justUploaded ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-contrast shadow-sm">
+                  <Check className="size-3" aria-hidden />
                   Lista para guardar
                 </span>
               ) : (
                 <span />
               )}
               <span className="inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md transition-colors group-hover:bg-black/80">
-                {processing ? (
-                  <Loader2 className="size-3.5 animate-spin" aria-hidden />
-                ) : (
-                  <Camera className="size-3.5" aria-hidden />
-                )}
-                {processing ? "Procesando..." : "Cambiar foto"}
+                <Camera className="size-3.5" aria-hidden />
+                Cambiar foto
               </span>
             </div>
           </>
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-2 p-4 text-center">
             <span className="grid size-11 place-items-center rounded-full bg-surface text-foreground shadow-sm ring-1 ring-line transition-transform group-hover:scale-105">
-              {processing ? (
+              {uploading ? (
                 <Loader2 className="size-5 animate-spin text-accent" aria-hidden />
               ) : (
                 <ImagePlus className="size-5 text-accent" aria-hidden />
               )}
             </span>
             <span className="text-xs font-medium text-foreground-secondary">
-              {processing ? "Procesando foto..." : emptyLabel}
+              {uploading ? "Subiendo foto..." : emptyLabel}
             </span>
           </div>
         )}
       </button>
+
+      {error ? <p className="text-xs text-danger">{error}</p> : null}
     </div>
   );
 }

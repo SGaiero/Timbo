@@ -47,6 +47,7 @@ export type CourtAvailability = {
 
 export type VenueCourt = {
   id: string;
+  venueId: string;
   name: string;
   format: FootballFormat;
   surface: CourtSurface;
@@ -301,6 +302,7 @@ async function withCourts(
     mpConnected: venue.mp_connected,
     courts: (courts ?? []).map((court) => ({
       id: court.id,
+      venueId: venue.id,
       name: court.name,
       format: court.format,
       surface: court.surface,

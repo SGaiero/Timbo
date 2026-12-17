@@ -195,7 +195,12 @@ export function InviteTeamDrawer({
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <CopyLinkButton path={`/unirse/${invite.token}`} />
+                      <CopyLinkButton
+                        path={`/unirse/${invite.token}`}
+                        label="Compartir"
+                        title="Invitación a equipo en Timbo."
+                        text="Sumate a mi equipo en Timbo."
+                      />
                       <RevokeInviteButton inviteId={invite.id} teamId={teamId} />
                     </div>
                   </li>

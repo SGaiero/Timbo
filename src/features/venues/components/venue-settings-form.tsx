@@ -26,7 +26,8 @@ export function VenueSettingsForm({ venue }: { venue: VenueDetail }) {
           <Label htmlFor={`cover-${venue.id}`}>Portada</Label>
           <ImagePicker
             id={`cover-${venue.id}`}
-            name="cover"
+            name="coverUrl"
+            venueId={venue.id}
             currentUrl={venue.coverUrl}
             alt={`Portada de ${venue.name}`}
             aspect="cover"

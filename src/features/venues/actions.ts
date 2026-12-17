@@ -247,14 +247,23 @@ export async function updateVenueSettings(
 
   const supabase = await createClient();
 
-  const coverUpload = await uploadVenueImage(
-    supabase,
-    parsed.data.venueId,
-    `${parsed.data.venueId}/cover`,
-    formData.get("cover"),
-  );
-  if (coverUpload.error) {
-    return { status: "error", message: coverUpload.error };
+  const rawCoverUrl = String(formData.get("coverUrl") ?? "").trim();
+  let coverUrl: string | undefined =
+    rawCoverUrl.startsWith("https://") || rawCoverUrl.startsWith("http://")
+      ? rawCoverUrl
+      : undefined;
+
+  if (!coverUrl) {
+    const coverUpload = await uploadVenueImage(
+      supabase,
+      parsed.data.venueId,
+      `${parsed.data.venueId}/cover`,
+      formData.get("cover"),
+    );
+    if (coverUpload.error) {
+      return { status: "error", message: coverUpload.error };
+    }
+    coverUrl = coverUpload.url;
   }
 
   const { error } = await supabase
@@ -267,7 +276,7 @@ export async function updateVenueSettings(
       auto_confirm: parsed.data.autoConfirm,
       cancellation_hours: parsed.data.cancellationHours,
       deposit_percent: parsed.data.depositPercent,
-      ...(coverUpload.url ? { cover_url: coverUpload.url } : {}),
+      ...(coverUrl ? { cover_url: coverUrl } : {}),
     })
     .eq("id", parsed.data.venueId);
 
@@ -713,9 +722,14 @@ export async function updateCourt(
 
   const supabase = await createClient();
 
-  let photoUrl: string | undefined;
+  const rawPhotoUrl = String(formData.get("photoUrl") ?? "").trim();
+  let photoUrl: string | undefined =
+    rawPhotoUrl.startsWith("https://") || rawPhotoUrl.startsWith("http://")
+      ? rawPhotoUrl
+      : undefined;
+
   const photoEntry = formData.get("photo");
-  if (photoEntry instanceof File && photoEntry.size > 0) {
+  if (!photoUrl && photoEntry instanceof File && photoEntry.size > 0) {
     const { data: courtRow } = await supabase
       .from("courts")
       .select("venue_id")

@@ -198,18 +198,18 @@ export default async function PanelBookingsPage({
       ) : null}
 
       <Card>
-        <CardContent className="gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+        <CardContent className="gap-4 p-3.5 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center justify-between gap-2 sm:justify-start">
               <Link
                 href={baseHref(previous)}
                 aria-label="Día anterior"
-                className="grid size-8 place-items-center rounded-sm border border-line text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
+                className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-surface-sunken text-muted transition-colors hover:bg-surface-raised hover:text-foreground sm:size-8 sm:rounded-sm"
               >
                 <ChevronLeft className="size-4" aria-hidden />
               </Link>
-              <div className="min-w-44 text-center">
-                <p className="text-sm font-semibold tracking-tight">
+              <div className="min-w-0 flex-1 text-center sm:min-w-44 sm:flex-none">
+                <p className="truncate text-sm font-semibold tracking-tight sm:text-base">
                   {formatDate(`${date}T12:00:00-03:00`)}
                 </p>
                 <p className="text-[11px] text-muted">
@@ -220,22 +220,26 @@ export default async function PanelBookingsPage({
               <Link
                 href={baseHref(next)}
                 aria-label="Día siguiente"
-                className="grid size-8 place-items-center rounded-sm border border-line text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
+                className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-surface-sunken text-muted transition-colors hover:bg-surface-raised hover:text-foreground sm:size-8 sm:rounded-sm"
               >
                 <ChevronRight className="size-4" aria-hidden />
               </Link>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <Link
                 href={baseHref(today)}
-                className="inline-flex h-8 items-center rounded-sm border border-line px-3 text-xs font-medium transition-colors hover:bg-surface-raised"
+                className={
+                  date === today
+                    ? "inline-flex h-9 shrink-0 items-center rounded-xl border border-accent/40 bg-accent-soft px-3.5 text-xs font-semibold text-accent sm:h-8 sm:rounded-sm sm:px-3"
+                    : "inline-flex h-9 shrink-0 items-center rounded-xl border border-line bg-surface-sunken px-3.5 text-xs font-medium transition-colors hover:bg-surface-raised sm:h-8 sm:rounded-sm sm:px-3"
+                }
               >
                 Hoy
               </Link>
               <form
                 action="/panel/reservas"
-                className="flex items-center gap-1.5"
+                className="flex min-w-0 flex-1 items-center gap-1.5 sm:flex-none"
               >
                 <input type="hidden" name="venue" value={selected.id} />
                 <input
@@ -243,11 +247,11 @@ export default async function PanelBookingsPage({
                   name="date"
                   defaultValue={date}
                   aria-label="Ir a una fecha"
-                  className="h-8 rounded-sm border border-line bg-surface-sunken px-2 text-base text-foreground md:text-xs"
+                  className="h-9 min-w-0 flex-1 rounded-xl border border-line bg-surface-sunken px-2.5 text-sm text-foreground sm:h-8 sm:flex-none sm:rounded-sm sm:px-2 sm:text-xs"
                 />
                 <button
                   type="submit"
-                  className="inline-flex h-8 items-center rounded-sm border border-line bg-surface-raised px-3 text-xs font-medium transition-colors hover:border-line-strong"
+                  className="inline-flex h-9 shrink-0 items-center rounded-xl border border-line bg-surface-raised px-3.5 text-xs font-medium transition-colors hover:border-line-strong sm:h-8 sm:rounded-sm sm:px-3"
                 >
                   Ir
                 </button>
@@ -255,9 +259,10 @@ export default async function PanelBookingsPage({
             </div>
           </div>
 
-          <div className="grid grid-cols-7 gap-1.5">
+          <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
             {week.map((day) => {
               const active = day === date;
+              const isToday = day === today;
               const count = counts.get(day) ?? 0;
               return (
                 <Link
@@ -265,23 +270,25 @@ export default async function PanelBookingsPage({
                   href={baseHref(day)}
                   className={
                     active
-                      ? "flex flex-col items-center gap-0.5 rounded-sm bg-accent px-1 py-2 text-accent-contrast"
-                      : "flex flex-col items-center gap-0.5 rounded-sm border border-line bg-surface-sunken/50 px-1 py-2 text-muted transition-colors hover:border-line-strong hover:text-foreground"
+                      ? "flex flex-col items-center gap-0.5 rounded-xl bg-accent px-1 py-2 text-accent-contrast shadow-sm sm:rounded-sm"
+                      : isToday
+                        ? "flex flex-col items-center gap-0.5 rounded-xl border border-accent/50 bg-accent-soft/50 px-1 py-2 text-foreground transition-colors sm:rounded-sm"
+                        : "flex flex-col items-center gap-0.5 rounded-xl border border-line/80 bg-surface-sunken/50 px-1 py-2 text-muted transition-colors hover:border-line-strong hover:text-foreground sm:rounded-sm"
                   }
                 >
-                  <span className="text-[10px] font-semibold uppercase tracking-wide">
-                    {WEEKDAYS_SHORT[weekdayOf(day)]}
+                  <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">
+                    {WEEKDAYS_SHORT[weekdayOf(day)]?.slice(0, 2)}
                   </span>
-                  <span className="text-sm font-bold tabular-nums">
+                  <span className="text-sm font-bold tabular-nums leading-tight">
                     {Number(day.slice(8, 10))}
                   </span>
                   <span
                     className={
                       active
-                        ? "text-[10px] font-semibold"
+                        ? "mt-0.5 text-[10px] font-semibold leading-none"
                         : count > 0
-                          ? "text-[10px] font-semibold text-accent"
-                          : "text-[10px] text-muted"
+                          ? "mt-0.5 text-[10px] font-semibold leading-none text-accent"
+                          : "mt-0.5 text-[10px] leading-none text-muted/60"
                     }
                   >
                     {count > 0 ? `${count}` : "·"}
@@ -291,20 +298,20 @@ export default async function PanelBookingsPage({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-[11px] text-muted">
-            <span className="inline-flex items-center gap-1.5">
+          <div className="flex items-center gap-3 overflow-x-auto pb-0.5 text-[11px] text-muted [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <span className="inline-flex shrink-0 items-center gap-1.5">
               <span className="size-2 rounded-full bg-info" />
-              50% · Esperando rival
+              50% · Rival
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex shrink-0 items-center gap-1.5">
               <span className="size-2 rounded-full bg-warning" />
               Pendiente
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex shrink-0 items-center gap-1.5">
               <span className="size-2 rounded-full bg-accent" />
               Confirmada
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex shrink-0 items-center gap-1.5">
               <span className="size-2 rounded-full border border-dashed border-muted" />
               Bloqueo
             </span>
