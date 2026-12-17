@@ -73,7 +73,9 @@ export default async function PanelCourtsPage() {
             key={venue.id}
             venueId={venue.id}
             venueName={venue.name}
-            showVenueTitle={details.length > 1}
+            venueAddress={venue.address}
+            venueCoverUrl={venue.coverUrl}
+            showVenueTitle
             courts={venue.courts}
             blackouts={blackoutsByVenue.get(venue.id) ?? []}
           />

@@ -10,6 +10,8 @@ import { formatARS } from "@/core/utils/format";
 import { todayInArgentina, weekdayLabel } from "@/core/utils/datetime";
 import { AvailabilityPicker } from "@/features/bookings/components/availability-picker";
 import { listMyTeams } from "@/features/teams/data/queries";
+import { VenuePhotoGallery } from "@/features/venues/components/venue-photo-gallery";
+import { listVenueGalleryUrls } from "@/features/venues/data/gallery";
 import { getVenueBySlug } from "@/features/venues/data/queries";
 
 export const metadata: Metadata = { title: "Complejo" };
@@ -34,7 +36,10 @@ export default async function VenuePage({
   if (!venue) notFound();
 
   const user = await getSessionUser();
-  const myTeams = user ? await listMyTeams() : [];
+  const [myTeams, galleryUrls] = await Promise.all([
+    user ? listMyTeams() : Promise.resolve([]),
+    listVenueGalleryUrls(venue.id),
+  ]);
   const captainTeams = myTeams.filter((team) => team.role === "captain");
   const today = todayInArgentina();
   const defaultDate =
@@ -65,16 +70,11 @@ export default async function VenuePage({
           className="mb-3"
         />
 
-        {venue.coverUrl ? (
-          <div className="mb-4 overflow-hidden rounded-xl border border-line bg-surface-sunken">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={venue.coverUrl}
-              alt={venue.name}
-              className="h-44 w-full object-cover sm:h-56"
-            />
-          </div>
-        ) : null}
+        <VenuePhotoGallery
+          venueName={venue.name}
+          coverUrl={venue.coverUrl}
+          galleryUrls={galleryUrls}
+        />
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-muted">
           <span className="inline-flex items-center gap-1.5">

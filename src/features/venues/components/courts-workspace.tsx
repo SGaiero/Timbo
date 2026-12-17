@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarX2, Plus, SlidersHorizontal, X } from "lucide-react";
+import { Building2, CalendarX2, Plus, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { FormatBadge } from "@/components/domain/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -50,12 +50,16 @@ function summarizeHours(court: VenueCourt): string {
 export function CourtsWorkspace({
   venueId,
   venueName,
+  venueAddress,
+  venueCoverUrl,
   showVenueTitle,
   courts,
   blackouts,
 }: {
   venueId: string;
   venueName: string;
+  venueAddress?: string | null;
+  venueCoverUrl?: string | null;
   showVenueTitle: boolean;
   courts: VenueCourt[];
   blackouts: VenueBlackout[];
@@ -97,19 +101,38 @@ export function CourtsWorkspace({
     Boolean(selectedCourt) || creatingCourt || viewingBlackouts;
 
   return (
-    <div className="space-y-4">
+    <section className="space-y-3.5 rounded-2xl border border-line bg-surface-sunken/35 p-3.5 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          {showVenueTitle ? (
-            <h2 className="text-base font-semibold tracking-tight">
-              {venueName}
-            </h2>
+        <div className="flex min-w-0 items-center gap-3">
+          {venueCoverUrl ? (
+            <div className="size-10 shrink-0 overflow-hidden rounded-xl border border-line bg-surface">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={venueCoverUrl}
+                alt={venueName}
+                className="size-full object-cover"
+              />
+            </div>
           ) : (
-            <p className="text-xs text-muted">
-              {courts.length}{" "}
-              {courts.length === 1 ? "cancha registrada" : "canchas registradas"}
-            </p>
+            <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-surface text-accent">
+              <Building2 className="size-4.5" aria-hidden />
+            </div>
           )}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              {showVenueTitle ? (
+                <h2 className="truncate text-base font-semibold tracking-tight text-foreground">
+                  {venueName}
+                </h2>
+              ) : null}
+              <Badge tone="neutral">
+                {courts.length} {courts.length === 1 ? "cancha" : "canchas"}
+              </Badge>
+            </div>
+            {venueAddress ? (
+              <p className="truncate text-xs text-muted">{venueAddress}</p>
+            ) : null}
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -268,6 +291,7 @@ export function CourtsWorkspace({
                       <FormatBadge format={selectedCourt.format} />
                     </div>
                     <p className="mt-0.5 text-xs text-muted">
+                      {venueName} ·{" "}
                       {surfaceLabels[selectedCourt.surface] ?? selectedCourt.surface}
                       {selectedCourt.isCovered ? " · Techada" : ""}
                     </p>
@@ -467,6 +491,6 @@ export function CourtsWorkspace({
           </aside>
         </div>
       ) : null}
-    </div>
+    </section>
   );
 }
