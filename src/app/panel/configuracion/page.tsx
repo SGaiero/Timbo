@@ -6,7 +6,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { listCities } from "@/features/profile/data/queries";
 import { CreateVenueForm } from "@/features/venues/components/create-venue-form";
-import { VenueGalleryManager } from "@/features/venues/components/venue-gallery-manager";
 import { VenueSettingsForm } from "@/features/venues/components/venue-settings-form";
 import { listVenueGalleryUrls } from "@/features/venues/data/gallery";
 import {
@@ -113,11 +112,9 @@ export default async function PanelSettingsPage({
                 </div>
               </div>
 
-              <VenueSettingsForm venue={venue} />
-              <VenueGalleryManager
-                venueId={venue.id}
-                venueName={venue.name}
-                initialUrls={galleryByVenue.get(venue.id) ?? []}
+              <VenueSettingsForm
+                venue={venue}
+                galleryUrls={galleryByVenue.get(venue.id) ?? []}
               />
             </div>
           ))}

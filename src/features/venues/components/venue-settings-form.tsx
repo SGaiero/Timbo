@@ -8,9 +8,16 @@ import { Select, Textarea } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialFormState } from "@/core/forms/form-state";
 import { updateVenueSettings } from "@/features/venues/actions";
+import { VenueGalleryManager } from "@/features/venues/components/venue-gallery-manager";
 import type { VenueDetail } from "@/features/venues/data/queries";
 
-export function VenueSettingsForm({ venue }: { venue: VenueDetail }) {
+export function VenueSettingsForm({
+  venue,
+  galleryUrls = [],
+}: {
+  venue: VenueDetail;
+  galleryUrls?: string[];
+}) {
   const [state, formAction] = useActionState(updateVenueSettings, initialFormState);
 
   return (
@@ -132,7 +139,13 @@ export function VenueSettingsForm({ venue }: { venue: VenueDetail }) {
         </label>
       </section>
 
-      <div className="space-y-3">
+      <VenueGalleryManager
+        venueId={venue.id}
+        venueName={venue.name}
+        initialUrls={galleryUrls}
+      />
+
+      <div className="space-y-3 pt-1">
         <FormAlert status={state.status} message={state.message} />
         <SubmitButton label="Guardar cambios" pendingLabel="Guardando..." />
       </div>
