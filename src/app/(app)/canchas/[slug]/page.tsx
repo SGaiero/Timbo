@@ -50,6 +50,51 @@ export default async function VenuePage({
     [venue.name, venue.address, venue.cityName].filter(Boolean).join(", "),
   )}`;
 
+  const uniquePhotos = new Set<string>();
+  if (venue.coverUrl) uniquePhotos.add(venue.coverUrl);
+  for (const url of galleryUrls) {
+    if (url) uniquePhotos.add(url);
+  }
+  const hasSinglePhoto = uniquePhotos.size === 1;
+
+  const metaItems = (
+    <>
+      <span className="inline-flex items-center gap-1.5">
+        <MapPin className="size-3.5 shrink-0 text-accent" aria-hidden />
+        <span>
+          {venue.address}
+          {venue.cityName ? ` · ${venue.cityName}` : ""}
+        </span>
+        <Link
+          href={mapsUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="ml-1 font-medium text-accent hover:underline"
+        >
+          Mapa
+        </Link>
+      </span>
+      {venue.phone ? (
+        <a
+          href={`tel:${venue.phone}`}
+          className="inline-flex items-center gap-1.5 hover:text-foreground"
+        >
+          <Phone className="size-3.5 shrink-0 text-accent" aria-hidden />
+          {venue.phone}
+        </a>
+      ) : null}
+      <span className="inline-flex items-center gap-1.5">
+        <Clock className="size-3.5 shrink-0 text-accent" aria-hidden />
+        Cancelación sin cargo hasta {venue.cancellationHours} h antes
+      </span>
+      {venue.mpConnected && venue.depositPercent < 100 ? (
+        <span className="inline-flex w-fit items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
+          Seña online {venue.depositPercent}%
+        </span>
+      ) : null}
+    </>
+  );
+
   return (
     <div className="space-y-6">
       <div>
@@ -61,54 +106,53 @@ export default async function VenuePage({
           Canchas
         </Link>
 
-        <PageHeader
-          title={venue.name}
-          {...(venue.description ? { description: venue.description } : {})}
-          {...(isPublished
-            ? {}
-            : { action: <VenueStatusBadge status={venue.status} /> })}
-          className="mb-3"
-        />
+        {hasSinglePhoto ? (
+          <div className="grid gap-4 rounded-2xl border border-line bg-surface p-3 sm:p-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:items-center md:gap-6">
+            <VenuePhotoGallery
+              venueName={venue.name}
+              coverUrl={venue.coverUrl}
+              galleryUrls={galleryUrls}
+              variant="single"
+            />
+            <div className="space-y-3 px-1 pb-1 md:px-0 md:pb-0">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                  {venue.name}
+                </h1>
+                {!isPublished ? <VenueStatusBadge status={venue.status} /> : null}
+              </div>
+              {venue.description ? (
+                <p className="text-sm leading-relaxed text-muted">
+                  {venue.description}
+                </p>
+              ) : null}
+              <div className="flex flex-col gap-2 pt-1 text-xs text-muted">
+                {metaItems}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <PageHeader
+              title={venue.name}
+              {...(venue.description ? { description: venue.description } : {})}
+              {...(isPublished
+                ? {}
+                : { action: <VenueStatusBadge status={venue.status} /> })}
+              className="mb-0"
+            />
 
-        <VenuePhotoGallery
-          venueName={venue.name}
-          coverUrl={venue.coverUrl}
-          galleryUrls={galleryUrls}
-        />
+            <VenuePhotoGallery
+              venueName={venue.name}
+              coverUrl={venue.coverUrl}
+              galleryUrls={galleryUrls}
+            />
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin className="size-3.5 text-accent" aria-hidden />
-            {venue.address}
-            {venue.cityName ? ` · ${venue.cityName}` : ""}
-            <Link
-              href={mapsUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="ml-1 font-medium text-accent hover:underline"
-            >
-              Mapa
-            </Link>
-          </span>
-          {venue.phone ? (
-            <a
-              href={`tel:${venue.phone}`}
-              className="inline-flex items-center gap-1.5 hover:text-foreground"
-            >
-              <Phone className="size-3.5 text-accent" aria-hidden />
-              {venue.phone}
-            </a>
-          ) : null}
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="size-3.5 text-accent" aria-hidden />
-            Cancelación sin cargo hasta {venue.cancellationHours} h antes
-          </span>
-          {venue.mpConnected && venue.depositPercent < 100 ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
-              Seña online {venue.depositPercent}%
-            </span>
-          ) : null}
-        </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-muted">
+              {metaItems}
+            </div>
+          </div>
+        )}
       </div>
 
       {!isPublished ? (

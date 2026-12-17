@@ -8,10 +8,12 @@ export function VenuePhotoGallery({
   venueName,
   coverUrl,
   galleryUrls,
+  variant = "grid",
 }: {
   venueName: string;
   coverUrl: string | null;
   galleryUrls: string[];
+  variant?: "grid" | "single";
 }) {
   const photos = useMemo(() => {
     const unique = new Set<string>();
@@ -47,47 +49,142 @@ export function VenuePhotoGallery({
 
   const mainPhoto = photos[0]!;
   const extraPhotos = photos.slice(1);
+  const desktopSidePhotos = extraPhotos.slice(0, 4);
 
   return (
-    <div className="mb-4 space-y-2">
-      <button
-        type="button"
-        onClick={() => setLightboxIndex(0)}
-        className="group relative block w-full overflow-hidden rounded-xl border border-line bg-surface-sunken text-left"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={mainPhoto}
-          alt={venueName}
-          className="h-48 w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] sm:h-64"
-        />
-        {photos.length > 1 ? (
-          <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
-            <Images className="size-3.5" aria-hidden />
-            {photos.length} fotos
-          </span>
-        ) : null}
-      </button>
-
-      {extraPhotos.length > 0 ? (
-        <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {extraPhotos.map((url, idx) => (
+    <>
+      {variant === "single" || photos.length === 1 ? (
+        <button
+          type="button"
+          onClick={() => setLightboxIndex(0)}
+          className="group relative block w-full overflow-hidden rounded-2xl border border-line bg-surface-sunken text-left"
+        >
+          <div className="aspect-[16/10] w-full max-h-[380px]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={mainPhoto}
+              alt={venueName}
+              className="size-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
+            />
+          </div>
+          {photos.length > 1 ? (
+            <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">
+              <Images className="size-3.5" aria-hidden />
+              {photos.length} fotos
+            </span>
+          ) : null}
+        </button>
+      ) : photos.length === 2 ? (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {photos.map((url, idx) => (
             <button
               key={url}
               type="button"
-              onClick={() => setLightboxIndex(idx + 1)}
-              className="relative size-20 shrink-0 overflow-hidden rounded-lg border border-line bg-surface-sunken transition-transform hover:scale-[1.02] sm:h-20 sm:w-28"
+              onClick={() => setLightboxIndex(idx)}
+              className="group relative aspect-[16/10] overflow-hidden rounded-2xl border border-line bg-surface-sunken"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={url}
-                alt={`${venueName} foto ${idx + 2}`}
-                className="size-full object-cover"
+                alt={`${venueName} foto ${idx + 1}`}
+                className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
               />
             </button>
           ))}
         </div>
-      ) : null}
+      ) : (
+        <div className="space-y-2">
+          {/* Desktop bento grid */}
+          <div className="relative hidden gap-2 overflow-hidden rounded-2xl border border-line bg-surface-sunken md:grid md:h-[360px] md:grid-cols-4 md:grid-rows-2">
+            <button
+              type="button"
+              onClick={() => setLightboxIndex(0)}
+              className="group relative col-span-2 row-span-2 overflow-hidden"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={mainPhoto}
+                alt={venueName}
+                className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              />
+            </button>
+
+            {desktopSidePhotos.map((url, idx) => {
+              const spanClass =
+                desktopSidePhotos.length === 2
+                  ? "col-span-2 row-span-1"
+                  : desktopSidePhotos.length === 3 && idx === 0
+                    ? "col-span-2 row-span-1"
+                    : "col-span-1 row-span-1";
+              return (
+                <button
+                  key={url}
+                  type="button"
+                  onClick={() => setLightboxIndex(idx + 1)}
+                  className={cn(
+                    "group relative overflow-hidden",
+                    spanClass,
+                  )}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={url}
+                    alt={`${venueName} foto ${idx + 2}`}
+                    className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  />
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={() => setLightboxIndex(0)}
+              className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md transition-colors hover:bg-black/85"
+            >
+              <Images className="size-3.5" aria-hidden />
+              Ver las {photos.length} fotos
+            </button>
+          </div>
+
+          {/* Mobile hero + thumbnail strip */}
+          <div className="space-y-2 md:hidden">
+            <button
+              type="button"
+              onClick={() => setLightboxIndex(0)}
+              className="group relative block aspect-[16/10] w-full overflow-hidden rounded-2xl border border-line bg-surface-sunken text-left"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={mainPhoto}
+                alt={venueName}
+                className="size-full object-cover"
+              />
+              <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+                <Images className="size-3" aria-hidden />
+                {photos.length} fotos
+              </span>
+            </button>
+
+            <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {extraPhotos.map((url, idx) => (
+                <button
+                  key={url}
+                  type="button"
+                  onClick={() => setLightboxIndex(idx + 1)}
+                  className="relative size-20 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-sunken"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={url}
+                    alt={`${venueName} foto ${idx + 2}`}
+                    className="size-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {lightboxIndex !== null ? (
         <div
@@ -178,6 +275,6 @@ export function VenuePhotoGallery({
           ) : null}
         </div>
       ) : null}
-    </div>
+    </>
   );
 }
