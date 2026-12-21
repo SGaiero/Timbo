@@ -20,8 +20,8 @@ export function TournamentBracket({
   const rounds = Array.from({ length: maxRound }, (_, i) => i + 1);
 
   return (
-    <div className="overflow-x-auto pb-2">
-      <div className="flex min-w-max items-stretch gap-4">
+    <div className="overflow-x-auto pb-2 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex min-w-max items-stretch gap-3 sm:gap-4">
         {rounds.map((round) => {
           const roundMatches = matches
             .filter((m) => m.round === round)
@@ -29,7 +29,10 @@ export function TournamentBracket({
           const label = getRoundLabel("knockout", round, maxRound);
 
           return (
-            <div key={round} className="flex w-56 shrink-0 flex-col gap-3">
+            <div
+              key={round}
+              className="flex w-[220px] shrink-0 snap-start flex-col gap-3 sm:w-56"
+            >
               <p className="rounded-md bg-surface-sunken px-2.5 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted">
                 {label}
               </p>

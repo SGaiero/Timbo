@@ -1,12 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { Check, Sparkles, Trash2, X } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import {
+  CalendarClock,
+  Check,
+  ChevronRight,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { cn } from "@/core/utils/cn";
+import { formatDateTime } from "@/core/utils/format";
 import {
   deleteTournament,
   generateTournamentFixture,
@@ -28,12 +37,10 @@ import {
 function MatchAdminRow({
   tournament,
   match,
-  maxRound,
   onFeedback,
 }: {
   tournament: TournamentDetail;
   match: TournamentMatchEntry;
-  maxRound: number;
   onFeedback: (status: "success" | "error", message: string) => void;
 }) {
   const [homeScore, setHomeScore] = useState(
@@ -47,6 +54,7 @@ function MatchAdminRow({
   const [scheduledAt, setScheduledAt] = useState(
     match.scheduledAt ? match.scheduledAt.slice(0, 16) : "",
   );
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   if (match.status === "bye") return null;
@@ -56,6 +64,11 @@ function MatchAdminRow({
     homeScore !== "" &&
     awayScore !== "" &&
     Number(homeScore) === Number(awayScore);
+
+  const scoreChanged =
+    homeScore !== (match.homeScore !== null ? String(match.homeScore) : "") ||
+    awayScore !== (match.awayScore !== null ? String(match.awayScore) : "") ||
+    (isDraw && winnerId !== (match.winnerTeamId ?? ""));
 
   function saveResult() {
     if (homeScore === "" || awayScore === "") {
@@ -93,60 +106,143 @@ function MatchAdminRow({
         onFeedback("error", result.error);
         return;
       }
+      setScheduleOpen(false);
       onFeedback("success", "Horario actualizado.");
     });
   }
 
+  const homeWon =
+    match.status === "played" &&
+    match.homeTeamId !== null &&
+    match.winnerTeamId === match.homeTeamId;
+  const awayWon =
+    match.status === "played" &&
+    match.awayTeamId !== null &&
+    match.winnerTeamId === match.awayTeamId;
+
   return (
-    <li className="space-y-2.5 p-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-          {getRoundLabel(tournament.tournamentType, match.round, maxRound)}
-        </span>
-        {match.status === "played" ? (
-          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
-            Jugado
+    <li className="px-3.5 py-3 sm:px-4 sm:py-2.5">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        {/* Cruce y resultado en una línea */}
+        <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+          <span
+            className={cn(
+              "truncate text-right text-[13px]",
+              !match.homeTeamName
+                ? "italic text-muted"
+                : homeWon
+                  ? "font-semibold text-foreground"
+                  : "font-medium text-foreground-secondary",
+            )}
+          >
+            {match.homeTeamName ?? "A definir"}
           </span>
-        ) : null}
-      </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-        <span className="truncate text-right text-xs font-medium text-foreground sm:text-sm">
-          {match.homeTeamName ?? "A definir"}
-        </span>
-        <div className="flex items-center gap-1">
-          <Input
-            type="number"
-            min={0}
-            value={homeScore}
-            disabled={!canScore || pending}
-            onChange={(e) => setHomeScore(e.target.value)}
-            aria-label="Goles local"
-            className="h-8 w-12 px-1.5 text-center text-xs tabular-nums"
-          />
-          <span className="text-xs text-muted">-</span>
-          <Input
-            type="number"
-            min={0}
-            value={awayScore}
-            disabled={!canScore || pending}
-            onChange={(e) => setAwayScore(e.target.value)}
-            aria-label="Goles visitante"
-            className="h-8 w-12 px-1.5 text-center text-xs tabular-nums"
-          />
+          {canScore ? (
+            <div className="flex items-center gap-1">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                value={homeScore}
+                disabled={pending}
+                onChange={(e) => setHomeScore(e.target.value)}
+                aria-label={`Goles de ${match.homeTeamName}`}
+                className="h-9 w-11 rounded-md border border-line bg-surface-sunken text-center text-base font-semibold tabular-nums text-foreground transition-colors [appearance:textfield] focus:border-accent focus:outline-none sm:h-7 sm:w-10 sm:text-xs [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+              <span className="text-[11px] text-muted">–</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                value={awayScore}
+                disabled={pending}
+                onChange={(e) => setAwayScore(e.target.value)}
+                aria-label={`Goles de ${match.awayTeamName}`}
+                className="h-9 w-11 rounded-md border border-line bg-surface-sunken text-center text-base font-semibold tabular-nums text-foreground transition-colors [appearance:textfield] focus:border-accent focus:outline-none sm:h-7 sm:w-10 sm:text-xs [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+            </div>
+          ) : (
+            <span className="rounded-md bg-surface-sunken px-2 py-0.5 text-[11px] text-muted">
+              vs
+            </span>
+          )}
+
+          <span
+            className={cn(
+              "truncate text-left text-[13px]",
+              !match.awayTeamName
+                ? "italic text-muted"
+                : awayWon
+                  ? "font-semibold text-foreground"
+                  : "font-medium text-foreground-secondary",
+            )}
+          >
+            {match.awayTeamName ?? "A definir"}
+          </span>
         </div>
-        <span className="truncate text-left text-xs font-medium text-foreground sm:text-sm">
-          {match.awayTeamName ?? "A definir"}
-        </span>
+
+        {/* Acciones compactas (ancho fijo para alinear todos los marcadores) */}
+        <div className="flex shrink-0 items-center justify-end gap-1.5">
+          <button
+            type="button"
+            onClick={() => setScheduleOpen((v) => !v)}
+            aria-expanded={scheduleOpen}
+            aria-label="Programar horario y cancha"
+            title="Horario y cancha"
+            className={cn(
+              "grid size-9 place-items-center rounded-md border transition-colors sm:size-7",
+              scheduleOpen || match.scheduledAt || match.courtName
+                ? "border-accent/40 bg-accent-soft text-accent"
+                : "border-line bg-surface text-muted hover:border-line-strong hover:text-foreground",
+            )}
+          >
+            <CalendarClock className="size-4 sm:size-3.5" aria-hidden />
+          </button>
+
+          {canScore ? (
+            <Button
+              type="button"
+              variant={scoreChanged || match.status !== "played" ? "primary" : "secondary"}
+              disabled={pending}
+              onClick={saveResult}
+              className="h-9 min-w-[84px] gap-1 rounded-md px-2.5 text-xs font-medium sm:h-7 sm:min-w-0 sm:w-[76px] sm:px-2 sm:text-[11px]"
+            >
+              <Check className="size-3.5 sm:size-3" aria-hidden />
+              {match.status === "played" && !scoreChanged ? "Jugado" : "Guardar"}
+            </Button>
+          ) : (
+            <span className="inline-flex h-9 min-w-[84px] items-center justify-center rounded-md bg-surface-sunken/70 text-[11px] font-medium text-muted sm:h-7 sm:min-w-0 sm:w-[76px] sm:text-[10px]">
+              Pendiente
+            </span>
+          )}
+        </div>
       </div>
 
+      {/* Horario y cancha debajo del cruce sin correr el marcador */}
+      {(match.scheduledAt || match.courtName) && !scheduleOpen ? (
+        <div className="mt-1.5 flex justify-center sm:mt-1 sm:pr-[112px]">
+          <button
+            type="button"
+            onClick={() => setScheduleOpen(true)}
+            className="text-[11px] text-muted transition-colors hover:text-foreground"
+            title="Editar horario y cancha"
+          >
+            {match.scheduledAt ? formatDateTime(match.scheduledAt) : ""}
+            {match.scheduledAt && match.courtName ? " · " : ""}
+            {match.courtName ?? ""}
+          </button>
+        </div>
+      ) : null}
+
+      {/* Desempate por penales solo cuando hay empate en knockout */}
       {tournament.tournamentType === "knockout" && isDraw && canScore ? (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-muted">Ganador por penales:</span>
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2 rounded-lg bg-surface-sunken/60 px-3 py-2 text-xs sm:py-1.5">
+          <span className="text-muted">Penales · avanza:</span>
           <Select
             value={winnerId}
             onChange={(e) => setWinnerId(e.target.value)}
-            className="h-8 w-auto min-w-36 text-xs"
+            className="h-9 w-full text-base sm:h-7 sm:w-auto sm:min-w-36 sm:text-xs"
           >
             <option value="">Elegir equipo...</option>
             <option value={match.homeTeamId ?? ""}>{match.homeTeamName}</option>
@@ -155,47 +251,40 @@ function MatchAdminRow({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        <Input
-          type="datetime-local"
-          value={scheduledAt}
-          onChange={(e) => setScheduledAt(e.target.value)}
-          className="h-8 w-auto min-w-44 text-xs"
-        />
-        {tournament.venueCourts.length > 0 ? (
-          <Select
-            value={courtId}
-            onChange={(e) => setCourtId(e.target.value)}
-            className="h-8 w-auto min-w-32 text-xs"
-          >
-            <option value="">Sin cancha</option>
-            {tournament.venueCourts.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-        ) : null}
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={pending}
-          onClick={saveSchedule}
-          className="h-8 px-2.5 text-xs"
-        >
-          Guardar horario
-        </Button>
-        {canScore ? (
+      {/* Panel plegable de horario y cancha */}
+      {scheduleOpen ? (
+        <div className="mt-2 grid grid-cols-1 gap-2 rounded-lg border border-line bg-surface-sunken/50 p-2.5 sm:flex sm:flex-wrap sm:items-center sm:p-2">
+          <Input
+            type="datetime-local"
+            value={scheduledAt}
+            onChange={(e) => setScheduledAt(e.target.value)}
+            className="h-9 w-full bg-surface text-base sm:h-7 sm:w-auto sm:min-w-44 sm:text-xs"
+          />
+          {tournament.venueCourts.length > 0 ? (
+            <Select
+              value={courtId}
+              onChange={(e) => setCourtId(e.target.value)}
+              className="h-9 w-full bg-surface text-base sm:h-7 sm:w-auto sm:min-w-32 sm:text-xs"
+            >
+              <option value="">Sin cancha</option>
+              {tournament.venueCourts.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </Select>
+          ) : null}
           <Button
             type="button"
+            variant="secondary"
             disabled={pending}
-            onClick={saveResult}
-            className="h-8 px-3 text-xs"
+            onClick={saveSchedule}
+            className="h-9 w-full px-3 text-xs sm:h-7 sm:w-auto sm:px-2.5 sm:text-[11px]"
           >
-            Guardar resultado
+            Guardar horario
           </Button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </li>
   );
 }
@@ -212,13 +301,41 @@ export function TournamentAdminPanel({
   }>({ status: "idle", message: "" });
   const [pending, startTransition] = useTransition();
 
-  const approvedCount = tournament.teams.filter(
-    (t) => t.status === "approved",
-  ).length;
+  const visibleMatches = useMemo(
+    () => tournament.matches.filter((m) => m.status !== "bye"),
+    [tournament.matches],
+  );
   const maxRound =
     tournament.matches.length > 0
       ? Math.max(...tournament.matches.map((m) => m.round))
       : 1;
+  const rounds = useMemo(
+    () =>
+      Array.from(new Set(visibleMatches.map((m) => m.round))).sort(
+        (a, b) => a - b,
+      ),
+    [visibleMatches],
+  );
+
+  const defaultRound = useMemo(() => {
+    const firstPending = rounds.find((r) =>
+      visibleMatches.some((m) => m.round === r && m.status !== "played"),
+    );
+    return firstPending ?? rounds[0] ?? 1;
+  }, [rounds, visibleMatches]);
+
+  const [selectedRound, setSelectedRound] = useState<number>(defaultRound);
+  const activeRound = rounds.includes(selectedRound)
+    ? selectedRound
+    : defaultRound;
+  const roundMatches = visibleMatches.filter((m) => m.round === activeRound);
+
+  const approvedCount = tournament.teams.filter(
+    (t) => t.status === "approved",
+  ).length;
+  const pendingTeamsCount = tournament.teams.filter(
+    (t) => t.status === "pending",
+  ).length;
 
   function onFeedback(status: "success" | "error", message: string) {
     setFeedback({ status, message });
@@ -289,11 +406,11 @@ export function TournamentAdminPanel({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <FormAlert status={feedback.status} message={feedback.message} />
 
-      {/* Controles principales */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4">
+      {/* Barra de controles compacta */}
+      <section className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-line bg-surface p-3">
         <div className="flex flex-wrap items-center gap-2">
           <Select
             value={tournament.status}
@@ -301,7 +418,7 @@ export function TournamentAdminPanel({
             onChange={(e) =>
               handleStatusChange(e.target.value as TournamentStatus)
             }
-            className="h-9 w-auto min-w-44 text-xs"
+            className="h-8 w-auto min-w-40 text-xs"
           >
             <option value="draft">Borrador</option>
             <option value="open">Inscripción abierta</option>
@@ -314,11 +431,11 @@ export function TournamentAdminPanel({
             type="button"
             disabled={pending || approvedCount < 2}
             onClick={handleGenerate}
-            className="h-9 gap-1.5 text-xs"
+            className="h-8 gap-1.5 px-3 text-xs"
           >
             <Sparkles className="size-3.5" aria-hidden />
             {tournament.matches.length > 0
-              ? "Regenerar fixture"
+              ? "Regenerar"
               : tournament.tournamentType === "knockout"
                 ? "Generar llave"
                 : "Generar fixture"}
@@ -330,87 +447,128 @@ export function TournamentAdminPanel({
           variant="ghost"
           disabled={pending}
           onClick={handleDelete}
-          className="h-9 gap-1.5 text-xs text-danger hover:bg-danger-soft"
+          className="h-8 gap-1 px-2.5 text-xs text-danger hover:bg-danger-soft"
         >
           <Trash2 className="size-3.5" aria-hidden />
           Eliminar
         </Button>
       </section>
 
-      {/* Equipos inscriptos */}
-      <section className="overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="flex items-center justify-between border-b border-line bg-surface-sunken/60 px-4 py-2.5">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-            Equipos ({approvedCount} / {tournament.maxTeams} aprobados)
-          </h2>
+      {/* Equipos (colapsable cuando ya hay fixture generado) */}
+      <details
+        open={visibleMatches.length === 0 || pendingTeamsCount > 0}
+        className="group overflow-hidden rounded-xl border border-line bg-surface"
+      >
+        <summary className="flex cursor-pointer list-none items-center justify-between bg-surface-sunken/50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted transition-colors hover:text-foreground">
+          <span className="flex items-center gap-2">
+            Equipos ({approvedCount} / {tournament.maxTeams})
+            {pendingTeamsCount > 0 ? (
+              <span className="rounded-full bg-warning-soft px-1.5 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-warning">
+                {pendingTeamsCount} pendiente{pendingTeamsCount === 1 ? "" : "s"}
+              </span>
+            ) : null}
+          </span>
+          <ChevronRight
+            className="size-3.5 transition-transform group-open:rotate-90"
+            aria-hidden
+          />
+        </summary>
+
+        <div className="border-t border-line">
+          {tournament.teams.length === 0 ? (
+            <p className="px-4 py-6 text-center text-xs text-muted">
+              Todavía no se inscribió ningún equipo. Compartí el link público del
+              torneo para sumar inscriptos.
+            </p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {tournament.teams.map((entry) => (
+                <li
+                  key={entry.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium text-foreground sm:text-sm">
+                      {entry.teamName}
+                    </span>
+                    <TournamentTeamStatusBadge status={entry.status} />
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    {entry.status !== "approved" ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={pending}
+                        onClick={() => handleTeamDecision(entry.id, true)}
+                        className="h-7 gap-1 px-2 text-[11px]"
+                      >
+                        <Check className="size-3 text-accent" aria-hidden />
+                        Aprobar
+                      </Button>
+                    ) : null}
+                    {entry.status !== "rejected" ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={pending}
+                        onClick={() => handleTeamDecision(entry.id, false)}
+                        className="h-7 gap-1 px-2 text-[11px] text-danger hover:bg-danger-soft"
+                      >
+                        <X className="size-3" aria-hidden />
+                        Rechazar
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
+      </details>
 
-        {tournament.teams.length === 0 ? (
-          <p className="px-4 py-6 text-center text-xs text-muted">
-            Todavía no se inscribió ningún equipo. Compartí el link público del
-            torneo para sumar inscriptos.
-          </p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {tournament.teams.map((entry) => (
-              <li
-                key={entry.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="text-sm font-medium text-foreground">
-                    {entry.teamName}
-                  </span>
-                  <TournamentTeamStatusBadge status={entry.status} />
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  {entry.status !== "approved" ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      disabled={pending}
-                      onClick={() => handleTeamDecision(entry.id, true)}
-                      className="h-8 gap-1 px-2.5 text-xs"
-                    >
-                      <Check className="size-3.5 text-accent" aria-hidden />
-                      Aprobar
-                    </Button>
-                  ) : null}
-                  {entry.status !== "rejected" ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      disabled={pending}
-                      onClick={() => handleTeamDecision(entry.id, false)}
-                      className="h-8 gap-1 px-2.5 text-xs text-danger hover:bg-danger-soft"
-                    >
-                      <X className="size-3.5" aria-hidden />
-                      Rechazar
-                    </Button>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {/* Partidos y resultados */}
-      {tournament.matches.length > 0 ? (
+      {/* Partidos por ronda con tabs compactos */}
+      {visibleMatches.length > 0 ? (
         <section className="overflow-hidden rounded-xl border border-line bg-surface">
-          <div className="border-b border-line bg-surface-sunken/60 px-4 py-2.5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Partidos y resultados
-            </h2>
+          <div className="flex items-center gap-1.5 overflow-x-auto border-b border-line bg-surface-sunken/50 px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {rounds.map((round) => {
+              const items = visibleMatches.filter((m) => m.round === round);
+              const done = items.filter((m) => m.status === "played").length;
+              const active = round === activeRound;
+              return (
+                <button
+                  key={round}
+                  type="button"
+                  onClick={() => setSelectedRound(round)}
+                  className={cn(
+                    "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors",
+                    active
+                      ? "bg-foreground text-background"
+                      : "text-muted hover:bg-surface-raised hover:text-foreground",
+                  )}
+                >
+                  <span>
+                    {getRoundLabel(tournament.tournamentType, round, maxRound)}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-[10px] tabular-nums",
+                      active ? "opacity-75" : "text-muted",
+                    )}
+                  >
+                    {done}/{items.length}
+                  </span>
+                </button>
+              );
+            })}
           </div>
+
           <ul className="divide-y divide-line">
-            {tournament.matches.map((match) => (
+            {roundMatches.map((match) => (
               <MatchAdminRow
                 key={match.id}
                 tournament={tournament}
                 match={match}
-                maxRound={maxRound}
                 onFeedback={onFeedback}
               />
             ))}
