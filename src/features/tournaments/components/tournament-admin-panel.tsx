@@ -121,13 +121,13 @@ function MatchAdminRow({
     match.winnerTeamId === match.awayTeamId;
 
   return (
-    <li className="px-3.5 py-3 sm:px-4 sm:py-2.5">
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+    <li className="px-4 py-3.5 sm:py-2.5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         {/* Cruce y resultado en una línea */}
-        <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+        <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2.5 sm:gap-3">
           <span
             className={cn(
-              "truncate text-right text-[13px]",
+              "truncate text-right text-[13px] leading-tight",
               !match.homeTeamName
                 ? "italic text-muted"
                 : homeWon
@@ -139,7 +139,7 @@ function MatchAdminRow({
           </span>
 
           {canScore ? (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5 sm:gap-1">
               <input
                 type="number"
                 inputMode="numeric"
@@ -148,9 +148,9 @@ function MatchAdminRow({
                 disabled={pending}
                 onChange={(e) => setHomeScore(e.target.value)}
                 aria-label={`Goles de ${match.homeTeamName}`}
-                className="h-9 w-11 rounded-md border border-line bg-surface-sunken text-center text-base font-semibold tabular-nums text-foreground transition-colors [appearance:textfield] focus:border-accent focus:outline-none sm:h-7 sm:w-10 sm:text-xs [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                className="h-10 w-12 rounded-lg border border-line bg-surface-sunken text-center text-base font-semibold tabular-nums text-foreground transition-colors [appearance:textfield] focus:border-accent focus:outline-none sm:h-7 sm:w-10 sm:rounded-md sm:text-xs [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
-              <span className="text-[11px] text-muted">–</span>
+              <span className="text-xs text-muted">–</span>
               <input
                 type="number"
                 inputMode="numeric"
@@ -159,7 +159,7 @@ function MatchAdminRow({
                 disabled={pending}
                 onChange={(e) => setAwayScore(e.target.value)}
                 aria-label={`Goles de ${match.awayTeamName}`}
-                className="h-9 w-11 rounded-md border border-line bg-surface-sunken text-center text-base font-semibold tabular-nums text-foreground transition-colors [appearance:textfield] focus:border-accent focus:outline-none sm:h-7 sm:w-10 sm:text-xs [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                className="h-10 w-12 rounded-lg border border-line bg-surface-sunken text-center text-base font-semibold tabular-nums text-foreground transition-colors [appearance:textfield] focus:border-accent focus:outline-none sm:h-7 sm:w-10 sm:rounded-md sm:text-xs [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
             </div>
           ) : (
@@ -170,7 +170,7 @@ function MatchAdminRow({
 
           <span
             className={cn(
-              "truncate text-left text-[13px]",
+              "truncate text-left text-[13px] leading-tight",
               !match.awayTeamName
                 ? "italic text-muted"
                 : awayWon
@@ -182,8 +182,8 @@ function MatchAdminRow({
           </span>
         </div>
 
-        {/* Acciones compactas (ancho fijo para alinear todos los marcadores) */}
-        <div className="flex shrink-0 items-center justify-end gap-1.5">
+        {/* Acciones compactas (ancho fijo en desktop, cómodas en móvil) */}
+        <div className="flex shrink-0 items-center gap-2 sm:justify-end sm:gap-1.5">
           <button
             type="button"
             onClick={() => setScheduleOpen((v) => !v)}
@@ -191,13 +191,14 @@ function MatchAdminRow({
             aria-label="Programar horario y cancha"
             title="Horario y cancha"
             className={cn(
-              "grid size-9 place-items-center rounded-md border transition-colors sm:size-7",
+              "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors sm:size-7 sm:rounded-md sm:px-0",
               scheduleOpen || match.scheduledAt || match.courtName
                 ? "border-accent/40 bg-accent-soft text-accent"
                 : "border-line bg-surface text-muted hover:border-line-strong hover:text-foreground",
             )}
           >
             <CalendarClock className="size-4 sm:size-3.5" aria-hidden />
+            <span className="sm:hidden">Horario</span>
           </button>
 
           {canScore ? (
@@ -206,13 +207,13 @@ function MatchAdminRow({
               variant={scoreChanged || match.status !== "played" ? "primary" : "secondary"}
               disabled={pending}
               onClick={saveResult}
-              className="h-9 min-w-[84px] gap-1 rounded-md px-2.5 text-xs font-medium sm:h-7 sm:min-w-0 sm:w-[76px] sm:px-2 sm:text-[11px]"
+              className="h-10 flex-1 gap-1.5 rounded-lg px-3 text-xs font-medium sm:h-7 sm:w-[76px] sm:flex-none sm:gap-1 sm:rounded-md sm:px-2 sm:text-[11px]"
             >
               <Check className="size-3.5 sm:size-3" aria-hidden />
               {match.status === "played" && !scoreChanged ? "Jugado" : "Guardar"}
             </Button>
           ) : (
-            <span className="inline-flex h-9 min-w-[84px] items-center justify-center rounded-md bg-surface-sunken/70 text-[11px] font-medium text-muted sm:h-7 sm:min-w-0 sm:w-[76px] sm:text-[10px]">
+            <span className="inline-flex h-10 flex-1 items-center justify-center rounded-lg bg-surface-sunken/70 text-xs font-medium text-muted sm:h-7 sm:w-[76px] sm:flex-none sm:rounded-md sm:text-[10px]">
               Pendiente
             </span>
           )}
@@ -221,7 +222,7 @@ function MatchAdminRow({
 
       {/* Horario y cancha debajo del cruce sin correr el marcador */}
       {(match.scheduledAt || match.courtName) && !scheduleOpen ? (
-        <div className="mt-1.5 flex justify-center sm:mt-1 sm:pr-[112px]">
+        <div className="mt-2 flex justify-center sm:mt-1 sm:pr-[112px]">
           <button
             type="button"
             onClick={() => setScheduleOpen(true)}
@@ -237,12 +238,14 @@ function MatchAdminRow({
 
       {/* Desempate por penales solo cuando hay empate en knockout */}
       {tournament.tournamentType === "knockout" && isDraw && canScore ? (
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-2 rounded-lg bg-surface-sunken/60 px-3 py-2 text-xs sm:py-1.5">
-          <span className="text-muted">Penales · avanza:</span>
+        <div className="mt-3 space-y-1.5 rounded-xl bg-surface-sunken/60 p-3 text-xs sm:mt-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-2 sm:space-y-0 sm:rounded-lg sm:py-1.5">
+          <span className="block font-medium text-muted sm:inline">
+            Penales · avanza:
+          </span>
           <Select
             value={winnerId}
             onChange={(e) => setWinnerId(e.target.value)}
-            className="h-9 w-full text-base sm:h-7 sm:w-auto sm:min-w-36 sm:text-xs"
+            className="h-10 w-full text-base sm:h-7 sm:w-auto sm:min-w-36 sm:text-xs"
           >
             <option value="">Elegir equipo...</option>
             <option value={match.homeTeamId ?? ""}>{match.homeTeamName}</option>
@@ -251,35 +254,54 @@ function MatchAdminRow({
         </div>
       ) : null}
 
-      {/* Panel plegable de horario y cancha */}
+      {/* Panel plegable de horario y cancha (con labels visibles para iOS/Android) */}
       {scheduleOpen ? (
-        <div className="mt-2 grid grid-cols-1 gap-2 rounded-lg border border-line bg-surface-sunken/50 p-2.5 sm:flex sm:flex-wrap sm:items-center sm:p-2">
-          <Input
-            type="datetime-local"
-            value={scheduledAt}
-            onChange={(e) => setScheduledAt(e.target.value)}
-            className="h-9 w-full bg-surface text-base sm:h-7 sm:w-auto sm:min-w-44 sm:text-xs"
-          />
+        <div className="mt-3 space-y-3 rounded-xl border border-line bg-surface-sunken/50 p-3.5 sm:mt-2 sm:flex sm:flex-wrap sm:items-end sm:gap-2.5 sm:space-y-0 sm:rounded-lg sm:p-2.5">
+          <div className="space-y-1 sm:flex-1 sm:min-w-48">
+            <label className="block text-[11px] font-medium text-muted">
+              Fecha y hora
+            </label>
+            <div className="relative">
+              <Input
+                type="datetime-local"
+                value={scheduledAt}
+                onChange={(e) => setScheduledAt(e.target.value)}
+                className="h-10 min-h-10 w-full bg-surface text-base sm:h-8 sm:min-h-8 sm:text-xs"
+              />
+              {!scheduledAt ? (
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted/80 sm:hidden">
+                  Elegí fecha y hora...
+                </span>
+              ) : null}
+            </div>
+          </div>
+
           {tournament.venueCourts.length > 0 ? (
-            <Select
-              value={courtId}
-              onChange={(e) => setCourtId(e.target.value)}
-              className="h-9 w-full bg-surface text-base sm:h-7 sm:w-auto sm:min-w-32 sm:text-xs"
-            >
-              <option value="">Sin cancha</option>
-              {tournament.venueCourts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
+            <div className="space-y-1 sm:min-w-36">
+              <label className="block text-[11px] font-medium text-muted">
+                Cancha
+              </label>
+              <Select
+                value={courtId}
+                onChange={(e) => setCourtId(e.target.value)}
+                className="h-10 w-full bg-surface text-base sm:h-8 sm:text-xs"
+              >
+                <option value="">Sin cancha</option>
+                {tournament.venueCourts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
           ) : null}
+
           <Button
             type="button"
             variant="secondary"
             disabled={pending}
             onClick={saveSchedule}
-            className="h-9 w-full px-3 text-xs sm:h-7 sm:w-auto sm:px-2.5 sm:text-[11px]"
+            className="h-10 w-full px-3 text-xs sm:h-8 sm:w-auto sm:px-3 sm:text-[11px]"
           >
             Guardar horario
           </Button>
