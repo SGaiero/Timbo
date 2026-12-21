@@ -9,6 +9,7 @@ import {
   CreditCard,
   LayoutGrid,
   MoreHorizontal,
+  Trophy,
   Users,
   X,
 } from "lucide-react";
@@ -19,6 +20,7 @@ const items = [
   { href: "/panel", label: "Agenda", icon: CalendarRange },
   { href: "/panel/canchas", label: "Canchas", icon: LayoutGrid },
   { href: "/panel/reservas", label: "Reservas", icon: CalendarDays },
+  { href: "/panel/torneos", label: "Torneos", icon: Trophy },
   { href: "/panel/equipo", label: "Staff", icon: Users },
   { href: "/panel/abono", label: "Cobros", icon: CreditCard },
   { href: "/panel/configuracion", label: "Mi complejo", icon: Building2 },
@@ -32,6 +34,7 @@ const mobilePrimaryItems = [
 ] as const;
 
 const mobileMoreItems = [
+  { href: "/panel/torneos", label: "Torneos", icon: Trophy },
   { href: "/panel/configuracion", label: "Mi complejo", icon: Building2 },
   { href: "/panel/equipo", label: "Staff", icon: Users },
 ] as const;

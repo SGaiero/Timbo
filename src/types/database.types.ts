@@ -700,6 +700,72 @@ isOneToOne: false
                     "access_token"?: string,"connected_by"?: string | null,"connection_type"?: string,"created_at"?: string,"expires_at"?: string | null,"mp_email"?: string | null,"mp_nickname"?: string | null,"mp_user_id"?: string | null,"public_key"?: string | null,"refresh_token"?: string | null,"updated_at"?: string,"venue_id"?: string
                   }
                   Relationships: []
+                },"tournaments": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"description": string | null,"ends_on": string | null,"entry_fee": number,"format": Database["public"]['Enums']["football_format"],"id": string,"max_teams": number,"name": string,"prize_description": string | null,"starts_on": string | null,"status": string,"tournament_type": string,"updated_at": string,"venue_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_on"?: string | null,"entry_fee"?: number,"format"?: Database["public"]['Enums']["football_format"],"id"?: string,"max_teams"?: number,"name": string,"prize_description"?: string | null,"starts_on"?: string | null,"status"?: string,"tournament_type": string,"updated_at"?: string,"venue_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_on"?: string | null,"entry_fee"?: number,"format"?: Database["public"]['Enums']["football_format"],"id"?: string,"max_teams"?: number,"name"?: string,"prize_description"?: string | null,"starts_on"?: string | null,"status"?: string,"tournament_type"?: string,"updated_at"?: string,"venue_id"?: string
+                  }
+                  Relationships: [
+                    {
+                      foreignKeyName: "tournaments_venue_id_fkey"
+                      columns: ["venue_id"]
+                      isOneToOne: false
+                      referencedRelation: "venues"
+                      referencedColumns: ["id"]
+                    }
+                  ]
+                },"tournament_teams": {
+                  Row: {
+                    "created_at": string,"id": string,"registered_by": string | null,"seed": number | null,"status": string,"team_id": string,"tournament_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"registered_by"?: string | null,"seed"?: number | null,"status"?: string,"team_id": string,"tournament_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"registered_by"?: string | null,"seed"?: number | null,"status"?: string,"team_id"?: string,"tournament_id"?: string
+                  }
+                  Relationships: [
+                    {
+                      foreignKeyName: "tournament_teams_team_id_fkey"
+                      columns: ["team_id"]
+                      isOneToOne: false
+                      referencedRelation: "teams"
+                      referencedColumns: ["id"]
+                    },{
+                      foreignKeyName: "tournament_teams_tournament_id_fkey"
+                      columns: ["tournament_id"]
+                      isOneToOne: false
+                      referencedRelation: "tournaments"
+                      referencedColumns: ["id"]
+                    }
+                  ]
+                },"tournament_matches": {
+                  Row: {
+                    "away_score": number | null,"away_team_id": string | null,"court_id": string | null,"created_at": string,"home_score": number | null,"home_team_id": string | null,"id": string,"match_order": number,"next_match_id": string | null,"next_match_slot": string | null,"round": number,"scheduled_at": string | null,"status": string,"tournament_id": string,"updated_at": string,"winner_team_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "away_score"?: number | null,"away_team_id"?: string | null,"court_id"?: string | null,"created_at"?: string,"home_score"?: number | null,"home_team_id"?: string | null,"id"?: string,"match_order"?: number,"next_match_id"?: string | null,"next_match_slot"?: string | null,"round": number,"scheduled_at"?: string | null,"status"?: string,"tournament_id": string,"updated_at"?: string,"winner_team_id"?: string | null
+                  }
+                  Update: {
+                    "away_score"?: number | null,"away_team_id"?: string | null,"court_id"?: string | null,"created_at"?: string,"home_score"?: number | null,"home_team_id"?: string | null,"id"?: string,"match_order"?: number,"next_match_id"?: string | null,"next_match_slot"?: string | null,"round"?: number,"scheduled_at"?: string | null,"status"?: string,"tournament_id"?: string,"updated_at"?: string,"winner_team_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+                      foreignKeyName: "tournament_matches_tournament_id_fkey"
+                      columns: ["tournament_id"]
+                      isOneToOne: false
+                      referencedRelation: "tournaments"
+                      referencedColumns: ["id"]
+                    }
+                  ]
                 }
           }
           Views: {

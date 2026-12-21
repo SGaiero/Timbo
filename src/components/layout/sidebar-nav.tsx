@@ -10,6 +10,7 @@ import {
   MapPin,
   ShieldCheck,
   Swords,
+  Trophy,
   UserCheck,
   Users,
 } from "lucide-react";
@@ -21,6 +22,7 @@ const playerItems = [
   { href: "/inicio", label: "Inicio", icon: Home },
   { href: "/canchas", label: "Canchas", icon: MapPin },
   { href: "/buscar-partido", label: "Partidos", icon: Swords },
+  { href: "/torneos", label: "Torneos", icon: Trophy },
   { href: "/equipos", label: "Equipos", icon: Users },
   { href: "/amigos", label: "Amigos", icon: UserCheck },
   { href: "/reservas", label: "Reservas", icon: CalendarDays },
@@ -30,6 +32,7 @@ const venueItems = [
   { href: "/panel", label: "Agenda", icon: CalendarRange },
   { href: "/panel/reservas", label: "Turnos", icon: CalendarDays },
   { href: "/panel/canchas", label: "Canchas", icon: LayoutGrid },
+  { href: "/panel/torneos", label: "Torneos", icon: Trophy },
   { href: "/panel/equipo", label: "Staff", icon: Users },
   { href: "/panel/abono", label: "Cobros", icon: CreditCard },
   { href: "/panel/configuracion", label: "Configuración", icon: Building2 },
