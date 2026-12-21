@@ -2,12 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { getCurrentProfile } from "@/core/auth/session";
 import { businessMessage } from "@/core/errors/business-errors";
 import { err, ok, type Result } from "@/core/result/result";
 import {
   searchPlayersForFriend,
   type FriendSearchResult,
 } from "@/features/friends/data/queries";
+import { notifyUsersWithPush } from "@/features/notifications/service";
 import { createClient } from "@/lib/supabase/server";
 
 function revalidateFriends() {
@@ -37,6 +39,27 @@ export async function sendFriendRequest(
   if (error) return err(businessMessage(error));
   if (!data) return err("No pudimos enviar la solicitud.");
 
+  const me = await getCurrentProfile();
+  const senderName = me?.fullName?.trim() || "Un jugador";
+
+  if (data.status === "pending") {
+    await notifyUsersWithPush({
+      profileIds: [targetId],
+      kind: "friend_request",
+      title: "Nueva solicitud de amistad",
+      body: `${senderName} te envió una solicitud de amistad`,
+      href: "/amigos",
+    });
+  } else if (data.status === "accepted") {
+    await notifyUsersWithPush({
+      profileIds: [targetId],
+      kind: "friend_accepted",
+      title: "¡Ahora son amigos!",
+      body: `${senderName} aceptó tu solicitud de amistad`,
+      href: "/amigos",
+    });
+  }
+
   revalidateFriends();
   return ok({ status: data.status, id: data.id });
 }
@@ -50,12 +73,32 @@ export async function respondFriendRequest(
   }
 
   const supabase = await createClient();
+  const { data: friendship } = accept
+    ? await supabase
+        .from("friendships")
+        .select("requester_id")
+        .eq("id", friendshipId)
+        .maybeSingle()
+    : { data: null };
+
   const { error } = await supabase.rpc("respond_friend_request", {
     p_friendship_id: friendshipId,
     p_accept: accept,
   });
 
   if (error) return err(businessMessage(error));
+
+  if (accept && friendship?.requester_id) {
+    const me = await getCurrentProfile();
+    const accepterName = me?.fullName?.trim() || "Un jugador";
+    await notifyUsersWithPush({
+      profileIds: [friendship.requester_id],
+      kind: "friend_accepted",
+      title: "Solicitud de amistad aceptada",
+      body: `${accepterName} aceptó tu solicitud de amistad`,
+      href: "/amigos",
+    });
+  }
 
   revalidateFriends();
   return ok(null);
